@@ -18,6 +18,7 @@ from app.api.v1.audits import build_audit_router
 from app.core.config import get_settings
 from app.modules.intelligence.adapters.in_memory_audit_repository import InMemoryAuditRepository
 from app.modules.intelligence.application.audit_service import AuditService
+from app.modules.intelligence.application.ports import AuditRepository
 
 __version__ = "0.1.0"
 
@@ -31,20 +32,22 @@ class HealthResponse(BaseModel):
     environment: str
 
 
-def create_app() -> FastAPI:
+def create_app(audit_repository: AuditRepository | None = None) -> FastAPI:
     """Build and configure the FastAPI application.
 
     Using a factory keeps construction explicit and testable: tests build an
-    isolated app instance instead of importing shared global state.
+    isolated app instance instead of importing shared global state. The audit
+    repository is injectable so the same app runs over the in-memory adapter
+    (default) or a SQLAlchemy-backed one, without the API layer changing.
     """
     settings = get_settings()
     app = FastAPI(title=settings.app_name, version=__version__)
 
-    # Compose the audit slice. The in-memory repository is a dev/test adapter
-    # (ADR-003 defers PostgreSQL); time and identity are injected so the domain
-    # never reads the system clock directly.
+    # Compose the audit slice. The default in-memory repository is a dev/test
+    # adapter (ADR-003 defers PostgreSQL); time and identity are injected so the
+    # domain never reads the system clock directly.
     audit_service = AuditService(
-        repository=InMemoryAuditRepository(),
+        repository=audit_repository or InMemoryAuditRepository(),
         clock=lambda: datetime.datetime.now(datetime.UTC),
         id_factory=lambda: uuid.uuid4().hex,
     )

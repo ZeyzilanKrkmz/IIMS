@@ -108,6 +108,18 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 - Q-08 veri politikası kararı: `docs/adr/ADR-0002-data-strategy.md` - bu dönem
   Strateji D (sentetik-önce + izinli gerçek sonra); gerçek/anonim veri hoca +
   kurum yazılı izni gelene kadar BLOCKED.
+- TASK-004 slice-4e SQLAlchemy audit repository (docs/05 intelligence alt kümesi):
+  - `sqlalchemy` bağımlılığı eklendi.
+  - `adapters/sql/`: indirgenmiş `audit_runs` + `audit_rule_results` şeması
+    (cross-context FK yok; dialect-nötr tipler) ve `SqlAlchemyAuditRepository`
+    (atomik parent+child yazımı, lossless round-trip, INV-11 okumada yeniden
+    doğrulanır).
+  - `create_app(audit_repository=...)`: saklama enjekte edilebilir; API katmanı
+    in-memory veya SQLAlchemy adapter ile değişmeden çalışır.
+  - 7 yeni test; toplam pytest 259 PASS. In-memory SQLite ile round-trip,
+    idempotency ve API-üzerinden kalıcılık doğrulandı.
+  - ERTELENDİ: psycopg + Alembic migration + canlı Postgres doğrulaması (ARCH-T11),
+    Postgres JSONB/uuid/namespace ve docs/05 cross-context FK'ler.
 
 ### Changed
 - Entegre edilen TASK-002 kaynağında yalnızca import yolları güncellendi
@@ -123,7 +135,9 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
   kodların anlamı değişmedi; v4: NOT_RUN_GATE / NOT_RUN_CANCELLED).
 
 ### Notes
-- Bu sürüm gerçek AI, V/H modları, veritabanı veya frontend içermez; 18/18 K
+- Bu sürüm gerçek AI, V/H modları, canlı PostgreSQL/worker veya frontend
+  içermez; veritabanı tarafı yalnızca SQLite ile test edilen bir SQLAlchemy
+  audit repository'dir (psycopg/Alembic/Postgres ertelendi). 18/18 K
   kuralı saf fonksiyon, bunları birbirine bağlayan MOCK audit pipeline (25
   satırlık ledger, V/H NOT_EVALUATED) ve referans etiketlere karşı skorlama için
   evaluation metrik katmanı (§8/§9) ve bu sonuçları sunan thin audit API

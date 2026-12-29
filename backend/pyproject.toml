@@ -7,7 +7,12 @@ dependencies = [
     "fastapi>=0.115,<0.116",
     "uvicorn[standard]>=0.30,<0.35",
     "pydantic>=2.7,<3",
+    "sqlalchemy>=2.0,<3",
 ]
+
+# PostgreSQL deployment needs a driver (psycopg) and Alembic migrations; both are
+# deferred to the DB-deployment slice (ADR-003/014). The SQLAlchemy adapter is
+# tested on in-memory SQLite so the gate stays offline and cross-platform.
 
 [project.optional-dependencies]
 dev = [
