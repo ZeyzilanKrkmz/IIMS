@@ -1,0 +1,42 @@
+"""Central application configuration.
+
+Why: the engineering standard (docs/03 section 4) forbids reading environment
+variables directly inside feature modules. All configuration is read here so
+defaults, validation and provenance stay in one place, and secrets never leak
+into feature code. Settings are immutable and loaded once.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from functools import lru_cache
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Immutable application settings loaded once from the environment."""
+
+    app_name: str
+    environment: str
+    api_v1_prefix: str
+
+    @property
+    def is_production(self) -> bool:
+        """True when running against a production-like environment."""
+        return self.environment.strip().lower() == "production"
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Return cached settings.
+
+    This is the only place the backend reads ``os.environ``. Defaults are safe,
+    non-secret development values; real secrets are supplied via an ignored
+    local ``.env`` or OS secret storage, never committed.
+    """
+    return Settings(
+        app_name=os.getenv("IIMS_APP_NAME", "IIMS Backend"),
+        environment=os.getenv("IIMS_ENV", "development"),
+        api_v1_prefix=os.getenv("IIMS_API_V1_PREFIX", "/api/v1"),
+    )

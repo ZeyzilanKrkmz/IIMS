@@ -1,0 +1,66 @@
+# === Secrets and environment ===
+# Real env files are local-only; the committed template is .env.example
+.env
+.env.*
+!.env.example
+
+# === Local sanitized worklogs (never committed) ===
+.worklogs/
+
+# === Private / real data (authorization required; never committed) ===
+private-data/
+datasets/real/
+datasets/**/real/
+results/
+!results/.gitkeep
+*.pdf
+!docs/**/*.pdf
+
+# Synthetic, PII-free fixtures are allowed explicitly
+!datasets/synthetic-fixtures/
+!datasets/synthetic-fixtures/**
+
+# === Model weights and large artifacts ===
+*.gguf
+*.safetensors
+*.bin
+*.onnx
+*.pt
+models/
+model-cache/
+
+# === Python ===
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# === Node / frontend ===
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.log
+
+# === Databases and dumps ===
+*.sqlite
+*.sqlite3
+*.db
+*.sql.gz
+*.dump
+db-dumps/
+
+# === OS / editor ===
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
