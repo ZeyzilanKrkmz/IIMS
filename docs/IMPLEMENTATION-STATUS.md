@@ -2,7 +2,7 @@
 
 Bu dosya, dokümantasyon ilerlemesinden ayrı olarak **gerçek kod/altyapı**
 ilerlemesini izler. Durumlar: TODO / IN_PROGRESS / BLOCKED / DONE / PARTIAL.
-Son güncelleme: 2026-12-30 (TASK-004 slice-4b: evaluation join + confusion/coverage metrikleri).
+Son güncelleme: 2026-12-30 (TASK-004 slice-4c: thin audit API + in-memory persistence).
 
 ## Görevler
 
@@ -14,7 +14,7 @@ Son güncelleme: 2026-12-30 (TASK-004 slice-4b: evaluation join + confusion/cove
 | TASK-003 slice-3b takvim K kuralları | DONE | M21 upload deadline (`BR-EK1-021`) + M26 workday (`BR-EK1-026`); `PinnedContext.uploaded_date` + pinli `CalendarSnapshot` (`calendars/snapshot.py`, S1 pencereleri + tatiller + `count_workdays`) | `gate.py` full yeşil; 214 pytest PASS; mypy --strict 34 dosya temiz; §8.3 örnek sayıları (20/25/19) testle doğrulandı | Q-06 (yarım gün, 2027 bitiş, tatil completeness); 2027 üst sınır → REVIEW |
 | TASK-004 slice-4a MOCK audit pipeline | DONE | 25 aktif kural manifesti (`manifest.py`, 18 K/4 V/3 H) + `Ek1Document` MOCK gözlem sözleşmesi + `run_k_audit` → 25 satırlık makine ledger'ı (18 K karar, 7 V/H NOT_EVALUATED); `k_not_evaluated` yardımcısı | `gate.py` full yeşil; 225 pytest PASS; mypy --strict 38 dosya; RE-X01 (25=18/4/3) + geçerli belgede 18 K PASS testle doğrulandı | Q-05/Q-07 (V/H bloke) |
 | TASK-004 slice-4b evaluation metrics | DONE | §8 join/denominator (`join.py`: expected/label/prediction LEFT JOIN, pair-state muhasebesi) + §9 confusion/coverage (`metrics.py`: FAIL=pozitif, sıfır paydada N/A) + ledger adapter | `gate.py` full yeşil; 230 pytest; §9.2 worked example (EV-T14: 100→80→60, acc %83.33, coverage %75, lower-bound 20/35) + EV-T13 (sıfır payda N/A) + uçtan uca ledger skorlama testle doğrulandı | Q-03/Q-04/Q-08 (gerçek referans etiket seti) |
-| TASK-004 slice-4c thin API/persistence | TODO | audit sonucunu REST/job + minimal saklama; AI vs human ayrımı | - | Q (API sözleşmesi, docs/09) |
+| TASK-004 slice-4c thin API/persistence | DONE | Katmanlı audit yüzeyi (`app/api/v1/audits.py` + `modules/intelligence/application` use case/port + `adapters` in-memory repo & MOCK fixture); `POST /api/v1/audits` (idempotent, request_key), `GET /audits/{run_id}`, `GET /audits/{run_id}/results`; immutable `AuditRun` (makine sonucu, insan kararı yok), run status PARTIAL (V/H NOT_EVALUATED) | `gate.py` full yeşil; 244 pytest; mypy --strict 51 dosya; HTTP sözleşmesi (201/200 idempotent, 404, 25 satır manifest sırası, defect→FAIL) testle doğrulandı | **Auth (BC-01) yok - dev-only**; PostgreSQL/worker (ADR-003/004) ertelendi; gerçek upload/extraction (BC-04) ayrı dilim |
 | TASK-005+ VLM spike, workflow/auth, frontend | TODO | docs/04-06 ve kullanıcı kararlarına göre | - | Q-01..Q-09 |
 
 ## Bileşen hazırlığı
@@ -22,13 +22,14 @@ Son güncelleme: 2026-12-30 (TASK-004 slice-4b: evaluation join + confusion/cove
 | Bileşen | Durum | Not |
 |---|---|---|
 | Backend API (liveness) | DONE | `GET /health` çalışıyor; readiness yok |
+| Audit API (`/api/v1/audits`) | PARTIAL | POST (idempotent) + GET run/results, in-memory saklama; **auth yok (dev-only)**, DB/worker ve gerçek upload yok |
 | Merkezi config | DONE | `app/core/config.py`; tek env okuma noktası |
 | Kalite kapısı | DONE | `scripts/gate.py` quick/full; dürüst NOT_CONFIGURED |
 | Backend readiness (DB) | NOT_CONFIGURED | PostgreSQL + bağımlılık kontrolü sonraki görev |
 | Veritabanı + migration | NOT_CONFIGURED | docs/05; Alembic henüz yok |
 | Durable worker / queue | NOT_CONFIGURED | docs/03 §7 |
 | Kural motoru (25 EK-1) | PARTIAL | 18/18 K validator tamam (M1-M8, M11-M18, M21, M26) saf fonksiyon olarak entegre; kalan 4 V (M0/M9/M10/M25) + 3 H (M19/M20/M22) modları TODO (VLM/görsel katman gerektirir; docs/06, docs/07) |
-| Audit pipeline (K) | PARTIAL | `audit/pipeline.py` MOCK gözlemlerden 25 satırlık ledger üretir (K karar + V/H NOT_EVALUATED); gerçek extractor/render yok, API/persistence yok |
+| Audit pipeline (K) | PARTIAL | `audit/pipeline.py` MOCK gözlemlerden 25 satırlık ledger üretir (K karar + V/H NOT_EVALUATED); gerçek extractor/render yok; artık `AuditService` üzerinden API'ye bağlı |
 | Evaluation metrics | PARTIAL | `evaluation/` join + confusion/coverage metrikleri saf fonksiyon olarak var (§8/§9); gerçek referans etiket seti, dataset generator ve CSV/rapor çıktısı (docs/08 §12) yok |
 | OCR / VLM inference | NOT_CONFIGURED | docs/06; model seçimi BLOCKED (Q-05/Q-07) |
 | Frontend SPA | NOT_CONFIGURED | docs/03 §5; API sözleşmesi sonrası |

@@ -83,6 +83,20 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     satırlarına uyarlar. Tahmin referans etiketini görmez.
   - 5 yeni test; toplam pytest 230 PASS. §9.2 worked example (EV-T14) + sıfır
     payda N/A (EV-T13) + uçtan uca ledger skorlama doğrulandı.
+- TASK-004 slice-4c thin audit API + in-memory persistence (docs/03 §10):
+  - Application katmanı (`modules/intelligence/application/`): immutable `AuditRun`
+    (makine sonucu; insan/komisyon kararı alanı YOK, ADR-012), `AuditRepository`
+    portu, `AuditService` (clock + id enjekte; `request_key` ile idempotent).
+  - Adapters (`modules/intelligence/adapters/`): `InMemoryAuditRepository` (dev)
+    ve isimli sentetik MOCK fixture kaydı (gerçek PII yok).
+  - REST (`app/api/v1/audits.py`): `POST /api/v1/audits` (201 yeni / 200 idempotent),
+    `GET /api/v1/audits/{run_id}`, `GET /api/v1/audits/{run_id}/results`; explicit
+    request/response Pydantic şemaları. Run status PARTIAL (V/H NOT_EVALUATED).
+  - `manifest.py`: `RULE_PACK_VERSION` ("S1-2026-10-17-v1") run snapshot'ına pinlenir.
+  - 14 yeni test; toplam pytest 244 PASS.
+  - BİLİNEN GAP: kimlik/yetki (BC-01) bu dilimde YOK; uçlar dev-only/unauthenticated.
+    Sahte yetki kontrolü eklenmedi (sözleşme: simüle yetki iddiası yok). PostgreSQL/
+    worker (ADR-003/004) ve gerçek upload/extraction (BC-04) ertelendi.
 
 ### Changed
 - Entegre edilen TASK-002 kaynağında yalnızca import yolları güncellendi
@@ -98,12 +112,14 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
   kodların anlamı değişmedi; v4: NOT_RUN_GATE / NOT_RUN_CANCELLED).
 
 ### Notes
-- Bu sürüm gerçek AI, V/H modları, veritabanı, API veya frontend içermez; 18/18 K
+- Bu sürüm gerçek AI, V/H modları, veritabanı veya frontend içermez; 18/18 K
   kuralı saf fonksiyon, bunları birbirine bağlayan MOCK audit pipeline (25
   satırlık ledger, V/H NOT_EVALUATED) ve referans etiketlere karşı skorlama için
-  evaluation metrik katmanı (§8/§9) mevcuttur. Gerçek referans etiket seti,
-  dataset generator ve CSV/rapor çıktısı (docs/08 §12) henüz yok. Kalan 4 V + 3 H
-  modu VLM/görsel katman gerektirir.
+  evaluation metrik katmanı (§8/§9) ve bu sonuçları sunan thin audit API
+  (in-memory, dev-only, auth yok) mevcuttur. Gerçek referans etiket seti, dataset
+  generator ve CSV/rapor çıktısı (docs/08 §12), kimlik/yetki, PostgreSQL/worker ve
+  gerçek belge upload/extraction henüz yok. Kalan 4 V + 3 H modu VLM/görsel katman
+  gerektirir.
 - Health yalnızca liveness'tir; readiness sonraki görevde eklenecektir.
 - M15 unvan listesi, M18 dahili formatı, kaşe-malformed iletişim, M26 yarım gün
   ve 2027 bitiş sınırı Q-06 kapsamında; belirsiz durumlar FAIL yerine

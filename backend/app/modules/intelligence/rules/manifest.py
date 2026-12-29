@@ -14,6 +14,10 @@ MODE_K: str = "K"
 MODE_V: str = "V"
 MODE_H: str = "H"
 
+# Identity of the active S1 rule pack (docs/07 section 7). Pinned into every
+# audit run snapshot so a historical result stays reproducible across pack bumps.
+RULE_PACK_VERSION: str = "S1-2026-10-17-v1"
+
 
 @dataclass(frozen=True)
 class RuleSpec:
