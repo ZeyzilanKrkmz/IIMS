@@ -230,6 +230,32 @@ def k_review(
     )
 
 
+def k_not_evaluated(
+    rule_code: str,
+    validator_key: str,
+    mode: str,
+    reason_code: str = reasons.NOT_RUN_GATE,
+    evidence_ref_ids: Sequence[str] = (),
+) -> RuleCandidate:
+    """Build a NOT_EVALUATED candidate (null decision) for any mode.
+
+    Used for rules that were not run - for example the V/H rules whose visual
+    engine is not yet available - so the ledger still carries an explicit,
+    typed row per expected rule instead of a silent gap.
+    """
+    return RuleCandidate(
+        rule_code=rule_code,
+        validator_key=validator_key,
+        mode=mode,
+        disposition=Disposition.NOT_EVALUATED,
+        decision=None,
+        reason_code=reason_code,
+        reason_version=reasons.REASON_CATALOG_VERSION,
+        safe_explanation=reasons.safe_text(reason_code),
+        evidence_ref_ids=tuple(evidence_ref_ids),
+    )
+
+
 def collect_evidence_ids(*observations: _HasEvidence | None) -> tuple[str, ...]:
     """Gather non-null evidence locators from the contributing observations.
 

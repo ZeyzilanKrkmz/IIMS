@@ -61,6 +61,28 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     iş günü uydurmaz, REVIEW'a yönlendirir.
   - 26 yeni test; toplam pytest 214 (213 kural + 1 health) PASS. §8.3'teki örnek
     sayıları (20/25/19) testle doğrulandı.
+- TASK-004 slice-4a MOCK audit pipeline (docs/08 slice 3):
+  - `rules/manifest.py`: 25 aktif kuralın manifesti (18 K / 4 V / 3 H; M23/M24
+    hariç) ve mod başına yardımcılar.
+  - `rules/audit/document.py`: `Ek1Document` - MOCK extractor'ın tipli gözlem
+    sözleşmesi (gerçek PII yok, extraction spec değil).
+  - `rules/audit/pipeline.py`: `run_k_audit` 18 K validator'ı uçtan uca çalıştırıp
+    25 satırlık makine ledger'ı üretir (K karar + 7 V/H NOT_EVALUATED). Bu makine
+    sonucu; komisyon/insan kararı ayrı.
+  - `contracts.py`: `k_not_evaluated` yardımcısı (herhangi bir mod için).
+  - 11 yeni test; toplam pytest 225 PASS. RE-X01 (25=18/4/3) + geçerli belgede
+    18 K PASS doğrulandı.
+- TASK-004 slice-4b evaluation metrics (docs/08 §8-9):
+  - `evaluation/metrics.py`: `ConfusionCounts` / `EvaluationTally` / `BinaryMetrics`
+    (FAIL = pozitif sınıf). Sıfır paydada metrik N/A (None) döner, 0/1 değil.
+    Review/error/NOT_EVALUATED/eksik tahmin "availability failure" olarak ayrı
+    sayılır; yanlış binary cevap sayılmaz.
+  - `evaluation/join.py`: `join_and_tally` her beklenen hedefi tam bir kez
+    muhasebeleştirir (scored / availability failure / excluded / unknown /
+    version mismatch); `predictions_from_ledger` audit ledger'ını tahmin
+    satırlarına uyarlar. Tahmin referans etiketini görmez.
+  - 5 yeni test; toplam pytest 230 PASS. §9.2 worked example (EV-T14) + sıfır
+    payda N/A (EV-T13) + uçtan uca ledger skorlama doğrulandı.
 
 ### Changed
 - Entegre edilen TASK-002 kaynağında yalnızca import yolları güncellendi
@@ -72,13 +94,16 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
   tipli `StampContactEvidence` + `StampContactState`; `k_pass` artık opsiyonel
   `reason_code` alır (varsayılan RULE_SATISFIED); M21 için pinli
   `PinnedContext.uploaded_date` (immutable yükleme olay tarihi). Reason katalog
-  sürümü `ek1-reasons-v1` → `ek1-reasons-v3` (yalnızca kod eklendi, mevcut
-  kodların anlamı değişmedi).
+  sürümü `ek1-reasons-v1` → `ek1-reasons-v4` (yalnızca kod eklendi, mevcut
+  kodların anlamı değişmedi; v4: NOT_RUN_GATE / NOT_RUN_CANCELLED).
 
 ### Notes
-- Bu sürüm gerçek AI, V/H modları, veritabanı veya frontend içermez; 18/18 K
-  kuralı saf fonksiyon olarak mevcuttur. Kalan 4 V + 3 H modu VLM/görsel katman
-  gerektirir.
+- Bu sürüm gerçek AI, V/H modları, veritabanı, API veya frontend içermez; 18/18 K
+  kuralı saf fonksiyon, bunları birbirine bağlayan MOCK audit pipeline (25
+  satırlık ledger, V/H NOT_EVALUATED) ve referans etiketlere karşı skorlama için
+  evaluation metrik katmanı (§8/§9) mevcuttur. Gerçek referans etiket seti,
+  dataset generator ve CSV/rapor çıktısı (docs/08 §12) henüz yok. Kalan 4 V + 3 H
+  modu VLM/görsel katman gerektirir.
 - Health yalnızca liveness'tir; readiness sonraki görevde eklenecektir.
 - M15 unvan listesi, M18 dahili formatı, kaşe-malformed iletişim, M26 yarım gün
   ve 2027 bitiş sınırı Q-06 kapsamında; belirsiz durumlar FAIL yerine
