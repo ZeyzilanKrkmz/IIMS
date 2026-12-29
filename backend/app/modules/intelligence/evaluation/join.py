@@ -22,6 +22,20 @@ class Eligibility(StrEnum):
     UNKNOWN = "UNKNOWN"
 
 
+class ConsensusProvenance(StrEnum):
+    """Where a reference label came from (docs/08 sections 6.2 and 7).
+
+    A synthetic ground-truth label and a shared commission label are different
+    label sets and are never silently merged. UNKNOWN marks a label whose
+    provenance is not established.
+    """
+
+    SYNTHETIC_ORACLE = "SYNTHETIC_ORACLE"
+    SYNTHETIC_GROUND_TRUTH = "SYNTHETIC_GROUND_TRUTH"
+    CONSENSUS_ONLY = "CONSENSUS_ONLY"
+    UNKNOWN = "UNKNOWN"
+
+
 @dataclass(frozen=True)
 class ExpectedTarget:
     """One planned reference-side (sample, rule, rule_version) target."""
@@ -41,6 +55,7 @@ class ReferenceLabel:
     eligibility: Eligibility
     reference_decision: Decision | None = None
     exclusion_reason_code: str | None = None
+    consensus_provenance: ConsensusProvenance | None = None
 
 
 @dataclass(frozen=True)

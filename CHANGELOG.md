@@ -97,6 +97,17 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
   - BİLİNEN GAP: kimlik/yetki (BC-01) bu dilimde YOK; uçlar dev-only/unauthenticated.
     Sahte yetki kontrolü eklenmedi (sözleşme: simüle yetki iddiası yok). PostgreSQL/
     worker (ADR-003/004) ve gerçek upload/extraction (BC-04) ertelendi.
+- TASK-004 slice-4d reference-label şeması + sentetik oracle (docs/08 §3-4, §6.2):
+  - `evaluation/join.py`: `ConsensusProvenance` enum + `ReferenceLabel.consensus_provenance`.
+  - `evaluation/reference.py`: §6.2 CSV şeması okuma/yazma; INCLUDED satırı binary
+    karar zorunlu, non-INCLUDED satırda karar uydurulmaz (doğrulama ile).
+  - `evaluation/oracle.py`: MOCK fixture'lar için elle yazılmış bağımsız oracle
+    (production validator'ı ÇAĞIRMAZ; provenance SYNTHETIC_ORACLE; K kuralları).
+  - 8 yeni test; toplam pytest 252 PASS. CSV round-trip + docs örnek satırı +
+    uçtan uca oracle skorlama (valid → acc 1.0; defect → FAIL doğru yakalanır).
+- Q-08 veri politikası kararı: `docs/adr/ADR-0002-data-strategy.md` - bu dönem
+  Strateji D (sentetik-önce + izinli gerçek sonra); gerçek/anonim veri hoca +
+  kurum yazılı izni gelene kadar BLOCKED.
 
 ### Changed
 - Entegre edilen TASK-002 kaynağında yalnızca import yolları güncellendi

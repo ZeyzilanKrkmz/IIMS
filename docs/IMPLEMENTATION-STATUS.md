@@ -37,5 +37,9 @@ Son güncelleme: 2026-12-30 (TASK-004 slice-4c: thin audit API + in-memory persi
 
 ## Açık kararlar (özet)
 
-- Q-05 hedef donanım, Q-07 stack/model onayı, Q-08 veri politikası, Q-01/Q-02
-  resmi belge ve iş akışı. Ayrıntı: `docs/01-SCOPE-AND-REQUIREMENTS.md §11`.
+- Q-05 hedef donanım, Q-07 stack/model onayı, Q-01/Q-02 resmi belge ve iş akışı.
+  Ayrıntı: `docs/01-SCOPE-AND-REQUIREMENTS.md §11`.
+- Q-08 veri politikası: bu dönem **Strateji D** (sentetik-önce + izinli gerçek
+  sonra) olarak karara bağlandı - `docs/adr/ADR-0002-data-strategy.md`. Sentetik
+  (A) bloke değil; gerçek/anonim veri (B/C) hoca + kurum yazılı izni gelene kadar
+  BLOCKED.
