@@ -10,9 +10,11 @@ for that later binding.
 
 from __future__ import annotations
 
+import datetime
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
+from typing import Protocol
 
 from . import reasons
 
@@ -74,6 +76,39 @@ class FieldObservation:
     evidence: EvidenceRef | None = None
 
 
+class StampContactState(StrEnum):
+    """Stamp-exception evidence state for a blank contact field (docs/07 8.1).
+
+    A stamp can rescue a genuinely blank field ONLY when the correct-section
+    stamp carries a legible instance of the relevant contact. A stamp never
+    rescues a PRESENT-but-invalid written value.
+    """
+
+    LEGIBLE = "LEGIBLE"  # correct-section stamp carries the relevant legible contact
+    ABSENCE_ESTABLISHED = "ABSENCE_ESTABLISHED"  # confirmed no rescuing stamp/contact
+    INDETERMINATE = "INDETERMINATE"  # stamp could not establish presence or absence
+
+
+@dataclass(frozen=True)
+class StampContactEvidence:
+    """Typed stamp-exception input for the blank-field branch (docs/07 8.1).
+
+    This keeps the validator a pure function: the (visual / H-layer) judgement of
+    whether a stamp establishes a legible contact is supplied as a typed state,
+    never computed from an image inside a K validator.
+    """
+
+    state: StampContactState
+    evidence: EvidenceRef | None = None
+
+
+# A field or stamp observation that can contribute an evidence locator. The
+# member is a read-only property so frozen-dataclass attributes satisfy it.
+class _HasEvidence(Protocol):
+    @property
+    def evidence(self) -> EvidenceRef | None: ...
+
+
 @dataclass(frozen=True)
 class PinnedContext:
     """Immutable evaluation context. Never read the clock inside a validator.
@@ -81,9 +116,14 @@ class PinnedContext:
     ``evaluation_year`` is supplied explicitly as an input (docs/07: do not take
     the evaluation year from the system clock). Other pinned fields are added by
     later slices as the rules that need them are implemented.
+
+    ``uploaded_date`` is the revision upload date in the pinned business timezone
+    (docs/07 section 8.2): an immutable event date, never the server clock. It is
+    used by M21; rules that do not need it leave it None.
     """
 
     evaluation_year: int
+    uploaded_date: datetime.date | None = None
 
 
 @dataclass(frozen=True)
@@ -138,14 +178,20 @@ def k_pass(
     rule_code: str,
     validator_key: str,
     evidence_ref_ids: Sequence[str] = (),
+    reason_code: str = reasons.RULE_SATISFIED,
 ) -> RuleCandidate:
-    """Build a DECIDED/PASS K candidate."""
+    """Build a DECIDED/PASS K candidate.
+
+    ``reason_code`` defaults to RULE_SATISFIED but may name a specific PASS
+    reason (for example a stamp-exception code) so the reviewer can see which
+    S1 path produced the pass.
+    """
     return _candidate(
         rule_code,
         validator_key,
         Disposition.DECIDED,
         Decision.PASS,
-        reasons.RULE_SATISFIED,
+        reason_code,
         evidence_ref_ids,
     )
 
@@ -184,11 +230,13 @@ def k_review(
     )
 
 
-def collect_evidence_ids(*observations: FieldObservation | None) -> tuple[str, ...]:
+def collect_evidence_ids(*observations: _HasEvidence | None) -> tuple[str, ...]:
     """Gather non-null evidence locators from the contributing observations.
 
-    These are placeholders; the integration layer is responsible for verifying
-    that each reference belongs to the same audit run and revision.
+    Accepts anything carrying an ``evidence`` reference (field observations and
+    stamp evidence). These are placeholders; the integration layer is
+    responsible for verifying that each reference belongs to the same audit run
+    and revision.
     """
     ids: list[str] = []
     for obs in observations:

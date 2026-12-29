@@ -9,12 +9,17 @@ they describe only which criterion failed.
 from __future__ import annotations
 
 # Catalogue version. Bump when the set of codes or their meaning changes.
-REASON_CATALOG_VERSION: str = "ek1-reasons-v1"
+# v2: added M7/M8/M15/M17/M18 contact and supervisor-name codes + POLICY_UNCONFIRMED.
+# v3: added M21/M26 timing/calendar codes + DEPENDENCY_UNRESOLVED / CALENDAR_UNKNOWN.
+REASON_CATALOG_VERSION: str = "ek1-reasons-v3"
 
 # --- Common codes (docs/07 section 9) ---
 RULE_SATISFIED: str = "RULE_SATISFIED"
 FIELD_UNREADABLE: str = "FIELD_UNREADABLE"
 FIELD_CONFLICT: str = "FIELD_CONFLICT"
+POLICY_UNCONFIRMED: str = "POLICY_UNCONFIRMED"
+DEPENDENCY_UNRESOLVED: str = "DEPENDENCY_UNRESOLVED"
+CALENDAR_UNKNOWN: str = "CALENDAR_UNKNOWN"
 
 # --- BR-EK1-001 (M1) student number ---
 STUDENT_NO_MISSING: str = "STUDENT_NO_MISSING"
@@ -55,11 +60,50 @@ INTERNSHIP_DATE_MISSING: str = "INTERNSHIP_DATE_MISSING"
 INTERNSHIP_DATE_INVALID: str = "INTERNSHIP_DATE_INVALID"
 INTERNSHIP_DATE_ORDER: str = "INTERNSHIP_DATE_ORDER"
 
+# --- BR-EK1-007 (M7) company phone ---
+ORG_PHONE_MISSING: str = "ORG_PHONE_MISSING"
+ORG_PHONE_FORMAT: str = "ORG_PHONE_FORMAT"
+ORG_PHONE_STAMP_EXCEPTION: str = "ORG_PHONE_STAMP_EXCEPTION"
+
+# --- BR-EK1-008 (M8) company e-mail ---
+ORG_EMAIL_MISSING: str = "ORG_EMAIL_MISSING"
+ORG_EMAIL_FORMAT: str = "ORG_EMAIL_FORMAT"
+ORG_EMAIL_STAMP_EXCEPTION: str = "ORG_EMAIL_STAMP_EXCEPTION"
+
+# --- BR-EK1-015 (M15) supervisor name ---
+SUPERVISOR_NAME_MISSING: str = "SUPERVISOR_NAME_MISSING"
+SUPERVISOR_NAME_FORMAT: str = "SUPERVISOR_NAME_FORMAT"
+
+# --- BR-EK1-017 (M17) supervisor e-mail ---
+SUPERVISOR_EMAIL_MISSING: str = "SUPERVISOR_EMAIL_MISSING"
+SUPERVISOR_EMAIL_FORMAT: str = "SUPERVISOR_EMAIL_FORMAT"
+SUPERVISOR_EMAIL_STAMP_EXCEPTION: str = "SUPERVISOR_EMAIL_STAMP_EXCEPTION"
+
+# --- BR-EK1-018 (M18) supervisor phone ---
+SUPERVISOR_PHONE_MISSING: str = "SUPERVISOR_PHONE_MISSING"
+SUPERVISOR_PHONE_FORMAT: str = "SUPERVISOR_PHONE_FORMAT"
+EXTENSION_NO_ORG_PHONE: str = "EXTENSION_NO_ORG_PHONE"
+SUPERVISOR_PHONE_STAMP_EXCEPTION: str = "SUPERVISOR_PHONE_STAMP_EXCEPTION"
+
+# --- BR-EK1-021 (M21) upload deadline ---
+APPROVAL_DATE_MISSING: str = "APPROVAL_DATE_MISSING"
+APPROVAL_DATE_INVALID: str = "APPROVAL_DATE_INVALID"
+APPROVAL_AFTER_UPLOAD: str = "APPROVAL_AFTER_UPLOAD"
+UPLOAD_TOO_LATE: str = "UPLOAD_TOO_LATE"
+
+# --- BR-EK1-026 (M26) workday eligibility ---
+DECLARED_DAYS_INVALID: str = "DECLARED_DAYS_INVALID"
+WORKDAYS_NOT_20: str = "WORKDAYS_NOT_20"
+OUTSIDE_ACADEMIC_WINDOW: str = "OUTSIDE_ACADEMIC_WINDOW"
+
 # Turkish safe explanations, full accents, no PII. English kept only in codes.
 _SAFE_TEXT_TR: dict[str, str] = {
     RULE_SATISFIED: "Madde koşulları karşılandı.",
     FIELD_UNREADABLE: "İlgili alan güvenilir biçimde okunamadı.",
     FIELD_CONFLICT: "Alanın gözlemleri birbiriyle uyuşmuyor.",
+    POLICY_UNCONFIRMED: "Bu sınır durum için resmi yorum gerekli.",
+    DEPENDENCY_UNRESOLVED: "Gerekli önkoşul değerlendirilemedi.",
+    CALENDAR_UNKNOWN: "Yetkili takvim kapsamı eksik.",
     STUDENT_NO_MISSING: "Öğrenci numarası alanı boş.",
     STUDENT_NO_FORMAT: "Öğrenci numarası 12 haneli YYYY13709NNN biçiminde değil.",
     STUDENT_NO_YEAR: "Öğrenci numarasındaki giriş yılı izinli aralıkta değil.",
@@ -85,6 +129,28 @@ _SAFE_TEXT_TR: dict[str, str] = {
     INTERNSHIP_DATE_MISSING: "Staj başlangıç veya bitiş tarihi alanı boş.",
     INTERNSHIP_DATE_INVALID: "Staj tarihi geçerli bir takvim tarihi değil.",
     INTERNSHIP_DATE_ORDER: "Staj başlangıç tarihi bitiş tarihinden önce olmalı.",
+    ORG_PHONE_MISSING: "Firma telefonu alanı boş.",
+    ORG_PHONE_FORMAT: "Firma telefonu geçerli biçimde değil.",
+    ORG_PHONE_STAMP_EXCEPTION: "Firma telefonu kaşe üzerinden karşılandı.",
+    ORG_EMAIL_MISSING: "Firma e-posta alanı boş.",
+    ORG_EMAIL_FORMAT: "Firma e-postası geçerli biçimde değil.",
+    ORG_EMAIL_STAMP_EXCEPTION: "Firma e-postası kaşe üzerinden karşılandı.",
+    SUPERVISOR_NAME_MISSING: "Yetkili adı ve soyadı alanı boş.",
+    SUPERVISOR_NAME_FORMAT: "Yetkili adı ve soyadı biçimi geçerli değil.",
+    SUPERVISOR_EMAIL_MISSING: "Yetkili e-posta alanı boş.",
+    SUPERVISOR_EMAIL_FORMAT: "Yetkili e-postası geçerli biçimde değil.",
+    SUPERVISOR_EMAIL_STAMP_EXCEPTION: "Yetkili e-postası kaşe üzerinden karşılandı.",
+    SUPERVISOR_PHONE_MISSING: "Yetkili telefonu alanı boş.",
+    SUPERVISOR_PHONE_FORMAT: "Yetkili telefonu geçerli biçimde değil.",
+    EXTENSION_NO_ORG_PHONE: "Dahili numara var ama yazılı firma telefonu yok.",
+    SUPERVISOR_PHONE_STAMP_EXCEPTION: "Yetkili telefonu kaşe üzerinden karşılandı.",
+    APPROVAL_DATE_MISSING: "Öğrenci onay tarihi alanı boş.",
+    APPROVAL_DATE_INVALID: "Öğrenci onay tarihi geçerli bir takvim tarihi değil.",
+    APPROVAL_AFTER_UPLOAD: "Onay tarihi yükleme tarihinden sonra olamaz.",
+    UPLOAD_TOO_LATE: "Yükleme ile staj başlangıcı arasındaki takvim günü farkı 20'den az.",
+    DECLARED_DAYS_INVALID: "Beyan edilen staj gün sayısı 20 değil.",
+    WORKDAYS_NOT_20: "Hesaplanan iş günü sayısı 20 değil.",
+    OUTSIDE_ACADEMIC_WINDOW: "Staj tarihleri izinli akademik pencerenin dışında.",
 }
 
 
