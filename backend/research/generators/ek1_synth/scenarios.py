@@ -1,18 +1,20 @@
 """Scenario catalogue for the EK-1 synthetic generator (docs/08 section 4.2).
 
-Observation-layer coverage for all 18 deterministic K rules: a reference-compliant
-anchor plus one controlled variant per target rule. Each variant is hand-authored
-S1 ground truth (what a human reviewer following S1 would decide), independent of
-any validator; the EV-T05 self-check re-runs the real validators to confirm
-agreement and to catch an unintended second defect.
+Observation-layer coverage for all 18 deterministic K rules, enriched with several
+controlled variants per rule so each rule exercises its distinct outcomes: FAIL by
+missing / format / invalid-value / checksum, and genuine S1 ambiguity (AMBIGUOUS).
 
-Isolation vs. coupling (verified against the validators):
-- Most defects touch a field read by a single rule, so only the target changes.
-- M7/M8/M17/M18 use a PRESENT-but-invalid value (a blank field with no stamp is a
-  conservative REVIEW, not a decided FAIL; docs/07 section 8.1).
-- M12 (reversed dates) and M13 (blank Saturday flag) legitimately make M26
-  undecidable, so those scenarios also label M26 AMBIGUOUS. M21 and M26 themselves
-  are failed through their own isolated fields (approval date / declared days).
+Every variant is hand-authored S1 ground truth, independent of any validator; the
+EV-T05 self-check re-runs the real validators to confirm agreement and to catch an
+unintended second defect. Coupling is labelled honestly:
+- A blank contact field with no stamp is a conservative REVIEW, not a decided FAIL
+  (docs/07 section 8.1), so M7/M8/M17/M18 fail through a PRESENT-but-invalid value
+  and their blank case is an AMBIGUOUS boundary.
+- The date family is coupled: reversed/equal/invalid dates (M12) and a blank/invalid
+  Saturday flag (M13) make M26 undecidable; an invalid date also makes M21's notice
+  check undecidable. Those scenarios label the knocked-out rules AMBIGUOUS.
+- M21 and M26 are failed through their own isolated fields (approval date /
+  declared days) so they also have clean, single-rule FAIL evidence.
 """
 
 from __future__ import annotations
@@ -23,195 +25,240 @@ from typing import Any
 from .model import ExpectedOutcome, Scenario, Variant, VariantKind, missing, present, unreadable
 
 _FAIL = ExpectedOutcome.FAIL
-_AMBIGUOUS = ExpectedOutcome.AMBIGUOUS
-
-# The reference-compliant anchor. One all-PASS document gives each rule its PASS
-# evidence, so no duplicate compliant document is minted per group (docs/08 5).
-_ANCHOR = Scenario(
-    scenario_code="SC-000",
-    target_rule="",
-    origin_group_id="G000",
-    variants=(Variant(variant_id="G000-compliant", kind=VariantKind.COMPLIANT),),
-)
+_AMB = ExpectedOutcome.AMBIGUOUS
+_DEFECT = VariantKind.DEFECT
+_BOUNDARY = VariantKind.BOUNDARY
 
 
-def _defect(
-    code: str,
-    group: str,
+def _v(
     variant_id: str,
+    kind: VariantKind,
     overrides: Mapping[str, Any],
     deltas: Mapping[str, ExpectedOutcome],
-) -> Scenario:
-    """Build a single-variant DEFECT scenario targeting one rule."""
+) -> Variant:
+    return Variant(variant_id=variant_id, kind=kind, overrides=overrides, label_deltas=deltas)
+
+
+def _scn(code: str, target: str, group: str, *variants: Variant) -> Scenario:
     return Scenario(
-        scenario_code=f"SC-{code[-3:]}",
-        target_rule=code,
-        origin_group_id=group,
-        variants=(
-            Variant(
-                variant_id=variant_id,
-                kind=VariantKind.DEFECT,
-                overrides=overrides,
-                label_deltas=deltas,
-            ),
-        ),
+        scenario_code=code, target_rule=target, origin_group_id=group, variants=variants
     )
 
 
+# The reference-compliant anchor: one all-PASS document gives each rule its PASS
+# evidence, so no duplicate compliant document is minted per group (docs/08 5).
+_ANCHOR = _scn("SC-000", "", "G000", _v("G000-compliant", VariantKind.COMPLIANT, {}, {}))
+
 # --- Student block (M1-M4) ---
-_M1 = _defect(
+_M1 = _scn(
+    "SC-001",
     "BR-EK1-001",
     "G001",
-    "G001-blank-student-no",
-    {"student_number": missing()},
-    {"BR-EK1-001": _FAIL},
+    _v("G001-blank", _DEFECT, {"student_number": missing()}, {"BR-EK1-001": _FAIL}),
+    _v("G001-bad-format", _DEFECT, {"student_number": present("123")}, {"BR-EK1-001": _FAIL}),
+    _v(
+        "G001-year-out", _DEFECT, {"student_number": present("201013709001")}, {"BR-EK1-001": _FAIL}
+    ),
 )
-_M2 = _defect(
+_M2 = _scn(
+    "SC-002",
     "BR-EK1-002",
     "G002",
-    "G002-single-word-name",
-    {"student_name": present("Ayşe")},
-    {"BR-EK1-002": _FAIL},
+    _v("G002-single-word", _DEFECT, {"student_name": present("Ayşe")}, {"BR-EK1-002": _FAIL}),
+    _v("G002-blank", _DEFECT, {"student_name": missing()}, {"BR-EK1-002": _FAIL}),
+    _v("G002-digit", _DEFECT, {"student_name": present("Ahmet2 Yılmaz")}, {"BR-EK1-002": _FAIL}),
 )
-_M3 = _defect(
+_M3 = _scn(
+    "SC-003",
     "BR-EK1-003",
     "G003",
-    "G003-blank-identity",
-    {"identity_number": missing()},
-    {"BR-EK1-003": _FAIL},
+    _v("G003-blank", _DEFECT, {"identity_number": missing()}, {"BR-EK1-003": _FAIL}),
+    _v("G003-bad-format", _DEFECT, {"identity_number": present("123")}, {"BR-EK1-003": _FAIL}),
+    _v(
+        "G003-bad-checksum",
+        _DEFECT,
+        {"identity_number": present("10000000147")},
+        {"BR-EK1-003": _FAIL},
+    ),
+    # 99 foreigner prefix (checksum-valid) with no nationality field -> FAIL.
+    _v(
+        "G003-99-no-nationality",
+        _DEFECT,
+        {"identity_number": present("99000000042")},
+        {"BR-EK1-003": _FAIL},
+    ),
 )
-_M4 = _defect(
+_M4 = _scn(
+    "SC-004",
     "BR-EK1-004",
     "G004",
-    "G004-blank-email",
-    {"student_email": missing()},
-    {"BR-EK1-004": _FAIL},
+    _v("G004-blank-email", _DEFECT, {"student_email": missing()}, {"BR-EK1-004": _FAIL}),
+    _v("G004-blank-mobile", _DEFECT, {"student_mobile": missing()}, {"BR-EK1-004": _FAIL}),
+    _v("G004-bad-email", _DEFECT, {"student_email": present("gecersiz")}, {"BR-EK1-004": _FAIL}),
+    _v("G004-unreadable-email", _BOUNDARY, {"student_email": unreadable()}, {"BR-EK1-004": _AMB}),
 )
 
 # --- Organisation block (M5-M8) ---
-_M5 = _defect(
+_M5 = _scn(
+    "SC-005",
     "BR-EK1-005",
     "G005",
-    "G005-blank-org-name",
-    {"org_name": missing()},
-    {"BR-EK1-005": _FAIL},
+    _v("G005-blank", _DEFECT, {"org_name": missing()}, {"BR-EK1-005": _FAIL}),
+    _v("G005-unreadable", _BOUNDARY, {"org_name": unreadable()}, {"BR-EK1-005": _AMB}),
 )
-_M6 = _defect(
+_M6 = _scn(
+    "SC-006",
     "BR-EK1-006",
     "G006",
-    "G006-blank-org-field",
-    {"org_field": missing()},
-    {"BR-EK1-006": _FAIL},
+    _v("G006-blank", _DEFECT, {"org_field": missing()}, {"BR-EK1-006": _FAIL}),
+    _v("G006-unreadable", _BOUNDARY, {"org_field": unreadable()}, {"BR-EK1-006": _AMB}),
 )
-_M7 = _defect(
+_M7 = _scn(
+    "SC-007",
     "BR-EK1-007",
     "G007",
-    "G007-invalid-org-phone",
-    {"org_phones": (present("gecersiz-tel"),)},
-    {"BR-EK1-007": _FAIL},
+    _v("G007-invalid", _DEFECT, {"org_phones": (present("gecersiz-tel"),)}, {"BR-EK1-007": _FAIL}),
+    # Blank company phone with no stamp -> conservative REVIEW (not FAIL).
+    _v("G007-blank-no-stamp", _BOUNDARY, {"org_phones": ()}, {"BR-EK1-007": _AMB}),
 )
-_M8 = _defect(
+_M8 = _scn(
+    "SC-008",
     "BR-EK1-008",
     "G008",
-    "G008-invalid-org-email",
-    {"org_email": present("gecersiz-eposta")},
-    {"BR-EK1-008": _FAIL},
+    _v("G008-invalid", _DEFECT, {"org_email": present("gecersiz-eposta")}, {"BR-EK1-008": _FAIL}),
+    _v("G008-blank-no-stamp", _BOUNDARY, {"org_email": missing()}, {"BR-EK1-008": _AMB}),
 )
 
 # --- Internship block (M11-M14) ---
-_M11 = _defect(
+_M11 = _scn(
+    "SC-011",
     "BR-EK1-011",
     "G011",
-    "G011-blank-foreign-flag",
-    {"foreign_flag": missing()},
-    {"BR-EK1-011": _FAIL},
+    _v("G011-blank", _DEFECT, {"foreign_flag": missing()}, {"BR-EK1-011": _FAIL}),
+    _v("G011-invalid", _DEFECT, {"foreign_flag": present("X")}, {"BR-EK1-011": _FAIL}),
 )
-# M12 reversed dates: M12 FAIL; M26 becomes undecidable (dates not ordered).
-_M12 = _defect(
+# M12 date order: coupled with M26 (and M21 when a date is unparseable).
+_M12 = _scn(
+    "SC-012",
     "BR-EK1-012",
     "G012",
-    "G012-reversed-dates",
-    {"start_date": present("28.08.2026"), "end_date": present("03.08.2026")},
-    {"BR-EK1-012": _FAIL, "BR-EK1-026": _AMBIGUOUS},
+    _v(
+        "G012-reversed",
+        _DEFECT,
+        {"start_date": present("28.08.2026"), "end_date": present("03.08.2026")},
+        {"BR-EK1-012": _FAIL, "BR-EK1-026": _AMB},
+    ),
+    _v(
+        "G012-equal",
+        _DEFECT,
+        {"start_date": present("03.08.2026"), "end_date": present("03.08.2026")},
+        {"BR-EK1-012": _FAIL, "BR-EK1-026": _AMB},
+    ),
+    # Invalid start date knocks out M12 (FAIL), and M21/M26 lose a usable start.
+    _v(
+        "G012-invalid-start",
+        _DEFECT,
+        {"start_date": present("32.08.2026")},
+        {"BR-EK1-012": _FAIL, "BR-EK1-021": _AMB, "BR-EK1-026": _AMB},
+    ),
 )
-# M13 blank Saturday flag: M13 FAIL; M26 cannot resolve the Saturday policy.
-_M13 = _defect(
+# M13 Saturday flag: any unresolved flag also makes M26 undecidable.
+_M13 = _scn(
+    "SC-013",
     "BR-EK1-013",
     "G013",
-    "G013-blank-saturday-flag",
-    {"saturday_flag": missing()},
-    {"BR-EK1-013": _FAIL, "BR-EK1-026": _AMBIGUOUS},
+    _v(
+        "G013-blank",
+        _DEFECT,
+        {"saturday_flag": missing()},
+        {"BR-EK1-013": _FAIL, "BR-EK1-026": _AMB},
+    ),
+    _v(
+        "G013-invalid",
+        _DEFECT,
+        {"saturday_flag": present("X")},
+        {"BR-EK1-013": _FAIL, "BR-EK1-026": _AMB},
+    ),
 )
-_M14 = _defect(
+_M14 = _scn(
+    "SC-014",
     "BR-EK1-014",
     "G014",
-    "G014-blank-paid-flag",
-    {"paid_flag": missing()},
-    {"BR-EK1-014": _FAIL},
+    _v("G014-blank", _DEFECT, {"paid_flag": missing()}, {"BR-EK1-014": _FAIL}),
+    _v("G014-invalid", _DEFECT, {"paid_flag": present("X")}, {"BR-EK1-014": _FAIL}),
 )
 
 # --- Supervisor block (M15-M18) ---
-# M15 unreadable name: a genuine ambiguity (Q-06). The oracle declines a binary
-# truth (AMBIGUOUS) and the validator abstains to NEEDS_REVIEW (docs/08 section 8).
-_M15 = Scenario(
-    scenario_code="SC-015",
-    target_rule="BR-EK1-015",
-    origin_group_id="G015",
-    variants=(
-        # A blank supervisor name is a decided FAIL (counterfactual to the
-        # ambiguity below, kept in the same group so both share one split).
-        Variant(
-            variant_id="G015-blank-name",
-            kind=VariantKind.DEFECT,
-            overrides={"supervisor_name": missing()},
-            label_deltas={"BR-EK1-015": _FAIL},
-        ),
-        Variant(
-            variant_id="G015-unreadable-name",
-            kind=VariantKind.BOUNDARY,
-            overrides={"supervisor_name": unreadable()},
-            label_deltas={"BR-EK1-015": _AMBIGUOUS},
-        ),
+_M15 = _scn(
+    "SC-015",
+    "BR-EK1-015",
+    "G015",
+    _v("G015-blank", _DEFECT, {"supervisor_name": missing()}, {"BR-EK1-015": _FAIL}),
+    _v("G015-single-name", _DEFECT, {"supervisor_name": present("Ahmet")}, {"BR-EK1-015": _FAIL}),
+    # Unreadable value and an unknown dotted title are both genuine Q-06 ambiguity.
+    _v("G015-unreadable", _BOUNDARY, {"supervisor_name": unreadable()}, {"BR-EK1-015": _AMB}),
+    _v(
+        "G015-unknown-title",
+        _BOUNDARY,
+        {"supervisor_name": present("Prof. Ahmet Yılmaz")},
+        {"BR-EK1-015": _AMB},
     ),
 )
-_M16 = _defect(
+_M16 = _scn(
+    "SC-016",
     "BR-EK1-016",
     "G016",
-    "G016-blank-supervisor-title",
-    {"supervisor_title": missing()},
-    {"BR-EK1-016": _FAIL},
+    _v("G016-blank", _DEFECT, {"supervisor_title": missing()}, {"BR-EK1-016": _FAIL}),
+    _v("G016-unreadable", _BOUNDARY, {"supervisor_title": unreadable()}, {"BR-EK1-016": _AMB}),
 )
-_M17 = _defect(
+_M17 = _scn(
+    "SC-017",
     "BR-EK1-017",
     "G017",
-    "G017-invalid-supervisor-email",
-    {"supervisor_email": present("gecersiz")},
-    {"BR-EK1-017": _FAIL},
+    _v("G017-invalid", _DEFECT, {"supervisor_email": present("gecersiz")}, {"BR-EK1-017": _FAIL}),
+    _v("G017-blank-no-stamp", _BOUNDARY, {"supervisor_email": missing()}, {"BR-EK1-017": _AMB}),
 )
-_M18 = _defect(
+_M18 = _scn(
+    "SC-018",
     "BR-EK1-018",
     "G018",
-    "G018-invalid-supervisor-phone",
-    {"supervisor_phone": present("gecersiz-tel")},
-    {"BR-EK1-018": _FAIL},
+    _v(
+        "G018-invalid",
+        _DEFECT,
+        {"supervisor_phone": present("gecersiz-tel")},
+        {"BR-EK1-018": _FAIL},
+    ),
+    _v("G018-blank-no-stamp", _BOUNDARY, {"supervisor_phone": missing()}, {"BR-EK1-018": _AMB}),
 )
 
 # --- Timing / workday block (M21, M26) ---
-# M21 approval after upload: isolated through the approval date (feeds only M21).
-_M21 = _defect(
+_M21 = _scn(
+    "SC-021",
     "BR-EK1-021",
     "G021",
-    "G021-approval-after-upload",
-    {"approval_date": present("15.07.2026")},
-    {"BR-EK1-021": _FAIL},
+    _v(
+        "G021-approval-after-upload",
+        _DEFECT,
+        {"approval_date": present("15.07.2026")},
+        {"BR-EK1-021": _FAIL},
+    ),
+    _v("G021-approval-blank", _DEFECT, {"approval_date": missing()}, {"BR-EK1-021": _FAIL}),
+    _v(
+        "G021-approval-invalid",
+        _DEFECT,
+        {"approval_date": present("32.13.2026")},
+        {"BR-EK1-021": _FAIL},
+    ),
 )
-# M26 declared days not 20: isolated through declared_days (highest-priority FAIL).
-_M26 = _defect(
+_M26 = _scn(
+    "SC-026",
     "BR-EK1-026",
     "G026",
-    "G026-declared-not-20",
-    {"declared_days": present("25")},
-    {"BR-EK1-026": _FAIL},
+    _v("G026-declared-25", _DEFECT, {"declared_days": present("25")}, {"BR-EK1-026": _FAIL}),
+    _v("G026-declared-19", _DEFECT, {"declared_days": present("19")}, {"BR-EK1-026": _FAIL}),
+    _v(
+        "G026-declared-unreadable", _BOUNDARY, {"declared_days": unreadable()}, {"BR-EK1-026": _AMB}
+    ),
 )
 
 SCENARIOS: tuple[Scenario, ...] = (

@@ -127,8 +127,9 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     split (`split.py`), manifest + reference CSV (`manifest.py`), dataset birleştirme
     (`dataset.py`) ve CLI (`build.py`).
   - Kapsam: 18 K kuralının tamamı için gözlem-katmanı `Ek1Document` + `ReferenceLabel`
-    üretimi (anchor tüm-PASS + her hedef kural için kontrollü varyant). 20 belge;
-    18/18 kuralda FAIL desteği; M15 + M26 için AMBIGUOUS (coupling). PDF/render ve
+    üretimi (anchor tüm-PASS + kural başına çoklu kontrollü varyant). 48 belge;
+    18/18 kuralda FAIL desteği (36 FAIL satırı: missing/format/invalid/checksum/
+    year-out), 11 kuralda AMBIGUOUS (17 satır; M26 coupling'den 6). PDF/render ve
     V/H görsel fixture'ları Q-05/Q-07'ye bloke; slice-4'e ertelendi.
   - Grup-bazlı parametrik baseline (`profiles.py`): her origin group kendi
     deterministik, S1-geçerli sahte kimlik/kurum/iletişim profiliyle (TC checksum
