@@ -1,0 +1,94 @@
+/* Kampus Rotasi - temel stiller ve ortak sinif yardimcilari. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-body-md);
+  line-height: 1.5;
+  color: var(--text-primary);
+  background-color: var(--surface-canvas);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  line-height: 1.15;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--brand-cobalt);
+}
+
+/* Gorunur focus - tum interaktif ogeler (standart 19). */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+/* Ekran okuyucu icin gizli baslik/aciklama. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Icerige atla baglantisi (klavye erisimi). */
+.skip-link {
+  position: absolute;
+  left: var(--sp-2);
+  top: -48px;
+  background: var(--brand-ink);
+  color: var(--text-on-ink);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--radius-sm);
+  z-index: 100;
+  transition: top var(--motion-fast) var(--ease-standard);
+}
+.skip-link:focus {
+  top: var(--sp-2);
+}
+
+.app-main {
+  max-width: var(--maxw-content);
+  margin: 0 auto;
+  padding: var(--sp-6) var(--sp-6) var(--sp-12);
+}
+
+/* DESIGN 10 / standart 18: reduced motion ile animasyonlari azalt.
+   Framer Motion ayrica useReducedMotion ile kontrol edilir. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
