@@ -60,7 +60,9 @@ guard). Toplam 322 pytest PASS + 1 SKIPPED; gate --quick PASS=5; mypy --strict t
 
 ## Ertelenmis taahhutler
 
-- SQLAlchemy adapter + Alembic migration (version CAS'i gercek DB'de kanitla).
+- ~~SQLAlchemy adapter + Alembic migration (version CAS'i gercek DB'de kanitla).~~ YAPILDI
+  (TASK-011 slice-b): `adapters/sql/` + Alembic 0002; CAS SQLite'ta UPDATE...WHERE version=expected
+  ile kanitlandi. Gercek PostgreSQL smoke hala opt-in.
 - FastAPI komut endpoint'leri + `DemoActorProvider`'i header tasiyiciyla `create_app`'e baglama.
 - Basvuru-oncesi tam dongu (TR-05/06 revizyon, STALE_REVIEW) ve audit-workflow koordinasyonu (docs/04 §8).
 - Q-02 resmi rol/karar yetkisi gelince: enum/transition/guard revizyonu + migration + regression.
