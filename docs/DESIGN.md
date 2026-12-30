@@ -42,6 +42,8 @@ Aynı token ve component'lar, görsel yoğunluk varyantlarıyla uygulanır. İda
 
 ### 4.1 Kullanıcı tarafından seçilen yön
 
+> **Not:** Aşağıdaki tablo 2026-12-30'a kadar geçerli olan paletti. Yürürlükteki palet §4.1.2'dedir; bu tablo karar geçmişi olarak durur ve `data-theme="campus-neon"` ile hâlâ seçilebilir.
+
 | Token adayı | HEX | Rol |
 |---|---|---|
 | `brand-ink` | `#304B73` | ana kimlik, güçlü başlık ve navigasyon |
@@ -70,6 +72,43 @@ Bundan çıkan kurallar:
 - `brand-cyan` ve `brand-cobalt-neon` **yalnızca koyu zeminde** kullanılır; krem üzerinde metin olarak kullanılmaz.
 - Asit zemini üzerindeki koyu metin ölçülerek **iyileşti** (`text-primary` 10.53 → 12.53; `brand-ink` 6.51 → 7.74).
 - Parıltı (`--glow-*`) yalnızca dekoratiftir: hiçbir durum bilgisi parıltıya bağlanmaz, metin etiketi her zaman yanındadır (§9.2).
+
+#### 4.1.2 Yürürlükteki palet: Grafit & Zümrüt (2026-12-30, kullanıcı seçimi)
+
+Kullanıcıya üç modern palet seçeneği ölçülmüş kontrastlarıyla sunuldu; **Grafit & Zümrüt** seçildi ve varsayılan oldu.
+
+| Token | HEX | Rol |
+|---|---|---|
+| `brand-ink` | `#15191C` | ana kimlik, koyu yüzey, navigasyon |
+| `brand-cobalt` | `#0F766E` | seçili durum, bağlantı, etkileşim vurgusu |
+| `brand-acid` | `#34E39B` | küçük grafik vurgu; otomatik uyarı rengi **değil** |
+| `brand-deep-teal` | `#10302C` | ilişkili yardımcı koyu ton |
+| `brand-slate` | `#3A4247` | ilişkili nötr koyu ton |
+| `surface-canvas` | `#F4F5F3` | soğuk açık ana zemin |
+| `surface-raised` | `#FFFFFF` | kart / panel |
+| `text-primary` | `#14181B` | gövde metni |
+| `text-secondary` | `#49535A` | ikincil metin |
+| `text-muted` | `#677178` | etiket / ipucu |
+
+Ölçülen WCAG 2.1 oranları:
+
+| Eşleşme | Oran |
+|---|---|
+| gövde metni / zemin | **16.32** |
+| ikincil metin / zemin | **7.20** |
+| silik metin / zemin | **4.56** |
+| etkileşim rengi / zemin | **5.00** |
+| etkileşim rengi / kart | **5.47** |
+| koyu zemin metni | **16.01** |
+| vurgu / koyu zemin | **10.61** |
+| koyu metin / vurgu zemini | **10.72** |
+
+Bu geçişle birlikte yapılan iki düzeltme:
+
+- `sem-warning` `#A66A08` → `#9D6407`. Eski palette zemin üzerinde **4.00** ile yalnızca büyük metin eşiğini geçiyordu; artık **4.51** (zemin) ve **4.93** (kart) ile AA normal metin eşiğini geçiyor.
+- Cam katman dolguları (`--glass-*`) rgba olarak sabitlenmişti ve palet değişince eski renkte kalıyordu; artık `color-mix` ile `--surface-raised` ve `--surface-ink` token'larından türüyor.
+
+Diğer seçenekler `frontend/src/styles/themes.css` içinde durur ve `data-theme` ile açılır: `amber-night` (Gece & Amber), `ink-coral` (Mürekkep & Mercan), `campus-neon` (önceki varsayılan). Tema blokları **yalnızca renk** token'larını değiştirir; ölçü, boşluk, tipografi ve bileşen davranışı aynı kalır.
 
 HEX'ler ilk palet adaylarıdır; tasarım uygulamasında rol bazlı her eşleşmeyi ölç. Asit sarısını seyrek kullan; tek başına semantik hata/uyarı anlamı yükleme. Success/error/warning/info/neutral renkleri marka paletinden ayrı semantik token olarak tanımlanır. Durumlar renk + metin + uygun ikon ile sunulur.
 

@@ -7,7 +7,7 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--sp-5);
+  gap: var(--gap-card);
   /* Kartlar kendi 3D sahnelerini kurar; izgara duz kalir */
 }
 
@@ -29,7 +29,7 @@
 }
 
 @media (max-width: 680px) {
-  .grid { gap: var(--sp-4); }
+  .grid { gap: var(--gap-card); }
   .w3, .w4, .w5, .w6, .w7, .w8 { grid-column: span 12; }
   .h2 { grid-row: span 1; }
 }
@@ -94,9 +94,15 @@
   min-width: 0;
 }
 
-/* Tasma izni: hero gorseli kart sinirindan hafifce disari cikabilsin */
+/*
+ * Katmanli derinlik KART ICINDE kalir.
+ *
+ * Onceki surumde hero gorseli kart sinirindan tasiyordu (overflow: visible);
+ * bu, komsu kartlarin ustune binmis gibi gorunuyordu. Derinlik artik
+ * translateZ ve golge ile verilir, komsu karta tasarak degil.
+ */
 .popOut {
-  overflow: visible;
+  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {

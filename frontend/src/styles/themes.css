@@ -1,0 +1,114 @@
+/*
+ * Palet secenekleri (tema sinifi).
+ *
+ * Varsayilan palet tokens.css'te durur. Buradaki her blok, <html> uzerindeki
+ * data-theme degeri ile ACILIR ve yalnizca RENK token'larini degistirir:
+ * olcu, bosluk, tipografi ve bilesen davranisi ayni kalir.
+ *
+ * Her temadaki oranlar WCAG 2.1 ile OLCULDU (hesapla, goz karariyla degil).
+ * Govde, ikincil ve silik metinler krem zeminde >= 4.5 (AA normal metin);
+ * vurgu rengi koyu zeminde >= 4.5. Vurgu renkleri krem zeminde METIN OLARAK
+ * KULLANILMAZ - dolgu ve isaret olarak kullanilir.
+ *
+ * VARSAYILAN palet "Grafit & Zumrut"tur ve tokens.css'te durur; burada bir
+ * blogu yoktur. Varsayilana donmek icin data-theme ozniteligini kaldirmak
+ * yeterlidir.
+ *
+ * Denemek icin: <html data-theme="amber-night"> (index.html) ya da konsolda
+ *   document.documentElement.dataset.theme = "amber-night"
+ *   document.documentElement.removeAttribute("data-theme")  // varsayilan
+ */
+
+/* --- A: Gece & Amber -------------------------------------------------
+ * Yakin siyah lacivert yuzeyler + sicak amber vurgu. Editoryal, sicak.
+ * Olculen: govde 16.03 | ikincil 7.12 | silik 4.53 | etkilesim 5.45
+ *          koyu zemin metni 16.12 | amber/koyu 9.75 | koyu metin/amber 9.37
+ */
+[data-theme="amber-night"] {
+  --brand-ink: #121820;
+  --brand-cobalt: #1f5fd0;
+  --brand-acid: #ffb020;
+  --brand-deep-teal: #1b2a3a;
+  --brand-slate: #3b454f;
+
+  --surface-canvas: #faf7f2;
+  --surface-raised: #ffffff;
+  --surface-sunken: #efeae2;
+  --surface-ink: #121820;
+  --surface-ink-2: #0b0f15;
+
+  --text-primary: #171c22;
+  --text-secondary: #4a5560;
+  --text-muted: #68737e;
+  --text-on-ink: #f6f3ee;
+  --text-on-ink-muted: #b6bec7;
+
+  --border-soft: #e3ddd4;
+  --border-strong: #c9c1b5;
+
+  --brand-cyan: #ffd36b;
+  --brand-cobalt-neon: #4d86ff;
+}
+
+/* --- C: Murekkep & Mercan --------------------------------------------
+ * Derin deniz lacivert + mercan vurgu, kum zemin. Enerjik, sicak-soguk zit.
+ * Olculen: govde 14.96 | ikincil 7.00 | silik 4.52 | etkilesim 5.13
+ *          koyu zemin metni 13.28 | mercan/koyu 5.33 | koyu metin/mercan 5.87
+ */
+[data-theme="ink-coral"] {
+  --brand-ink: #0b2a36;
+  --brand-cobalt: #0b6e99;
+  --brand-acid: #ff6b4a;
+  --brand-deep-teal: #072029;
+  --brand-slate: #354a53;
+
+  --surface-canvas: #f7f3ec;
+  --surface-raised: #ffffff;
+  --surface-sunken: #ece6db;
+  --surface-ink: #0b2a36;
+  --surface-ink-2: #07202a;
+
+  --text-primary: #152028;
+  --text-secondary: #44555f;
+  --text-muted: #61727b;
+  --text-on-ink: #f3f1ea;
+  --text-on-ink-muted: #a9bcc4;
+
+  --border-soft: #e2dacd;
+  --border-strong: #c7bcaa;
+
+  --brand-cyan: #ffb199;
+  --brand-cobalt-neon: #3aa7d9;
+}
+
+/* --- D: Kampus Neon (onceki varsayilan) -------------------------------
+ * Lacivert/kobalt/neon lime + sicak krem. 2026-12-30'a kadar varsayilandi;
+ * kaybolmamasi icin secenek olarak saklanir.
+ * Olculen: neon lime murekkep uzerinde 10.04, teal uzerinde 7.63;
+ *          lime zemini uzerindeki koyu metin 12.53.
+ */
+[data-theme="campus-neon"] {
+  --brand-ink: #304b73;
+  --brand-cobalt: #315ccc;
+  --brand-acid: #ddff33;
+  --brand-deep-teal: #0b5074;
+  --brand-slate: #3a4d5e;
+
+  --surface-canvas: #f5f2e9;
+  --surface-raised: #fffdf8;
+  --surface-sunken: #ece7d9;
+  --surface-ink: #263a5a;
+  --surface-ink-2: #1d2d47;
+
+  --text-primary: #202b3b;
+  --text-secondary: #4a5a6e;
+  --text-muted: #6b7889;
+  --text-on-ink: #f3f1ea;
+  --text-on-ink-muted: #b4c0d4;
+
+  --border-soft: #ddd6c6;
+  --border-strong: #c4bba6;
+
+  --brand-cyan: #2fe3d4;
+  --brand-cobalt-neon: #3a6bff;
+}

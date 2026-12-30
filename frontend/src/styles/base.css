@@ -9,6 +9,7 @@
 @import "@fontsource/ibm-plex-sans/700.css";
 
 @import "./tokens.css";
+@import "./themes.css";
 
 *,
 *::before,
@@ -33,10 +34,6 @@ body {
   background-color: var(--surface-canvas);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  /* Afiş karakteri: yelpaze/yaprak çizgi dokusu. Kontrast bilinçli olarak çok
-     düşük tutulur; metin okunurluğunu etkilemez. Renk = brand-ink (#304B73). */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23304B73' stroke-opacity='0.07' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M-8 96 Q48 44 104 96'/%3E%3Cpath d='M-8 72 Q48 20 104 72'/%3E%3Cpath d='M-8 48 Q48 -4 104 48'/%3E%3Cpath d='M-8 24 Q48 -28 104 24'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 96px 96px;
   min-height: 100vh;
 }
 

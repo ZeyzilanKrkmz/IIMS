@@ -67,6 +67,27 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [hovered, setHovered] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
 
+  /*
+   * Ray genis mi dar mi? Kullanicinin secimi saklanir: her sayfa aciliste
+   * yeniden daraltmak zorunda kalmasin. Varsayilan DAR (ikon raylari).
+   */
+  const [railOpen, setRailOpen] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("rail-open") === "1";
+  });
+
+  function toggleRail() {
+    setRailOpen((open) => {
+      const next = !open;
+      try {
+        window.localStorage.setItem("rail-open", next ? "1" : "0");
+      } catch {
+        // Depolama kapali olabilir; secim yine de bu oturumda gecerlidir.
+      }
+      return next;
+    });
+  }
+
   const current = STATIONS.find((s) => location.pathname.startsWith(s.to));
 
   return (
@@ -75,16 +96,36 @@ export function AppShell({ children }: { children: ReactNode }) {
         İçeriğe atla
       </a>
 
-      {/* --- Ince yuzen ikon rayi --- */}
-      <nav className={styles.rail} aria-label="Görünüm seçimi">
-        <NavLink to="/student" className={styles.mark} aria-label="Kampüs Rotası — başlangıç">
-          <span aria-hidden="true">KR</span>
-        </NavLink>
+      {/* --- Panele yerlesik, daraltilabilir ray --- */}
+      <nav
+        className={railOpen ? `${styles.rail} ${styles.railOpen}` : styles.rail}
+        aria-label="Görünüm seçimi"
+      >
+        <div className={styles.railHead}>
+          <NavLink to="/student" className={styles.mark} aria-label="Kampüs Rotası — başlangıç">
+            <span aria-hidden="true">KR</span>
+          </NavLink>
+          {railOpen && (
+            <span className={styles.wordmark} aria-hidden="true">
+              Kampüs Rotası
+            </span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className={styles.railToggle}
+          onClick={toggleRail}
+          aria-expanded={railOpen}
+          aria-label={railOpen ? "Menüyü daralt" : "Menüyü genişlet"}
+        >
+          <span className={styles.toggleIcon} aria-hidden="true">
+            {railOpen ? "‹" : "›"}
+          </span>
+          {railOpen && <span className={styles.toggleText}>Daralt</span>}
+        </button>
 
         <div className={styles.nav}>
-          {/* Duraklari birlestiren rota hatti (s.2 karakteri) */}
-          <span className={styles.navLine} aria-hidden="true" />
-
           {STATIONS.map((s) => (
             <NavLink
               key={s.to}
@@ -109,11 +150,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                     />
                   )}
                   <span className={styles.stationIcon}>{s.icon}</span>
+                  {railOpen && (
+                    <span className={styles.stationLabel} aria-hidden="true">
+                      {s.label}
+                    </span>
+                  )}
                   <span className="sr-only">
                     {s.label} — {s.meta}
                     {isActive ? " (etkin görünüm)" : ""}
                   </span>
-                  {hovered === s.to && (
+                  {/* Dar modda etiket yalnizca ipucu olarak gorunur */}
+                  {!railOpen && hovered === s.to && (
                     <span className={styles.tip} role="presentation">
                       {s.label}
                     </span>
