@@ -2,7 +2,7 @@
 
 Bu dosya, dokümantasyon ilerlemesinden ayrı olarak **gerçek kod/altyapı**
 ilerlemesini izler. Durumlar: TODO / IN_PROGRESS / BLOCKED / DONE / PARTIAL.
-Son güncelleme: 2026-12-30 (TASK-011: workflow/auth omurgası - reject-by-default komut motoru + DEMO identity+permission+scope, in-memory; WF-001 PROPOSED, Q-02).
+Son güncelleme: 2026-12-30 (TASK-011 slice-b: workflow SQLAlchemy persistansı + Alembic 0002 - gerçek compare-and-set; API endpoint hâlâ ertelendi).
 
 ## Görevler
 
@@ -24,6 +24,7 @@ Son güncelleme: 2026-12-30 (TASK-011: workflow/auth omurgası - reject-by-defau
 | TASK-008 tarih penceresi çeşitlemesi | DONE | `profiles.py` `DateWindow` + `VALID_WINDOWS` (3 elle-doğrulanmış 2026 penceresi, hepsi tam 20 işgünü) + `window_for_group`; builders pencereyi kullanır; M12/M21 grupları `_is_date_pinned` ile otomatik kanonik sabit | `gate.py --quick` yeşil; 298 pytest; `test_windows.py` her pencereyi all-PASS doğrular; EV-T05 144 belgede yeşil; 3 pencere de kullanılır (46/58/40) | Takvim mantığı generator'da yeniden yazılmadı (oracle bağımsızlığı); yeni pencere eklemek elle-doğrulama ister |
 | TASK-010 frontend ilk dilim (Kampüs Rotası) | PARTIAL | `frontend/` React 19 + TS + Vite 7 + React Router 7 + TanStack Query 5 + Framer Motion; design tokens (DESIGN §4/6/10) + ortak bileşenler (AppShell/Button/StatusBadge/Card/RouteLine/StackedBars/DemoBanner) + 3 temsilî ekran (öğrenci/komisyon/yönetici). `frontend/src/mock/audit.ts` backend audit DTO'sunu birebir yansıtır (25 kural, V/H NOT_EVALUATED). Tüm veri MOCK + DEMO işaretli; rol seçimi UX, auth yok (dev-only) | `tsc -b` temiz; `vitest run` 13 test PASS; `vite build` başarılı. Tarayıcı etkileşim testi YOK (Chrome uzantısı bağlı değil) | Font yerel sunumu, WCAG AA kontrast doğrulaması, gerçek API bağlama, Playwright E2E açık |
 | TASK-011 workflow/auth omurgası | DONE | `app/core/auth.py` (BC-01 DEMO identity+permission; `DemoActorProvider`) + `app/modules/workflow/` (immutable `Application` aggregate 13 durum + `CommissionReview` BC-06 + reject-by-default komut motoru: permission->idempotency(G-17)->load->nesne scope->version(G-02)->geçiş->guard->CAS). D4: identity+permission+nesne scope, salt rol yetmez; SYSTEM_ADMIN karar zorlayamaz. Makine/insan ayrılığı yapısal (APPROVED tek yol yetkili ApplyReviewDecision; AuditRun'a bağlı değil). In-memory adapter+idempotency | `gate.py --quick` yeşil; 322 pytest PASS + 1 SKIPPED; mypy --strict temiz (85 dosya); WF-T03/04/08/20 + version/guard/idempotency doğrulandı | DEMO/sentetik-only; gerçek login/secret + AuditRun kuplajı + admin/active/post + API endpoint + DB ertelendi; WF-001 PROPOSED, Q-02 (ADR-0005) |
+| TASK-011 slice-b workflow persistansı | DONE | `modules/workflow/adapters/sql/` (dialect-nötr `workflow_applications`/`_commission_reviews`/`_idempotency` + `SqlAlchemyApplicationRepository`/`SqlAlchemyIdempotencyStore`); `update` gerçek compare-and-set (`UPDATE ... WHERE version=expected`, rowcount 0 -> STALE_VERSION); Alembic `0002_workflow` (down_revision 0001); `env.py` target_metadata = [audit, workflow] | `gate.py --quick` yeşil; 327 pytest PASS + 1 SKIPPED; mypy --strict temiz (88 dosya); handler round-trip + gerçek CAS stale + idempotent replay + migration head=metadata doğrulandı | API endpoint + gerçek PostgreSQL smoke (opt-in) hâlâ ertelendi (ADR-0005) |
 | TASK-009+ VLM spike, gerçek API bağlama, workflow takip (SQLAlchemy/API/revizyon döngüsü) | TODO | docs/04-06 ve kullanıcı kararlarına göre | - | Q-01..Q-09 |
 
 ## Bileşen hazırlığı
@@ -32,7 +33,7 @@ Son güncelleme: 2026-12-30 (TASK-011: workflow/auth omurgası - reject-by-defau
 |---|---|---|
 | Backend API (liveness) | DONE | `GET /health` çalışıyor; readiness yok |
 | Audit API (`/api/v1/audits`) | PARTIAL | POST (idempotent) + GET run/results; saklama enjekte edilebilir (in-memory varsayılan veya SQLAlchemy); **auth yok (dev-only)**, worker ve gerçek upload yok |
-| Workflow + Identity (BC-01/03/06) | PARTIAL | `core/auth.py` DEMO identity+permission + `modules/workflow/` immutable Application aggregate + reject-by-default komut motoru (Create/Submit/validate/decide); D4 identity+permission+nesne scope; makine/insan ayrılığı yapısal; in-memory. API endpoint + DB + admin/active/post + gerçek auth ertelendi (TASK-011, ADR-0005) |
+| Workflow + Identity (BC-01/03/06) | PARTIAL | `core/auth.py` DEMO identity+permission + `modules/workflow/` immutable Application aggregate + reject-by-default komut motoru (Create/Submit/validate/decide); D4 identity+permission+nesne scope; makine/insan ayrılığı yapısal; in-memory + SQLAlchemy/Alembic persistans (gerçek CAS, slice-b). API endpoint + admin/active/post + gerçek auth ertelendi (TASK-011, ADR-0005) |
 | Merkezi config | DONE | `app/core/config.py`; tek env okuma noktası |
 | Kalite kapısı | DONE | `scripts/gate.py` quick/full; dürüst NOT_CONFIGURED |
 | Backend readiness (DB) | NOT_CONFIGURED | PostgreSQL + bağımlılık kontrolü sonraki görev |
