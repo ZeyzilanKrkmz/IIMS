@@ -7,6 +7,41 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 ## [Unreleased]
 
 ### Added
+- TASK-012 3D Bento-Grid mimarisi ve mikro-etkileşim katmanı
+  (`frontend/src/components/`, `frontend/src/screens/`):
+  - **Kabuk**: ince yüzen dikey ikon rayı (üstte marka işareti, ortada
+    `layoutId` ile kayan kapsül göstergeli duraklar, altta bildirim/ayar) ve
+    cam (`GlassPanel`) üst bar; sağda mesaj/bildirim/arama ve canlı durum
+    halkalı kullanıcı bloğu. Durak göstergesi DESIGN §2'deki rota karakterini
+    korumak için bir hat üzerinde durur.
+  - **Bento ızgara**: `BentoGrid` (asimetrik 12 sütun), `BentoCard` (imleç
+    duyarlı `rotateX`/`rotateY` eğim + imleci takip eden specular parlama),
+    `BentoLayer` (`translateZ` ile kart içi paralaks), `BentoPopOut` (kart
+    sınırından taşan görsel katman).
+  - **Liquid glass katmanı**: `--glass-*` token'ları (24px bulanıklık,
+    yarı saydam dolgu, üst kenarda `inset` ışık yansıması) ve `GlassPanel`.
+    Tüm değerler mevcut marka token'larından türetilir; yeni renk eklenmedi.
+  - **Mikro-etkileşimler**: `FanStack` (yelpaze açılımı), `AvatarGroup`
+    (imleç mesafesine göre dock ölçekleme + ripple), `LiveDot` (nefes alan
+    hale), `Odometer` (dikey kayan rakam), `NumberField` (odometer okuma +
+    odak halkası), `Shake` (doğrulama titreşimi), `AnimatedCheckbox`
+    (`stroke-dashoffset` ile çizilen tik), `Tabs` (kayan gösterge),
+    `IconMorph` (dönerek dönüşen ikon), `TextDisperse` (karakterlere
+    dağılarak kaybolan metin), `RowCard` (mini satır kartı), `SplineChart`
+    (eğri grafik; aktif nokta 3D yükselme + parıltı), proje içi `icons`.
+  - Yönetici ve öğrenci ekranları bento ızgaraya taşındı; komisyon ekranı
+    DESIGN §3 "hassas teknik workbench" yoğunluğunu koruyarak cam yüzey,
+    canlı durum, kopyalanabilir çalıştırma kimliği ve kayan filtre göstergesi
+    aldı.
+  - Öğrenci ekranına M26 iş günü **yerel ön kontrolü** eklendi: hiçbir yere
+    gönderilmez, resmî değerlendirmenin yerine geçmediği ekranda yazılıdır.
+  - `frontend/src/components/index.ts` envanteri yeni katmanlarla güncellendi.
+  - 13 yeni test (`frontend/src/__tests__/interactions.test.tsx`): odometer'ın
+    değeri metin olarak da sunması, `NumberField`'ın gerçek sayı girişi ve
+    `aria-invalid` davranışı, `AnimatedCheckbox`'ın gerçek checkbox olması,
+    `Tabs` tablist semantiği, `SplineChart` verisinin erişilebilir tablo
+    olarak da bulunması.
+
 - TASK-001 bootstrap altyapısı:
   - Kök `AGENTS.md` ve `docs/AGENT_BEHAVIOR_AND_ENGINEERING_STANDARDS.md`
     kanonik adlarıyla yerleştirildi (STAJ-* orijinalleri korunarak).
@@ -338,3 +373,19 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 - M15 unvan listesi, M18 dahili formatı, kaşe-malformed iletişim, M26 yarım gün
   ve 2027 bitiş sınırı Q-06 kapsamında; belirsiz durumlar FAIL yerine
   NEEDS_REVIEW'a yönlendirilir (iş günü/karar uydurulmaz).
+
+### Fixed
+- `Shake` doğrulama titreşimi alt ağacı `key` ile yeniden kuruyordu; bu,
+  kullanıcı yazarken hata oluştuğunda input'un **odağını kaybettiriyordu**.
+  Animasyon artık aynı DOM düğümü üzerinde imperatif olarak çalışır
+  (`useAnimate`). Tarayıcıda doğrulandı: geçersiz değer yazıldıktan sonra odak
+  input'ta kalır (`aria-invalid="true"`).
+- `NumberField` değeri iki kez gösteriyordu (odometer + input'un kendi metni);
+  gerçek input artık şeffaf metinle kutuyu kaplar, caret ve ok tuşları çalışır.
+- `SplineChart` SVG'si en-boy oranını koruduğu için geniş kartlarda aşırı
+  uzuyordu; viewBox oranı şerit biçimine çekildi.
+- Koyu mürekkep kartlarda sabit koyu metin token'ları okunmuyordu: grafik
+  ekseni ve `RouteSendButton` nötr ipucu artık kart renginden miras alır, hata
+  mesajı kendi açık yüzeyini taşır.
+- Komisyon ekranı ikinci bir `<h1>` açıyordu (kabuk zaten `<h1>` veriyor);
+  kaldırıldı.

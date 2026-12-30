@@ -1,0 +1,93 @@
+/*
+ * AvatarGroup - yan yana avatarlar; imlec yaklastikca buyuyen (dock/wave)
+ * olcekleme ve uzerine gelince disa acilan hale (ripple).
+ *
+ * VERI SINIRI (AGENTS.md + DESIGN s.12): bu projede gercek kullanici YOKTUR.
+ * Avatarlar sentetik bas harf ve ROL etiketi tasir; gercek ad, fotograf veya
+ * kisisel veri kullanilmaz.
+ */
+.row {
+  display: flex;
+  align-items: center;
+  padding: var(--sp-2) 0;
+}
+
+.slot {
+  position: relative;
+  margin-left: -10px;
+  flex: none;
+  will-change: transform;
+}
+
+.slot:first-child {
+  margin-left: 0;
+}
+
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--brand-ink);
+  color: var(--text-on-ink);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.02em;
+  border: 2px solid var(--surface-raised);
+  cursor: pointer;
+  padding: 0;
+}
+
+.avatar:focus-visible {
+  outline: 3px solid var(--brand-cobalt);
+  outline-offset: 3px;
+}
+
+/* Rol tonlari - marka token'lari icinde kalir */
+.r0 { background: var(--brand-ink); }
+.r1 { background: var(--brand-deep-teal); }
+.r2 { background: var(--brand-slate); }
+.r3 { background: var(--brand-cobalt); }
+
+/* Disa dogru genisleyip seffaflasan hale */
+.ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--brand-cobalt);
+  pointer-events: none;
+}
+
+.tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: var(--fs-label);
+  padding: 2px var(--sp-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-ink);
+  color: var(--text-on-ink);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.more {
+  margin-left: var(--sp-3);
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot {
+    transform: none !important;
+  }
+
+  .ripple {
+    display: none;
+  }
+}

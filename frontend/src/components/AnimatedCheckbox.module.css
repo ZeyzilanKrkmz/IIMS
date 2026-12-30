@@ -1,0 +1,74 @@
+/*
+ * AnimatedCheckbox - dis cerceve renk degistirir, tik isareti
+ * stroke-dashoffset animasyonuyla CIZILEREK belirir.
+ *
+ * Gercek bir <input type="checkbox"> kullanilir (gorsel olarak gizli, odak ve
+ * klavye davranisi yerli kalir); SVG yalnizca gorunumdur (s.9.19).
+ */
+.wrap {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  cursor: pointer;
+  position: relative;
+}
+
+.native {
+  position: absolute;
+  opacity: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.box {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 7px;
+  border: 2px solid var(--border-strong);
+  background: var(--surface-raised);
+  display: grid;
+  place-items: center;
+  transition:
+    border-color var(--motion-base) var(--ease-standard),
+    background-color var(--motion-base) var(--ease-standard);
+}
+
+.checked {
+  border-color: var(--brand-cobalt);
+  background: var(--brand-cobalt);
+}
+
+.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tick {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--surface-raised);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.native:focus-visible + .box {
+  outline: 3px solid var(--brand-cobalt);
+  outline-offset: 3px;
+}
+
+.text {
+  font-size: var(--fs-body-md);
+  line-height: var(--lh-normal);
+}
+
+.note {
+  display: block;
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+}

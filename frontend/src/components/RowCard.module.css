@@ -1,0 +1,49 @@
+/*
+ * RowCard - liste satirlari klasik cizgilerle degil, hover'da one cikan
+ * bagimsiz mini kartlar olarak (kullanici istegi).
+ *
+ * Satirlar arasi ayrim cizgiyle degil BOSLUK ve yuzeyle kurulur; bu yuzden
+ * yogunluk s.3'teki "dengeli/kompakt" hedefini bozmayacak sekilde dar tutulur.
+ */
+.list {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--row-cols, 1fr auto);
+  align-items: center;
+  gap: var(--sp-4);
+  width: 100%;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-1);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  will-change: transform;
+}
+
+.interactive {
+  cursor: pointer;
+}
+
+.interactive:focus-visible {
+  outline: 3px solid var(--brand-cobalt);
+  outline-offset: 2px;
+}
+
+.ink {
+  background: var(--glass-ink-fill-strong);
+  border-color: var(--glass-ink-border);
+  color: var(--text-on-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    transform: none !important;
+  }
+}
