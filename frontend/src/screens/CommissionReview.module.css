@@ -351,3 +351,74 @@
     max-height: none;
   }
 }
+
+/* --- Baslik satiri: canli durum noktasiyla --- */
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+/* --- Calistirma kimligi ve kopyalama --- */
+.runMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  font-size: var(--fs-label);
+  color: var(--text-secondary);
+}
+
+.copyBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font: inherit;
+  font-size: var(--fs-label);
+  color: var(--text-primary);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 4px var(--sp-2);
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast) var(--ease-standard),
+    background var(--motion-fast) var(--ease-standard);
+}
+
+.copyBtn:hover {
+  border-color: var(--brand-cobalt);
+  background: var(--surface-raised);
+}
+
+.copyBtn:focus-visible {
+  outline: 3px solid var(--brand-cobalt);
+  outline-offset: 2px;
+}
+
+.copyBtn code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+/*
+ * --- Filtre cipi: kayan etkin gosterge ---
+ * Gosterge `layoutId` ile cipten cipe AKAR; cip rolu (aria-pressed basili
+ * buton) degismez, bu yuzden ekran okuyucu davranisi aynidir.
+ */
+.chip {
+  position: relative;
+  isolation: isolate;
+}
+
+.chipGlow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--brand-ink);
+  z-index: -1;
+}
+
+.chipText {
+  position: relative;
+}

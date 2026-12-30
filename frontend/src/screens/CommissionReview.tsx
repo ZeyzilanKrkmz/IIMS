@@ -1,10 +1,15 @@
 import { useMemo, useState } from "react";
+import { motion } from "motion/react";
 import styles from "./CommissionReview.module.css";
 import { Section, EmptyState } from "@/components/Section";
 import { Card, CardHeader, CardTitle } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { VersionStack } from "@/components/VersionStack";
+import { GlassPanel } from "@/components/Glass";
+import { LiveDot } from "@/components/LiveDot";
+import { IconMorph } from "@/components/IconMorph";
+import { IconCopy, IconCheck } from "@/components/icons";
 import { ruleStatus, modeLabel } from "@/lib/status";
 import { MOCK_LEDGER, metaFor, summarize } from "@/mock/audit";
 import { COMMISSION_CONTEXT, EK1_REVISIONS } from "@/mock/workflow";
@@ -29,6 +34,8 @@ export function CommissionReview() {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [modeFilter, setModeFilter] = useState<"all" | "K" | "V" | "H">("all");
+  // Calistirma kimligini panoya kopyalama: denetim izi icin gercek bir ihtiyac.
+  const [copied, setCopied] = useState(false);
 
   const revision = EK1_REVISIONS.find((r) => r.id === revisionId)!;
   // Sadece bu revizyona ait audit kaydi kullanilir.
@@ -50,6 +57,17 @@ export function CommissionReview() {
   const currentRegion = regionFor(selectedRule);
   const summary = ledger ? summarize(ledger) : null;
 
+  async function copyRunId(runId: string) {
+    try {
+      await navigator.clipboard.writeText(runId);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Pano erisimi reddedildiyse SAHTE basari gosterilmez.
+      setCopied(false);
+    }
+  }
+
   function selectRule(code: string) {
     setSelectedRule(code);
     const region = regionFor(code);
@@ -58,9 +76,13 @@ export function CommissionReview() {
 
   return (
     <>
-      <header className={styles.head}>
+      <GlassPanel strong as="header" className={styles.head}>
+        {/*
+          * Sayfa basligini uygulama kabugu (AppShell) <h1> olarak verir; burada
+          * ikinci bir <h1> ACILMAZ. Bu bolum yalnizca incelenen kaydin baglamini
+          * tasir.
+          */}
         <div>
-          <h1 className={styles.title}>Belge inceleme</h1>
           <div className={styles.contextRow}>
             <span className={styles.ctx}>
               <span className={styles.ctxLabel}>Başvuru</span>
@@ -78,9 +100,10 @@ export function CommissionReview() {
               <span className={styles.ctxLabel}>Dönem</span>
               <span className={styles.ctxValue}>{COMMISSION_CONTEXT.term}</span>
             </span>
+            <LiveDot state="busy" label="komisyon incelemesi sürüyor" showLabel />
           </div>
         </div>
-      </header>
+      </GlassPanel>
 
       <Section eyebrow="Kayıt" title="Hangi revizyonu inceliyorsunuz?" id="revision">
         <VersionStack
@@ -104,7 +127,30 @@ export function CommissionReview() {
         <Section
           eyebrow="Denetim"
           title="Belge ve madde sonuçları"
-          aside={`Kural paketi ${ledger.rule_pack_version} · çalıştırma ${ledger.run_id} · durum ${ledger.status}`}
+          aside={
+            <span className={styles.runMeta}>
+              <span>
+                Kural paketi <strong>{ledger.rule_pack_version}</strong> · durum{" "}
+                <strong>{ledger.status}</strong>
+              </span>
+              <button
+                type="button"
+                className={styles.copyBtn}
+                onClick={() => copyRunId(ledger.run_id)}
+                aria-label={`Çalıştırma kimliğini kopyala: ${ledger.run_id}`}
+              >
+                <code>{ledger.run_id}</code>
+                <IconMorph
+                  state={copied ? "done" : "idle"}
+                  icons={{
+                    idle: <IconCopy width={15} height={15} />,
+                    done: <IconCheck width={15} height={15} />,
+                  }}
+                  label={copied ? "Kopyalandı" : "Kopyala"}
+                />
+              </button>
+            </span>
+          }
           id="results"
         >
           <div className={styles.panes}>
@@ -193,7 +239,15 @@ export function CommissionReview() {
                     onClick={() => setStatusFilter(key)}
                     aria-pressed={statusFilter === key}
                   >
-                    {label}
+                    {statusFilter === key && (
+                      <motion.span
+                        layoutId="chip-status"
+                        className={styles.chipGlow}
+                        aria-hidden="true"
+                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      />
+                    )}
+                    <span className={styles.chipText}>{label}</span>
                   </button>
                 ))}
               </div>
@@ -208,7 +262,15 @@ export function CommissionReview() {
                     onClick={() => setModeFilter(m)}
                     aria-pressed={modeFilter === m}
                   >
-                    {m === "all" ? "Hepsi" : m}
+                    {modeFilter === m && (
+                      <motion.span
+                        layoutId="chip-mode"
+                        className={styles.chipGlow}
+                        aria-hidden="true"
+                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      />
+                    )}
+                    <span className={styles.chipText}>{m === "all" ? "Hepsi" : m}</span>
                   </button>
                 ))}
               </div>

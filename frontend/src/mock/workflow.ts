@@ -181,3 +181,23 @@ export const ADMIN_GROUPS: BarGroup[] = [
   { period: "2026 Yaz", values: { decided: 17, review: 1, notEvaluated: 7 } },
   { period: "2026 Güz", values: { decided: 15, review: 3, notEvaluated: 7 } },
 ];
+
+/*
+ * Komisyon uyeleri - AVATAR GOSTERIMI ICIN SENTETIK.
+ *
+ * Bu projede gercek kullanici, gercek ad veya fotograf YOKTUR (AGENTS.md veri
+ * siniri). Asagidakiler yalnizca iki harfli yer tutucu ve ROL etiketidir;
+ * hicbiri gercek bir kisiye karsilik gelmez ve kisisel veri tasimaz.
+ */
+export interface CommissionMember {
+  id: string;
+  initials: string;
+  role: string;
+}
+
+export const COMMISSION_MEMBERS: CommissionMember[] = [
+  { id: "m1", initials: "K1", role: "Komisyon üyesi 1 (sentetik)" },
+  { id: "m2", initials: "K2", role: "Komisyon üyesi 2 (sentetik)" },
+  { id: "m3", initials: "K3", role: "Komisyon üyesi 3 (sentetik)" },
+  { id: "m4", initials: "RP", role: "Raportör (sentetik)" },
+];

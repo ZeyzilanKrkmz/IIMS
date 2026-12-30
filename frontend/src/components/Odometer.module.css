@@ -1,0 +1,33 @@
+/*
+ * Odometer - rakamlarin dikey eksende kayarak guncellenmesi (slot makinesi).
+ *
+ * ERISILEBILIRLIK: gorsel makara yalnizca dekoratiftir. Degerin kendisi her
+ * zaman `sr-online` bir metin olarak okunur, boylece ekran okuyucu "3 2 1"
+ * seklinde donen rakamlari degil, TEK bir sayiyi duyar.
+ */
+.odometer {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.reel {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  /* Rakam yuksekligi satir yuksekligine esit tutulur */
+  height: 1em;
+  vertical-align: baseline;
+}
+
+.digit {
+  display: block;
+  height: 1em;
+  line-height: 1;
+}
+
+/* Rakam disi karakterler (ayrac, %, birim) kaymaz */
+.static {
+  display: inline-block;
+}

@@ -105,6 +105,40 @@
   /* 3D sahne derinligi */
   --perspective: 1100px;
 
+  /* --- Liquid Glass katmanlari (s.4 token'larindan turetilir) ---
+     Cam yuzeyler YENI renk getirmez: dolgu ve yansimalar mevcut yuzey/marka
+     token'larinin saydam varyantlaridir. Metin okunurlugu icin dolgu yeterince
+     opak tutulur; kritik metin asla ince camin uzerine konmaz (s.9.18). */
+  --glass-blur: 24px;
+  --glass-blur-sm: 14px;
+
+  /* Acik zeminde cam */
+  --glass-fill: rgba(255, 253, 248, 0.72);
+  --glass-fill-strong: rgba(255, 253, 248, 0.88);
+  --glass-border: rgba(48, 75, 115, 0.14);
+  /* Ust kenarda isigi yakalayan ince ic parlama */
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(48, 75, 115, 0.06);
+
+  /* Koyu murekkep zeminde cam */
+  --glass-ink-fill: rgba(38, 58, 90, 0.62);
+  --glass-ink-fill-strong: rgba(38, 58, 90, 0.82);
+  --glass-ink-border: rgba(255, 255, 255, 0.15);
+  --glass-ink-inset: inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+
+  /* Imleci takip eden ozel parlama (specular glare) */
+  --glare: rgba(255, 253, 248, 0.55);
+  --glare-ink: rgba(255, 255, 255, 0.22);
+
+  /* Bento izgara: genis kose yuvarlatma (rounded-3xl karsiligi) */
+  --radius-bento: 24px;
+
+  /* Kart ici katman derinlikleri (preserve-3d translateZ basamaklari) */
+  --layer-1: 18px;
+  --layer-2: 34px;
+  --layer-3: 56px;
+
   /* --- s.10 Motion --- */
   --motion-instant: 100ms;
   --motion-fast: 160ms;

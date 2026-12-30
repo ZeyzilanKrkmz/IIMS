@@ -1,0 +1,78 @@
+/*
+ * Tabs - aktif arka plan gostergesi sekmeler arasinda yaylanarak kayar.
+ *
+ * Gosterge `layoutId` ile TEK bir yuzeydir: belirip kaybolmaz, yer degistirir.
+ * Yerli sekme semantigi (role=tab/tablist, aria-selected, ok tuslari) korunur.
+ */
+.list {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-soft);
+}
+
+.tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tab:focus-visible {
+  outline: 3px solid var(--brand-cobalt);
+  outline-offset: 2px;
+}
+
+.active {
+  color: var(--text-on-ink);
+}
+
+/* Kayan gosterge */
+.indicator {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--brand-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 6px 14px -8px rgba(32, 43, 59, 0.6);
+}
+
+/* Koyu zemin varyanti */
+.onInk {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--glass-ink-border);
+}
+
+.onInk .tab {
+  color: var(--text-on-ink-muted);
+}
+
+.onInk .active {
+  color: var(--text-primary);
+}
+
+.onInk .indicator {
+  background: var(--brand-acid);
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}

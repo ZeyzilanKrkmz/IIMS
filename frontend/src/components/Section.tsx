@@ -5,8 +5,8 @@ export interface SectionProps {
   /** Kucuk uppercase baglam etiketi (anlamli olmali, dekoratif degil). */
   eyebrow: string;
   title: string;
-  /** Sagda kisa baglam notu (ornegin veri kaynagi). */
-  aside?: string;
+  /** Baslik satirinin saginda duran ek bilgi (metin ya da kucuk bir kontrol). */
+  aside?: ReactNode;
   children: ReactNode;
   id?: string;
 }

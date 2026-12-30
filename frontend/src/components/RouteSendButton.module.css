@@ -92,11 +92,22 @@
   max-width: 48ch;
 }
 
+/*
+ * Bu buton hem acik hem koyu murekkep kart icinde kullanilir. Sabit koyu metin
+ * renkleri koyu zeminde okunmuyordu; bu yuzden:
+ *  - hata mesaji KENDI acik yuzeyini tasir (her zeminde okunur ve goze carpar),
+ *  - notr ipucu kartin metin renginden MIRAS alir.
+ */
 .messageError {
   color: var(--sem-error);
   font-weight: var(--fw-medium);
+  background: var(--sem-error-surface);
+  border-left: 3px solid var(--sem-error);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-sm);
 }
 
 .messageIdle {
-  color: var(--text-muted);
+  color: inherit;
+  opacity: 0.72;
 }

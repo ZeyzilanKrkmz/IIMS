@@ -1,271 +1,375 @@
 /*
- * Kampus Rotasi kabugu (docs/DESIGN.md s.2, s.6).
- * Standart dashboard yerine: solda DIKEY ROTA RAYI (teknik cizim / durak hatti),
- * sagda editoryal, kontrollu asimetrik icerik alani.
+ * Uygulama kabugu: ince, yuzen (floating) dikey ikon rayi + ust bar.
+ *
+ * DESIGN s.2'nin "rota cizgileri ve dugumler" karakteri KORUNUR: ray artik
+ * ikon olcegindedir ama duraklar hala bir hat uzerindeki dugumlerdir.
+ * s.9.1 uyarisi gecerli: bu yalnizca GORUNUM secimidir, backend yetkilendirme
+ * degildir - bunu DemoBanner acikca yazar.
  */
 .shell {
-  display: grid;
-  grid-template-columns: var(--shell-nav-w) minmax(0, 1fr);
   min-height: 100vh;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-5);
+  padding: var(--sp-5);
+  align-items: start;
 }
 
-/* --- Rota rayi --- */
+/* --- Ince yuzen ray --- */
 .rail {
   position: sticky;
-  top: 0;
-  align-self: start;
-  height: 100vh;
+  top: var(--sp-5);
   display: flex;
   flex-direction: column;
-  background: var(--surface-ink-2);
+  align-items: center;
+  gap: var(--sp-5);
+  width: 76px;
+  padding: var(--sp-4) 0;
+  border-radius: var(--radius-bento);
+  background: var(--surface-ink);
   color: var(--text-on-ink);
-  padding: var(--sp-8) var(--sp-6);
-  z-index: var(--z-nav);
-  overflow-y: auto;
-  /* Afiş karakteri: gövdedekiyle aynı yelpaze dokusu, koyu zemin varyantı */
+  box-shadow: var(--shadow-ink);
+  /* Afis dokusu korunur */
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23F5F2E9' stroke-opacity='0.06' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M-8 96 Q48 44 104 96'/%3E%3Cpath d='M-8 72 Q48 20 104 72'/%3E%3Cpath d='M-8 48 Q48 -4 104 48'/%3E%3Cpath d='M-8 24 Q48 -28 104 24'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 96px 96px;
+  z-index: 20;
 }
 
-.wordmark {
-  display: block;
-  margin-bottom: var(--sp-12);
-  color: var(--text-on-ink);
-}
-
-.wordmark:hover {
-  text-decoration: none;
-}
-
-.markLine1,
-.markLine2 {
-  display: block;
+.mark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--brand-acid);
+  color: var(--text-primary);
   font-family: var(--font-display);
   font-weight: var(--fw-extrabold);
-  font-size: 26px;
-  letter-spacing: -0.02em;
-  line-height: 0.95;
+  font-size: 15px;
+  text-decoration: none;
+  flex: none;
 }
 
-.markLine2 {
-  /* kontrollu asimetri: ikinci satir hafif kaydirilir */
-  margin-left: var(--sp-4);
-  color: var(--brand-acid);
+.mark:focus-visible {
+  outline: 3px solid var(--surface-canvas);
+  outline-offset: 3px;
 }
 
-.markSub {
-  display: block;
-  margin-top: var(--sp-3);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-on-ink-muted);
-  font-weight: var(--fw-semibold);
-}
-
-/* --- Durak navigasyonu --- */
-.navLabel {
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-on-ink-muted);
-  font-weight: var(--fw-semibold);
-  margin-bottom: var(--sp-4);
-}
-
+/* Duraklari birlestiren rota hatti */
 .nav {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
+  align-items: center;
+  gap: var(--sp-3);
+  flex: 1;
+  justify-content: center;
 }
 
-/* duraklari birlestiren dikey hat */
-.nav::before {
-  content: "";
+.navLine {
   position: absolute;
-  left: 7px;
-  top: 18px;
-  bottom: 18px;
+  top: 10px;
+  bottom: 10px;
+  left: 50%;
   width: 2px;
-  background: rgba(255, 255, 255, 0.18);
-  border-radius: var(--radius-capsule);
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.16);
+  pointer-events: none;
 }
 
 .station {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-2) var(--sp-2) var(--sp-2) 0;
-  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
   color: var(--text-on-ink-muted);
-  font-weight: var(--fw-medium);
-  font-size: var(--fs-body-md);
-  transition:
-    color var(--motion-fast) var(--ease-standard),
-    background-color var(--motion-fast) var(--ease-standard);
-}
-
-.station:hover {
-  color: var(--text-on-ink);
   text-decoration: none;
-  background: rgba(255, 255, 255, 0.06);
+  flex: none;
+  z-index: 1;
 }
 
-.node {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.45);
-  background: var(--surface-ink-2);
-  transition:
-    background-color var(--motion-base) var(--ease-emphasized),
-    border-color var(--motion-base) var(--ease-standard),
-    transform var(--motion-base) var(--ease-emphasized);
+.station:focus-visible {
+  outline: 3px solid var(--brand-acid);
+  outline-offset: 2px;
 }
 
 .stationActive {
-  color: var(--text-on-ink);
-  font-weight: var(--fw-bold);
-  /* Zemin artik .stationGlow katmanindan gelir (yay ile kayar) */
+  color: var(--text-primary);
 }
 
-/*
- * Etkin durak zemini: duraklar arasinda layoutId ile kayan tek bir yuzey.
- * Katmanli derinlik icin ic golge + ince kenar.
- */
-.stationGlow {
+/* Aktif kapsul: duraklar arasinda layoutId ile kayar */
+.capsule {
   position: absolute;
   inset: 0;
-  border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.09);
+  border-radius: 15px;
+  background: var(--brand-acid);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
-    0 6px 16px -8px rgba(0, 0, 0, 0.5);
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 8px 18px -10px rgba(0, 0, 0, 0.7);
   z-index: 0;
 }
 
-.stationBody {
+.stationIcon {
   position: relative;
   z-index: 1;
+  width: 21px;
+  height: 21px;
 }
 
-.stationActive .node {
-  background: var(--brand-acid);
-  border-color: var(--brand-acid);
-  transform: scale(1.18);
-}
-
-.stationMeta {
-  display: block;
-  font-size: 11px;
-  font-weight: var(--fw-regular);
-  color: var(--text-on-ink-muted);
-  line-height: 1.3;
+/* Ipucu balonu */
+.tip {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  padding: 4px var(--sp-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-ink-2);
+  color: var(--text-on-ink);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  box-shadow: var(--shadow-2);
+  pointer-events: none;
+  z-index: 30;
 }
 
 .railFoot {
-  margin-top: auto;
-  padding-top: var(--sp-8);
-  font-size: 11px;
-  color: var(--text-on-ink-muted);
-  line-height: 1.5;
-  display: grid;
-  gap: var(--sp-1);
-}
-
-.railFoot code {
-  font-size: 11px;
-  color: var(--brand-acid);
-}
-
-/* --- Icerik --- */
-.main {
-  min-width: 0;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: none;
+}
+
+.railBtn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-on-ink-muted);
+  cursor: pointer;
+  padding: 0;
+  position: relative;
+}
+
+.railBtn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-on-ink);
+}
+
+.railBtn:focus-visible {
+  outline: 3px solid var(--brand-acid);
+  outline-offset: 2px;
+}
+
+/* --- Ana sutun --- */
+.main {
+  display: grid;
+  gap: var(--sp-5);
+  min-width: 0;
+}
+
+/* --- Ust bar --- */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-5);
+  padding: var(--sp-3) var(--sp-5);
+  border-radius: var(--radius-bento);
+  position: sticky;
+  top: var(--sp-5);
+  z-index: 15;
+}
+
+.titleBlock {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.eyebrow {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: var(--fw-extrabold);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brand-cobalt);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--fs-heading-sm);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-snug);
+  color: var(--text-primary);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: none;
+}
+
+.action {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid var(--border-soft);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0;
+}
+
+.action:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.action:focus-visible {
+  outline: 3px solid var(--brand-cobalt);
+  outline-offset: 2px;
+}
+
+/* Yuzen bildirim rozeti (cam) */
+.badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--sem-error);
+  color: #fff;
+  font-size: 10px;
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  border: 2px solid var(--surface-canvas);
+}
+
+/* Kullanici avatari + canli durum halkasi */
+.user {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-left: var(--sp-2);
+  padding-left: var(--sp-3);
+  border-left: 1px solid var(--border-soft);
+}
+
+.userAvatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--brand-ink);
+  color: var(--text-on-ink);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: var(--fw-bold);
+  flex: none;
+}
+
+.userRing {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--sem-success);
+  pointer-events: none;
+}
+
+.userMeta {
+  display: grid;
+  gap: 1px;
+  font-size: var(--fs-label);
+  line-height: 1.25;
+}
+
+.userRole {
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+.userNote {
+  color: var(--text-muted);
 }
 
 .content {
-  flex: 1;
-  width: 100%;
-  max-width: var(--content-max);
-  padding: var(--sp-8) var(--sp-8) var(--sp-16);
+  min-width: 0;
 }
 
-/* --- Mobil / dar ekran: ray uste tasinir --- */
-@media (max-width: 920px) {
+/* --- Dar ekran: ray yataya doner --- */
+@media (max-width: 900px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
+    padding: var(--sp-3);
+    gap: var(--sp-4);
   }
 
   .rail {
     position: static;
-    height: auto;
-    padding: var(--sp-4) var(--sp-4) var(--sp-3);
-  }
-
-  .wordmark {
-    margin-bottom: var(--sp-4);
-  }
-
-  .markLine1,
-  .markLine2 {
-    display: inline;
-    font-size: 20px;
-  }
-
-  .markLine2 {
-    margin-left: var(--sp-2);
-  }
-
-  .markSub {
-    margin-top: var(--sp-1);
-  }
-
-  .navLabel {
-    display: none;
+    flex-direction: row;
+    width: 100%;
+    padding: var(--sp-3) var(--sp-4);
+    gap: var(--sp-4);
   }
 
   .nav {
     flex-direction: row;
-    gap: var(--sp-2);
-    overflow-x: auto;
-    padding-bottom: var(--sp-1);
+    justify-content: flex-start;
   }
 
-  /* yatayda hat duraklarin ardinda kalir */
-  .nav::before {
-    left: 18px;
-    right: 18px;
-    top: 19px;
+  .navLine {
+    top: 50%;
     bottom: auto;
+    left: 10px;
+    right: 10px;
     width: auto;
     height: 2px;
+    transform: translateY(-50%);
   }
 
-  .station {
-    flex-direction: column;
-    gap: var(--sp-1);
-    padding: var(--sp-1) var(--sp-3);
-    white-space: nowrap;
-    font-size: var(--fs-label);
-  }
-
-  .stationMeta {
-    display: none;
+  .tip {
+    left: 50%;
+    top: calc(100% + 8px);
+    transform: translateX(-50%);
   }
 
   .railFoot {
-    display: none;
+    flex-direction: row;
+    margin-left: auto;
   }
 
-  .content {
-    padding: var(--sp-6) var(--sp-4) var(--sp-12);
+  .header {
+    position: static;
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+  }
+
+  .userMeta {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .userRing {
+    animation: none;
   }
 }

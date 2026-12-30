@@ -1,8 +1,21 @@
-import type { ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import { useState, type ReactNode } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
 import styles from "./AppShell.module.css";
 import { DemoBanner } from "./DemoBanner";
+import { GlassPanel } from "./Glass";
+import { IconMorph } from "./IconMorph";
+import { LiveDot } from "./LiveDot";
+import {
+  IconBell,
+  IconClose,
+  IconDocCheck,
+  IconGrid,
+  IconMessage,
+  IconRoute,
+  IconSearch,
+  IconSettings,
+} from "./icons";
 import { SPRING_SNAPPY, springFor } from "@/lib/motion";
 import { RULE_PACK_VERSION } from "@/mock/audit";
 
@@ -10,20 +23,51 @@ interface Station {
   to: string;
   label: string;
   meta: string;
+  icon: ReactNode;
+  /** Ust barda gosterilecek sayfa basligi. */
+  title: string;
+  eyebrow: string;
 }
 
 /**
- * Rol duraklari. UYARI (docs/DESIGN.md s.3): bu yalnizca GORUNUM secimidir.
- * Backend object-level authorization ayri bir katmandir ve su an YOKTUR.
+ * Rol duraklari. UYARI (docs/DESIGN.md s.3, s.9.1): bu yalnizca GORUNUM
+ * secimidir. Backend object-level authorization ayri bir katmandir ve su an
+ * YOKTUR; DemoBanner bunu acikca yazar.
  */
 const STATIONS: Station[] = [
-  { to: "/student", label: "Öğrenci", meta: "Rota ve belgeler" },
-  { to: "/commission", label: "Komisyon", meta: "Belge inceleme" },
-  { to: "/admin", label: "Yönetici", meta: "Özet ve tablolar" },
+  {
+    to: "/student",
+    label: "Öğrenci",
+    meta: "Rota ve belgeler",
+    icon: <IconRoute />,
+    eyebrow: "Öğrenci görünümü",
+    title: "Staj rotanız",
+  },
+  {
+    to: "/commission",
+    label: "Komisyon",
+    meta: "Belge inceleme",
+    icon: <IconDocCheck />,
+    eyebrow: "Komisyon görünümü",
+    title: "EK-1 belge inceleme",
+  },
+  {
+    to: "/admin",
+    label: "Yönetici",
+    meta: "Özet ve tablolar",
+    icon: <IconGrid />,
+    eyebrow: "Yönetici görünümü",
+    title: "Genel bakış",
+  },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion();
+  const location = useLocation();
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  const current = STATIONS.find((s) => location.pathname.startsWith(s.to));
 
   return (
     <div className={styles.shell}>
@@ -31,17 +75,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         İçeriğe atla
       </a>
 
-      <header className={styles.rail}>
-        <NavLink to="/student" className={styles.wordmark}>
-          <span className={styles.markLine1}>KAMPÜS</span>
-          <span className={styles.markLine2}>ROTASI</span>
-          <span className={styles.markSub}>Staj Süreç Yönetimi</span>
+      {/* --- Ince yuzen ikon rayi --- */}
+      <nav className={styles.rail} aria-label="Görünüm seçimi">
+        <NavLink to="/student" className={styles.mark} aria-label="Kampüs Rotası — başlangıç">
+          <span aria-hidden="true">KR</span>
         </NavLink>
 
-        <p className={styles.navLabel} id="role-nav-label">
-          Görünüm
-        </p>
-        <nav className={styles.nav} aria-labelledby="role-nav-label">
+        <div className={styles.nav}>
+          {/* Duraklari birlestiren rota hatti (s.2 karakteri) */}
+          <span className={styles.navLine} aria-hidden="true" />
+
           {STATIONS.map((s) => (
             <NavLink
               key={s.to}
@@ -49,42 +92,139 @@ export function AppShell({ children }: { children: ReactNode }) {
               className={({ isActive }) =>
                 isActive ? `${styles.station} ${styles.stationActive}` : styles.station
               }
+              onPointerEnter={() => setHovered(s.to)}
+              onPointerLeave={() => setHovered(null)}
+              onFocus={() => setHovered(s.to)}
+              onBlur={() => setHovered(null)}
             >
               {({ isActive }) => (
                 <>
-                  {/* Etkin durak gostergesi duraklar arasinda YAY ile kayar
-                      (layoutId): yeni bir yuzey belirip kaybolmaz, ayni yuzey
-                      yer degistirir - s.10 "anlamli etkilesim". */}
+                  {/* Aktif kapsul duraklar arasinda yaylanarak KAYAR */}
                   {isActive && (
                     <motion.span
-                      layoutId="station-active"
-                      className={styles.stationGlow}
+                      layoutId="rail-capsule"
+                      className={styles.capsule}
                       aria-hidden="true"
                       transition={springFor(reduced, SPRING_SNAPPY)}
                     />
                   )}
-                  <span className={styles.node} aria-hidden="true" />
-                  <span className={styles.stationBody}>
-                    {s.label}
-                    {isActive && <span className="sr-only"> (etkin görünüm)</span>}
-                    <span className={styles.stationMeta}>{s.meta}</span>
+                  <span className={styles.stationIcon}>{s.icon}</span>
+                  <span className="sr-only">
+                    {s.label} — {s.meta}
+                    {isActive ? " (etkin görünüm)" : ""}
                   </span>
+                  {hovered === s.to && (
+                    <span className={styles.tip} role="presentation">
+                      {s.label}
+                    </span>
+                  )}
                 </>
               )}
             </NavLink>
           ))}
-        </nav>
+        </div>
 
         <div className={styles.railFoot}>
-          <span>Kural paketi</span>
-          <code>{RULE_PACK_VERSION}</code>
-          <span>25 aktif madde · 18 K / 4 V / 3 H</span>
-          <span>Yerel çalışır — dış model çağrısı yok</span>
+          <button
+            type="button"
+            className={styles.railBtn}
+            aria-label={`Bildirimler — bu sürümde bildirim kaynağı yok (kural paketi ${RULE_PACK_VERSION})`}
+            disabled
+          >
+            <span className={styles.stationIcon}>
+              <IconBell />
+            </span>
+          </button>
+          <button
+            type="button"
+            className={styles.railBtn}
+            aria-label="Ayarlar — bu sürümde ayar ekranı yok"
+            disabled
+          >
+            <span className={styles.stationIcon}>
+              <IconSettings />
+            </span>
+          </button>
         </div>
-      </header>
+      </nav>
 
+      {/* --- Ana sutun --- */}
       <div className={styles.main}>
         <DemoBanner />
+
+        {/* Ust bar: cam yuzey */}
+        <GlassPanel strong as="header" className={styles.header}>
+          <div className={styles.titleBlock}>
+            <span className={styles.eyebrow}>{current?.eyebrow ?? "Kampüs Rotası"}</span>
+            <h1 className={styles.title}>{current?.title ?? "Kampüs Rotası"}</h1>
+          </div>
+
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={styles.action}
+              aria-label="Mesajlar — bu sürümde mesaj kaynağı yok"
+              disabled
+            >
+              <span className={styles.stationIcon}>
+                <IconMessage />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={styles.action}
+              aria-label="Bildirimler — 2 okunmamış demo bildirimi"
+            >
+              <span className={styles.stationIcon}>
+                <IconBell />
+              </span>
+              <span className={styles.badge} aria-hidden="true">
+                2
+              </span>
+            </button>
+
+            {/* Arama tetikleyici: ikon iki durum arasinda DONEREK donusur */}
+            <button
+              type="button"
+              className={styles.action}
+              aria-expanded={searchOpen}
+              aria-label={searchOpen ? "Aramayı kapat" : "Arama"}
+              onClick={() => setSearchOpen((v) => !v)}
+            >
+              <IconMorph
+                state={searchOpen ? "close" : "search"}
+                icons={{
+                  search: <IconSearch width={19} height={19} />,
+                  close: <IconClose width={19} height={19} />,
+                }}
+                label={searchOpen ? "Arama açık" : "Arama kapalı"}
+              />
+            </button>
+
+            {/* Kullanici: sentetik: gercek kimlik ve oturum YOK */}
+            <div className={styles.user}>
+              <span className={styles.userAvatar}>
+                <span aria-hidden="true">KR</span>
+                <span className="sr-only">Demo kullanıcı — gerçek oturum yok</span>
+                {!reduced && (
+                  <motion.span
+                    className={styles.userRing}
+                    aria-hidden="true"
+                    animate={{ scale: [1, 1.18, 1], opacity: [0.9, 0.25, 0.9] }}
+                    transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                )}
+                {reduced && <span className={styles.userRing} aria-hidden="true" />}
+              </span>
+              <span className={styles.userMeta}>
+                <span className={styles.userRole}>{current?.label ?? "Görünüm"}</span>
+                <LiveDot state="live" label="demo oturum" />
+              </span>
+            </div>
+          </div>
+        </GlassPanel>
+
         <main id="main-content" className={styles.content}>
           {children}
         </main>
