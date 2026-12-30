@@ -2,7 +2,7 @@
 
 Bu dosya, dokümantasyon ilerlemesinden ayrı olarak **gerçek kod/altyapı**
 ilerlemesini izler. Durumlar: TODO / IN_PROGRESS / BLOCKED / DONE / PARTIAL.
-Son güncelleme: 2026-12-30 (TASK-004 slice-4f: PostgreSQL deploy - Alembic tek head + psycopg opsiyonel extra; gerçek PostgreSQL smoke opt-in/koşulmadı).
+Son güncelleme: 2026-12-30 (TASK-011: workflow/auth omurgası - reject-by-default komut motoru + DEMO identity+permission+scope, in-memory; WF-001 PROPOSED, Q-02).
 
 ## Görevler
 
@@ -23,7 +23,8 @@ Son güncelleme: 2026-12-30 (TASK-004 slice-4f: PostgreSQL deploy - Alembic tek 
 | TASK-007 kural-katmanlı replikasyon | DONE | Her şablon 3 bağımsız gruba kopyalanır (`REPLICAS_PER_TEMPLATE`, replika başına ayrı profil -> farklı content-hash); `assign_splits_stratified` her replikayı deterministik olarak ayrı split'e koyar (grup bütünlüğü korunur). 48 -> 144 belge; her kuralın FAIL desteği her split'te garanti | `gate.py --quick` yeşil; 294 pytest; `test_every_rule_has_fail_support_in_every_split`; EV-T05 144 belgede yeşil; split 48/48/48 | Oran 50/25/25 yerine eşit üçte bir (ADR-0003 Karar 5 kabul edilen ödünleşim) |
 | TASK-008 tarih penceresi çeşitlemesi | DONE | `profiles.py` `DateWindow` + `VALID_WINDOWS` (3 elle-doğrulanmış 2026 penceresi, hepsi tam 20 işgünü) + `window_for_group`; builders pencereyi kullanır; M12/M21 grupları `_is_date_pinned` ile otomatik kanonik sabit | `gate.py --quick` yeşil; 298 pytest; `test_windows.py` her pencereyi all-PASS doğrular; EV-T05 144 belgede yeşil; 3 pencere de kullanılır (46/58/40) | Takvim mantığı generator'da yeniden yazılmadı (oracle bağımsızlığı); yeni pencere eklemek elle-doğrulama ister |
 | TASK-010 frontend ilk dilim (Kampüs Rotası) | PARTIAL | `frontend/` React 19 + TS + Vite 7 + React Router 7 + TanStack Query 5 + Framer Motion; design tokens (DESIGN §4/6/10) + ortak bileşenler (AppShell/Button/StatusBadge/Card/RouteLine/StackedBars/DemoBanner) + 3 temsilî ekran (öğrenci/komisyon/yönetici). `frontend/src/mock/audit.ts` backend audit DTO'sunu birebir yansıtır (25 kural, V/H NOT_EVALUATED). Tüm veri MOCK + DEMO işaretli; rol seçimi UX, auth yok (dev-only) | `tsc -b` temiz; `vitest run` 13 test PASS; `vite build` başarılı. Tarayıcı etkileşim testi YOK (Chrome uzantısı bağlı değil) | Font yerel sunumu, WCAG AA kontrast doğrulaması, gerçek API bağlama, Playwright E2E açık |
-| TASK-009+ VLM spike, workflow/auth, gerçek API bağlama | TODO | docs/04-06 ve kullanıcı kararlarına göre | - | Q-01..Q-09 |
+| TASK-011 workflow/auth omurgası | DONE | `app/core/auth.py` (BC-01 DEMO identity+permission; `DemoActorProvider`) + `app/modules/workflow/` (immutable `Application` aggregate 13 durum + `CommissionReview` BC-06 + reject-by-default komut motoru: permission->idempotency(G-17)->load->nesne scope->version(G-02)->geçiş->guard->CAS). D4: identity+permission+nesne scope, salt rol yetmez; SYSTEM_ADMIN karar zorlayamaz. Makine/insan ayrılığı yapısal (APPROVED tek yol yetkili ApplyReviewDecision; AuditRun'a bağlı değil). In-memory adapter+idempotency | `gate.py --quick` yeşil; 322 pytest PASS + 1 SKIPPED; mypy --strict temiz (85 dosya); WF-T03/04/08/20 + version/guard/idempotency doğrulandı | DEMO/sentetik-only; gerçek login/secret + AuditRun kuplajı + admin/active/post + API endpoint + DB ertelendi; WF-001 PROPOSED, Q-02 (ADR-0005) |
+| TASK-009+ VLM spike, gerçek API bağlama, workflow takip (SQLAlchemy/API/revizyon döngüsü) | TODO | docs/04-06 ve kullanıcı kararlarına göre | - | Q-01..Q-09 |
 
 ## Bileşen hazırlığı
 
@@ -31,6 +32,7 @@ Son güncelleme: 2026-12-30 (TASK-004 slice-4f: PostgreSQL deploy - Alembic tek 
 |---|---|---|
 | Backend API (liveness) | DONE | `GET /health` çalışıyor; readiness yok |
 | Audit API (`/api/v1/audits`) | PARTIAL | POST (idempotent) + GET run/results; saklama enjekte edilebilir (in-memory varsayılan veya SQLAlchemy); **auth yok (dev-only)**, worker ve gerçek upload yok |
+| Workflow + Identity (BC-01/03/06) | PARTIAL | `core/auth.py` DEMO identity+permission + `modules/workflow/` immutable Application aggregate + reject-by-default komut motoru (Create/Submit/validate/decide); D4 identity+permission+nesne scope; makine/insan ayrılığı yapısal; in-memory. API endpoint + DB + admin/active/post + gerçek auth ertelendi (TASK-011, ADR-0005) |
 | Merkezi config | DONE | `app/core/config.py`; tek env okuma noktası |
 | Kalite kapısı | DONE | `scripts/gate.py` quick/full; dürüst NOT_CONFIGURED |
 | Backend readiness (DB) | NOT_CONFIGURED | PostgreSQL + bağımlılık kontrolü sonraki görev |

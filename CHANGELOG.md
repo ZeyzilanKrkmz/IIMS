@@ -215,6 +215,24 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     gate'te SKIPPED. Gerçek PostgreSQL smoke'u bu dilimde KOŞULMADI (ADR-0004 sınır notu).
   - 1 yeni test + 1 opt-in skip; toplam pytest 299 PASS + 1 SKIPPED; gate --quick yeşil.
 
+- TASK-011 workflow/auth omurgası - başvuru yaşam döngüsü + DEMO yetkilendirme
+  (BC-01/03/06; docs/04 WF-001 PROPOSED; ADR-0005):
+  - Yeni `app/core/auth.py` (BC-01): `Role`/`Permission`/`Actor` + `DemoActorProvider`
+    (dev-only `"id:ROLE"` token, sır/kripto yok). Rol->permission haritası DEMO.
+  - Yeni modül `app/modules/workflow/`: immutable `Application` aggregate (docs/02 §7.1
+    13 durum) + `CommissionReview` (BC-06) + komutlar (Create/Submit/StartValidation/
+    FinalizeValidation/ApplyReviewDecision) + reject-by-default geçiş tablosu.
+  - Reject-by-default komut motoru (docs/04 §8.1): permission -> idempotency (G-17) ->
+    load -> nesne scope -> version (G-02 optimistic) -> geçiş -> guard -> compare-and-set.
+    D4 kuralı: identity + permission + nesne scope; salt rol yetmez. Hiçbir AI çağrısı yok.
+  - Makine/insan ayrılığı yapısal: APPROVED'a giden tek yol yetkili `ApplyReviewDecision`;
+    AuditRun'a bağlanmaz (FinalizeValidation state-only). SYSTEM_ADMIN karar zorlayamaz.
+  - In-memory adapter + idempotency store (SQLAlchemy/Alembic + API takip dilimi).
+  - 23 yeni test (WF-T03 ownership, WF-T04 auto-approve yok, WF-T08 idempotent replay,
+    WF-T20 privilege); toplam 322 pytest PASS + 1 SKIPPED; gate --quick yeşil; mypy strict temiz.
+  - Kapsam dışı (DEMO/sentetik): gerçek login/secret, admin/active/post geçişleri, resmi
+    politika seed'i, gerçek PII, DB. WF-001 PROPOSED, Q-02 bekliyor.
+
 - TASK-010 frontend ilk dilim - Kampüs Rotası tasarım sistemi (`frontend/`):
   - Yeni React 19 + TypeScript + Vite 7 SPA (docs/03 §5 kararı): React Router 7
     (`/student`, `/commission`, `/admin`), TanStack Query 5, Framer Motion
