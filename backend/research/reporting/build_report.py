@@ -13,8 +13,15 @@ import argparse
 from pathlib import Path
 
 from ..generators.ek1_synth.dataset import build_dataset
-from .render import coverage_csv, per_rule_metrics_csv, run_config_json, summary_json
-from .report import evaluate_dataset
+from .render import (
+    coverage_csv,
+    per_rule_metrics_csv,
+    per_split_metrics_csv,
+    run_config_json,
+    summary_json,
+    support_csv,
+)
+from .report import evaluate_by_split, evaluate_dataset, label_support
 
 _DEFAULT_SEED = 20261230
 _RESULTS_ROOT = Path(__file__).resolve().parents[3] / "results"
@@ -25,14 +32,18 @@ def _write(out_dir: Path, name: str, text: str) -> None:
 
 
 def build_report(seed: int, results_root: Path) -> Path:
-    """Evaluate one seeded build and write the four report files; return the dir."""
-    report = evaluate_dataset(build_dataset(seed), seed)
+    """Evaluate one seeded build and write the report files; return the dir."""
+    dataset = build_dataset(seed)
+    report = evaluate_dataset(dataset, seed)
+    split_reports = evaluate_by_split(dataset, seed)
     out_dir = results_root / f"ek1-synth-{seed}"
     out_dir.mkdir(parents=True, exist_ok=True)
     _write(out_dir, "run_config.json", run_config_json(report))
     _write(out_dir, "summary.json", summary_json(report))
     _write(out_dir, "per_rule_metrics.csv", per_rule_metrics_csv(report))
     _write(out_dir, "coverage.csv", coverage_csv(report))
+    _write(out_dir, "split_metrics.csv", per_split_metrics_csv(split_reports))
+    _write(out_dir, "support.csv", support_csv(label_support(dataset)))
     return out_dir
 
 

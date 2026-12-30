@@ -9,15 +9,17 @@ import unittest
 
 from research.generators.ek1_synth.dataset import build_dataset
 from research.generators.ek1_synth.oracle import AMBIGUOUS_REASON, K_CODES
+from research.generators.ek1_synth.split import Split
 from research.reporting import render
-from research.reporting.report import evaluate_dataset
+from research.reporting.report import evaluate_by_split, evaluate_dataset, label_support
 
 _SEED = 20261230
 
 
 class RenderTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.report = evaluate_dataset(build_dataset(_SEED), _SEED)
+        self.dataset = build_dataset(_SEED)
+        self.report = evaluate_dataset(self.dataset, _SEED)
 
     def test_per_rule_csv_has_a_row_per_rule_plus_micro(self) -> None:
         rows = list(csv.DictReader(io.StringIO(render.per_rule_metrics_csv(self.report))))
@@ -56,6 +58,19 @@ class RenderTest(unittest.TestCase):
     def test_undefined_metric_renders_as_na(self) -> None:
         self.assertEqual(render._metric(None), "NA")
         self.assertEqual(render._metric(0.5), "0.5000")
+
+    def test_per_split_csv_has_a_row_per_split(self) -> None:
+        split_reports = evaluate_by_split(self.dataset, _SEED)
+        rows = list(csv.DictReader(io.StringIO(render.per_split_metrics_csv(split_reports))))
+        self.assertEqual([r["split"] for r in rows], [str(s) for s in Split])
+        for row in rows:
+            self.assertEqual(row["fp"], "0")
+            self.assertEqual(row["fn"], "0")
+
+    def test_support_csv_is_the_full_grid(self) -> None:
+        rows = list(csv.DictReader(io.StringIO(render.support_csv(label_support(self.dataset)))))
+        self.assertEqual(len(rows), len(K_CODES) * len(Split))
+        self.assertEqual(sum(int(r["n_fail"]) for r in rows), 36)
 
 
 if __name__ == "__main__":

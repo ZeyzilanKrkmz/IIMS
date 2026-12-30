@@ -156,12 +156,20 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     `coverage.csv` UNKNOWN kapsamayı reason bazında raporlar (ADR-0003 taahhüdü).
   - Tanımsız metrik (payda sıfır) CSV'de `NA`, JSON'da `null` olarak yazılır; asla
     yanıltıcı 0/1 değil (docs/08 §9.1).
-  - CLI 4 dosya üretir (`run_config.json`, `summary.json`, `per_rule_metrics.csv`,
-    `coverage.csv`) git-ignored `results/ek1-synth-<seed>/` altına; seed=20261230
-    için micro: n_expected 864, n_eligible 847, tp 36, fp/fn 0, coverage 1.0000
-    (generator kendi-tutarlı -> skorlanan çiftler mükemmel).
-  - 12 yeni test; toplam pytest 285 PASS (report per-rule/micro mutabakatı, render
-    round-trip + NA formatı, CLI dosya-sistemi smoke).
+  - Split-aware: `evaluate_by_split` her split'i (DEV/BENCHMARK/HOLDOUT) kendi
+    alt-kümesinde `evaluate_dataset` ile puanlar (grup bütünlüğü korunur); `label_support`
+    her (kural, split) için PASS/FAIL/AMBIGUOUS referans sayımını tam 18x3 grid olarak
+    verir. `split_metrics.csv` + `support.csv` eklendi.
+  - CLI 6 dosya üretir (`run_config.json`, `summary.json`, `per_rule_metrics.csv`,
+    `coverage.csv`, `split_metrics.csv`, `support.csv`) git-ignored
+    `results/ek1-synth-<seed>/` altına; seed=20261230 için micro: n_expected 864,
+    n_eligible 847, tp 36, fp/fn 0, coverage 1.0000 (generator kendi-tutarlı ->
+    skorlanan çiftler mükemmel). Bulgu: grup bütünlüğü nedeniyle bir kuralın FAIL
+    desteği tek bir split'te toplanır (per-split per-rule recall ancak o split'te
+    kestirilebilir); kural başına çoklu bağımsız grup gerektirir (ADR-0003).
+  - 20 yeni test; toplam pytest 293 PASS (report per-rule/micro mutabakatı +
+    split toplamları + support grid, render round-trip + NA + split/support CSV,
+    CLI dosya-sistemi smoke).
 
 ### Changed
 - Entegre edilen TASK-002 kaynağında yalnızca import yolları güncellendi

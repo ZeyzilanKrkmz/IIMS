@@ -67,3 +67,24 @@ dilimlerde kaybolmasın.
 - Fill-in başlarsa: Karar 2 (parametrik baseline) ve Karar 3 (TypedDict) uygulanır.
 - Render/publish dilimine geçilirse: Karar 4 (PDF byte SHA-256 / kanonik JSON).
 - Raporlama dilimi eklenirse: Karar 1'in reason-code kırılımı uygulanır.
+
+## Karar 5: grup bütünlüğü ile per-split per-rule kapsama arasındaki ödünleşim (TASK-006)
+
+Split-aware rapor (`split_metrics.csv` + `support.csv`) şunu ölçülü biçimde ortaya
+çıkardı: split birimi `origin_group_id` olduğu için (leakage önleme, docs/08 §5) ve
+şu an her kuralın tek bir origin grubu olduğu için, bir kuralın bütün FAIL/boundary
+varyantları **tek bir split'e** düşer. Sonuç: bir kuralın per-split per-rule recall'ı
+yalnızca grubunun düştüğü split'te kestirilebilir; diğer iki split'te o kural için
+FAIL desteği sıfırdır (ör. seed=20261230'da M1 yalnız DEV, M21 yalnız HOLDOUT).
+
+- **Karar:** bu dilimde olduğu gibi bırak; `support.csv` bu dengesizliği şeffaf
+  biçimde raporlar (sıfırlar görünür). Grup bütünlüğü (leakage yok) daha önceliklidir.
+- **İleriki seçenek:** kural başına **çoklu bağımsız origin grubu** üretmek, böylece
+  aynı kuralın farklı örnekleri farklı split'lere düşebilir ve per-split destek
+  dengelenir. Bu bir dataset-ölçek kararıdır (docs/08 §3.1 CORE hedefi), ayrı dilim.
+- **Riski:** HOLDOUT metriklerine bakıp ona göre ayar yapmak sızıntıdır; HOLDOUT
+  "donmuş final" (docs/08 §3.1). Rapor HOLDOUT'u gösterir ama ayar sinyali değildir.
+
+### Revizyon tetikleyici
+- Kural başına çoklu grup eklenirse bu madde güncellenir ve per-split destek yeniden
+  raporlanır.

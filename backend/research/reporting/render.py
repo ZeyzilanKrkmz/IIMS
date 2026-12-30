@@ -11,18 +11,19 @@ from __future__ import annotations
 import csv
 import io
 import json
+from collections.abc import Mapping, Sequence
 
 from app.modules.intelligence.evaluation.metrics import BinaryMetrics, EvaluationTally
 
 from ..generators.ek1_synth.manifest import GENERATOR_VERSION
 from ..generators.ek1_synth.oracle import RULE_VERSION
-from .report import EvaluationReport
+from ..generators.ek1_synth.split import Split
+from .report import EvaluationReport, RuleSupport
 
 _LABEL_PROVENANCE = "SYNTHETIC_ORACLE"
 
-_PER_RULE_HEADER = (
-    "rule_code",
-    "mode",
+# Shared count + metric column tail, reused by the per-rule and per-split tables.
+_METRIC_COLUMNS = (
     "n_expected",
     "n_eligible",
     "n_decided",
@@ -42,19 +43,19 @@ _PER_RULE_HEADER = (
     "coverage",
 )
 
+_PER_RULE_HEADER = ("rule_code", "mode", *_METRIC_COLUMNS)
+_PER_SPLIT_HEADER = ("split", "item_count", *_METRIC_COLUMNS)
+_SUPPORT_HEADER = ("rule_code", "split", "n_pass", "n_fail", "n_ambiguous")
+
 
 def _metric(value: float | None) -> str:
     """Format a ratio for CSV: four decimals, or NA when undefined."""
     return "NA" if value is None else f"{value:.4f}"
 
 
-def _row(
-    rule_code: str, mode: str, tally: EvaluationTally, metrics: BinaryMetrics
-) -> tuple[str, ...]:
+def _counts_and_metrics(tally: EvaluationTally, metrics: BinaryMetrics) -> tuple[str, ...]:
     confusion = tally.confusion
     return (
-        rule_code,
-        mode,
         str(tally.n_expected),
         str(tally.n_eligible),
         str(confusion.n_decided),
@@ -81,8 +82,43 @@ def per_rule_metrics_csv(report: EvaluationReport) -> str:
     writer = csv.writer(buffer, lineterminator="\n")
     writer.writerow(_PER_RULE_HEADER)
     for rule in report.per_rule:
-        writer.writerow(_row(rule.rule_code, rule.mode, rule.tally, rule.metrics))
-    writer.writerow(_row("MICRO", "ALL", report.micro_tally, report.micro_metrics))
+        writer.writerow((rule.rule_code, rule.mode, *_counts_and_metrics(rule.tally, rule.metrics)))
+    writer.writerow(
+        ("MICRO", "ALL", *_counts_and_metrics(report.micro_tally, report.micro_metrics))
+    )
+    return buffer.getvalue()
+
+
+def per_split_metrics_csv(split_reports: Mapping[Split, EvaluationReport]) -> str:
+    """One pooled (micro) row per split, in canonical split order.
+
+    HOLDOUT appears alongside DEV and BENCHMARK; it is the frozen final split and
+    its row is a final read, not a tuning signal (docs/08 section 3.1).
+    """
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(_PER_SPLIT_HEADER)
+    for split in Split:
+        report = split_reports[split]
+        writer.writerow(
+            (
+                str(split),
+                str(report.item_count),
+                *_counts_and_metrics(report.micro_tally, report.micro_metrics),
+            )
+        )
+    return buffer.getvalue()
+
+
+def support_csv(support: Sequence[RuleSupport]) -> str:
+    """Per-(rule, split) reference-label support counts (full grid)."""
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(_SUPPORT_HEADER)
+    for row in support:
+        writer.writerow(
+            (row.rule_code, row.split, str(row.n_pass), str(row.n_fail), str(row.n_ambiguous))
+        )
     return buffer.getvalue()
 
 

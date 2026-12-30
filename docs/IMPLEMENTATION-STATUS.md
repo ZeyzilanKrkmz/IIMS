@@ -2,7 +2,7 @@
 
 Bu dosya, dokümantasyon ilerlemesinden ayrı olarak **gerçek kod/altyapı**
 ilerlemesini izler. Durumlar: TODO / IN_PROGRESS / BLOCKED / DONE / PARTIAL.
-Son güncelleme: 2026-12-30 (TASK-006: evaluation rapor çıktısı - per-rule + micro metrikleri, results/ CSV/JSON).
+Son güncelleme: 2026-12-30 (TASK-006: evaluation rapor çıktısı - per-rule + micro + split-aware metrikleri, results/ CSV/JSON).
 
 ## Görevler
 
@@ -18,7 +18,7 @@ Son güncelleme: 2026-12-30 (TASK-006: evaluation rapor çıktısı - per-rule +
 | TASK-004 slice-4d reference-label + oracle | DONE | `evaluation/reference.py` (§6.2 CSV + doğrulama) + `evaluation/oracle.py` (bağımsız sentetik oracle, validator çağırmaz) + `ConsensusProvenance`; Q-08 → ADR-0002 (Strateji D) | `gate.py` full yeşil; 252 pytest; CSV round-trip + uçtan uca skorlama doğrulandı | B/C gerçek veri BLOCKED (ADR-0002) |
 | TASK-004 slice-4e SQLAlchemy audit repository | DONE | `adapters/sql/` (reduced `audit_runs`+`audit_rule_results` şema + `SqlAlchemyAuditRepository`); `create_app(audit_repository=...)` enjekte edilebilir; lossless round-trip | `gate.py` full yeşil; 259 pytest; in-memory SQLite ile round-trip + idempotent + API-üzerinden kalıcılık doğrulandı | psycopg + Alembic + canlı Postgres (ARCH-T11) ertelendi; cross-context FK yok |
 | TASK-005 sentetik dataset generator (gözlem-katmanı) | PARTIAL | `backend/research/generators/ek1_synth/` (model/scenarios/builders/profiles/oracle/split/manifest/dataset/build); **18/18 K kuralı** için `Ek1Document` + `ReferenceLabel` + manifest; 48 belge (anchor + kural başına çoklu varyant), 18/18 FAIL desteği (36 satır), 11 kuralda AMBIGUOUS (17 satır); grup-bazlı parametrik baseline (farklı sahte kimlik/kurum); PDF/render + V/H + tarih çeşitlemesi ertelendi | `gate.py --quick` yeşil; 273 pytest; EV-T04 (seed determinizmi) + EV-T05 (oracle = validator, 2. hata yakalanır, coupling teyitli) + split grup bütünlüğü + CSV round-trip + perfect skorlama doğrulandı | PDF/V-H Q-05/Q-07 bloke; tarih çeşitlemesi + TypedDict + content-hash evrimi: ADR-0003 |
-| TASK-006 evaluation rapor çıktısı | DONE | `backend/research/reporting/` (report/render/build_report): sentetik dataset'i K-audit'ten geçirip bağımsız etiketlerle join eder; per-rule + micro confusion/coverage + reason-code kırılımı; CLI `results/ek1-synth-<seed>/` altına 4 dosya (run_config/summary/per_rule_metrics/coverage) yazar | `gate.py --quick` yeşil; 285 pytest; micro fp/fn 0, coverage 1.0000 (generator kendi-tutarlı); tanımsız metrik NA/null | Gerçek komisyon referans seti yok (sentetik-oracle); V/H kuralları NOT_EVALUATED |
+| TASK-006 evaluation rapor çıktısı (split-aware) | DONE | `backend/research/reporting/` (report/render/build_report): per-rule + micro confusion/coverage + reason-code kırılımı; split-aware (`evaluate_by_split` DEV/BENCHMARK/HOLDOUT + `label_support` 18x3 grid); CLI `results/ek1-synth-<seed>/` altına 6 dosya | `gate.py --quick` yeşil; 293 pytest; micro + her split fp/fn 0, coverage 1.0000 (kendi-tutarlı); tanımsız metrik NA/null | Grup bütünlüğü -> kural FAIL desteği tek split'te (ADR-0003 Karar 5); gerçek komisyon referans seti yok; V/H NOT_EVALUATED |
 | TASK-007+ VLM spike, workflow/auth, frontend | TODO | docs/04-06 ve kullanıcı kararlarına göre | - | Q-01..Q-09 |
 
 ## Bileşen hazırlığı

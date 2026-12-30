@@ -13,7 +13,8 @@ import unittest
 from app.modules.intelligence.rules.manifest import MODE_K
 from research.generators.ek1_synth.dataset import build_dataset
 from research.generators.ek1_synth.oracle import AMBIGUOUS_REASON, K_CODES
-from research.reporting.report import evaluate_dataset
+from research.generators.ek1_synth.split import Split
+from research.reporting.report import evaluate_by_split, evaluate_dataset, label_support
 
 _SEED = 20261230
 
@@ -62,6 +63,46 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(self.report.micro_tally.unknown, ambiguous)
         # No reference-FAIL target was left undecided (lower-bound recall is tight).
         self.assertEqual(self.report.micro_tally.eligible_fail_nondecided, 0)
+
+
+class SplitReportTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.dataset = build_dataset(_SEED)
+        self.split_reports = evaluate_by_split(self.dataset, _SEED)
+
+    def test_every_split_is_reported(self) -> None:
+        self.assertEqual(set(self.split_reports), set(Split))
+
+    def test_split_item_counts_sum_to_total(self) -> None:
+        self.assertEqual(sum(r.item_count for r in self.split_reports.values()), len(self.dataset))
+
+    def test_split_tp_sums_to_overall(self) -> None:
+        overall = evaluate_dataset(self.dataset, _SEED)
+        self.assertEqual(
+            sum(r.micro_tally.confusion.tp for r in self.split_reports.values()),
+            overall.micro_tally.confusion.tp,
+        )
+
+    def test_each_split_is_perfect_on_scored_pairs(self) -> None:
+        # Self-consistency holds within every split, not just pooled.
+        for report in self.split_reports.values():
+            self.assertEqual(report.micro_tally.confusion.fp, 0)
+            self.assertEqual(report.micro_tally.confusion.fn, 0)
+
+
+class LabelSupportTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.support = label_support(build_dataset(_SEED))
+
+    def test_full_rule_by_split_grid(self) -> None:
+        self.assertEqual(len(self.support), len(K_CODES) * len(Split))
+        keys = {(row.rule_code, row.split) for row in self.support}
+        self.assertEqual(len(keys), len(self.support))
+
+    def test_support_totals_match_the_dataset(self) -> None:
+        # Pooling the grid reproduces the dataset's FAIL / AMBIGUOUS label totals.
+        self.assertEqual(sum(row.n_fail for row in self.support), 36)
+        self.assertEqual(sum(row.n_ambiguous for row in self.support), 17)
 
 
 if __name__ == "__main__":

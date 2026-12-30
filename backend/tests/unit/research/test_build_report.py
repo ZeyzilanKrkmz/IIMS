@@ -19,7 +19,14 @@ class BuildReportTest(unittest.TestCase):
             names = {p.name for p in out_dir.iterdir()}
             self.assertEqual(
                 names,
-                {"run_config.json", "summary.json", "per_rule_metrics.csv", "coverage.csv"},
+                {
+                    "run_config.json",
+                    "summary.json",
+                    "per_rule_metrics.csv",
+                    "coverage.csv",
+                    "split_metrics.csv",
+                    "support.csv",
+                },
             )
             summary = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
             self.assertEqual(summary["seed"], _SEED)
