@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import styles from "./StackedBars.module.css";
+import { SPRING_SOFT, springFor } from "@/lib/motion";
 import type { BarGroup, BarSeries } from "@/mock/workflow";
 
 export interface StackedBarsProps {
@@ -19,6 +21,7 @@ export interface StackedBarsProps {
  */
 export function StackedBars({ series, groups, caption, sourceNote }: StackedBarsProps) {
   const [hint, setHint] = useState<string | null>(null);
+  const reduced = useReducedMotion();
 
   const totals = groups.map((g) => series.reduce((sum, s) => sum + (g.values[s.key] ?? 0), 0));
   const max = Math.max(...totals, 1);
@@ -33,17 +36,23 @@ export function StackedBars({ series, groups, caption, sourceNote }: StackedBars
         {groups.map((group, gi) => (
           <div key={group.period} className={styles.column}>
             <div className={styles.stack} style={{ height: `${(totals[gi] / max) * 100}%` }}>
-              {series.map((s) => {
+              {series.map((s, si) => {
                 const value = group.values[s.key] ?? 0;
                 if (value === 0) return null;
                 const pct = (value / Math.max(totals[gi], 1)) * 100;
                 const text = `${group.period} — ${s.label}: ${value}`;
                 return (
-                  <button
+                  <motion.button
                     key={s.key}
                     type="button"
                     className={styles.segment}
-                    style={{ height: `${pct}%`, background: s.color }}
+                    style={{ background: s.color, originY: 1 }}
+                    initial={reduced ? false : { height: 0 }}
+                    animate={{ height: `${pct}%` }}
+                    /* Segmentler yayla yukselir; gecikme yalnizca girise
+                       ozgudur ve degerler ANINDA erisilebilir tabloda da
+                       yazilidir, yani animasyon bilgi saklamaz. */
+                    transition={springFor(reduced, { ...SPRING_SOFT, delay: gi * 0.05 + si * 0.03 })}
                     aria-label={text}
                     onMouseEnter={() => setHint(text)}
                     onMouseLeave={() => setHint(null)}

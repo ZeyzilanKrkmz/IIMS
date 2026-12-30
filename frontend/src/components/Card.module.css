@@ -87,3 +87,21 @@
 .ink .subtitle {
   color: var(--text-on-ink-muted);
 }
+
+/* 3D egim sahnesi: kartin genisligini ve grid yerlesimini bozmaz.
+   `display: contents` KULLANILMAZ - perspective'i etkisiz birakirdi. */
+.tiltScene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * Egim aciksa kart kendi hover transform'unu uygulamaz; derinlik Tilt3D'nin
+ * yay (spring) hareketinden gelir, iki transform catismaz. Golge yine de
+ * katmanli "kaldirma" basamagina gecer.
+ */
+.tiltScene .interactive:hover {
+  transform: none;
+  box-shadow: var(--shadow-lift);
+}

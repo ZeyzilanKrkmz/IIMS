@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
+import { motion, useReducedMotion } from "motion/react";
 import styles from "./AppShell.module.css";
 import { DemoBanner } from "./DemoBanner";
+import { SPRING_SNAPPY, springFor } from "@/lib/motion";
 import { RULE_PACK_VERSION } from "@/mock/audit";
 
 interface Station {
@@ -21,6 +23,8 @@ const STATIONS: Station[] = [
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const reduced = useReducedMotion();
+
   return (
     <div className={styles.shell}>
       <a className="skip-link" href="#main-content">
@@ -48,8 +52,19 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               {({ isActive }) => (
                 <>
+                  {/* Etkin durak gostergesi duraklar arasinda YAY ile kayar
+                      (layoutId): yeni bir yuzey belirip kaybolmaz, ayni yuzey
+                      yer degistirir - s.10 "anlamli etkilesim". */}
+                  {isActive && (
+                    <motion.span
+                      layoutId="station-active"
+                      className={styles.stationGlow}
+                      aria-hidden="true"
+                      transition={springFor(reduced, SPRING_SNAPPY)}
+                    />
+                  )}
                   <span className={styles.node} aria-hidden="true" />
-                  <span>
+                  <span className={styles.stationBody}>
                     {s.label}
                     {isActive && <span className="sr-only"> (etkin görünüm)</span>}
                     <span className={styles.stationMeta}>{s.meta}</span>

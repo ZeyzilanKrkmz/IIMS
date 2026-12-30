@@ -218,3 +218,9 @@
     gap: 0;
   }
 }
+
+/* Illustrasyonun 3D sahnesi: grid hucresini ve oranini bozmaz */
+.heroArtScene {
+  display: block;
+  min-width: 0;
+}

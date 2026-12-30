@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import styles from "./SendRouteButton.module.css";
+import styles from "./RouteSendButton.module.css";
 
 export type SendState = "ready" | "sending" | "success" | "error";
 
@@ -10,7 +10,7 @@ export interface SendResult {
   message: string;
 }
 
-export interface SendRouteButtonProps {
+export interface RouteSendButtonProps {
   label: string;
   /** Bekleyen durumda gosterilecek aciklama. */
   idleHint?: string;
@@ -26,12 +26,12 @@ export interface SendRouteButtonProps {
  * basarili dondugunde gosterilir. Backend yoksa cagri hata ile doner ve kontrol
  * hata durumunu gosterir - asla sahte basari.
  */
-export function SendRouteButton({
+export function RouteSendButton({
   label,
   idleHint,
   onSend,
   disabled = false,
-}: SendRouteButtonProps) {
+}: RouteSendButtonProps) {
   const [state, setState] = useState<SendState>("ready");
   const [message, setMessage] = useState<string | null>(null);
   const reduced = useReducedMotion();

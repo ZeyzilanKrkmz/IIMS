@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import styles from "./Card.module.css";
+import { Tilt3D } from "./Tilt3D";
 
 export interface CardProps {
   children: ReactNode;
@@ -12,6 +13,12 @@ export interface CardProps {
   className?: string;
   /** Tiklanabilir kart icin erisilebilir ad. */
   ariaLabel?: string;
+  /**
+   * Imlec takipli 3D egim (s.10). Yalnizca tiklanabilir kartlarda anlamlidir.
+   * s.10 "her ogeyi ayni oranda sallama" geregi varsayilan KAPALI; karakterli
+   * yuzeylerde (ogrenci paneli) acikca acilir.
+   */
+  tilt?: boolean;
 }
 
 export function Card({
@@ -23,6 +30,7 @@ export function Card({
   tight = false,
   className,
   ariaLabel,
+  tilt = false,
 }: CardProps) {
   const classes = [styles.card];
   if (tone === "ink") classes.push(styles.ink);
@@ -33,10 +41,19 @@ export function Card({
   if (className) classes.push(className);
 
   if (onClick) {
-    return (
+    const button = (
       <button type="button" className={classes.join(" ")} onClick={onClick} aria-label={ariaLabel}>
         {children}
       </button>
+    );
+    // Egim yalnizca gorsel bir katmandir: buton, klavye ve odak davranisi aynen
+    // korunur, sarmalayici hicbir etkilesimi engellemez.
+    return tilt ? (
+      <Tilt3D max={6} lift={18} sceneClassName={styles.tiltScene}>
+        {button}
+      </Tilt3D>
+    ) : (
+      button
     );
   }
   return <div className={classes.join(" ")}>{children}</div>;

@@ -1,0 +1,96 @@
+/*
+ * CardSwap - genel katmanli kart gecisi (docs/DESIGN.md s.10, s.14.5).
+ *
+ * Mekanizma burada toplanir: 3D sahne, katman sirasi, fizik tabanli gecis ve
+ * surukleme. Icerigi cagiran bilesen verir (DocumentStack, VersionStack ...).
+ *
+ * KURALLAR (s.10 / s.9):
+ * - Otomatik dongu YOK. Yalnizca kullanici eylemiyle doner.
+ * - Kritik bilgi destenin arkasina saklanmaz; cagiran taraf her zaman bir
+ *   liste alternatifi sunar.
+ * - prefers-reduced-motion: 3D egim ve surukleme hissi kalkar, gezinme kalir.
+ */
+.wrap {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.stage {
+  position: relative;
+  perspective: var(--perspective);
+  transform-style: preserve-3d;
+  /* Arkadaki katmanlar asagi kaydigi icin tasma payi */
+  margin-bottom: var(--sp-8);
+}
+
+.deep {
+  height: 260px;
+}
+
+.calm {
+  height: 220px;
+}
+
+.card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-6);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.cardFront {
+  box-shadow: var(--shadow-3);
+  border-color: var(--border-strong);
+}
+
+.draggable {
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.draggable:active {
+  cursor: grabbing;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.counter {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dragHint {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dragHint {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .deep {
+    height: 300px;
+  }
+
+  .calm {
+    height: 260px;
+  }
+}

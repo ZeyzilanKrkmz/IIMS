@@ -1,3 +1,4 @@
+import { motion, useReducedMotion, type MotionValue, useTransform } from "motion/react";
 import styles from "./CampusPoster.module.css";
 
 /**
@@ -8,9 +9,30 @@ import styles from "./CampusPoster.module.css";
  * fotografi veya kurum markasi kopyalanmaz. Renkler YALNIZCA docs/DESIGN.md
  * s.4.1 paletinden gelir ve asit sarisi seyrek kullanilir.
  *
+ * Derinlik (s.10): `px`/`py` verilirse katmanlar farkli hizlarda kayar
+ * (bulutlar en cok, bina az, yapraklar ters yonde) - bu parallax, tek bir
+ * duzlemi egmek yerine gercek bir katman derinligi hissi verir.
+ *
  * Dekoratiftir: anlam tasimaz, bu yuzden aria-hidden'dir.
  */
-export function CampusPoster() {
+export interface CampusPosterProps {
+  /** -0.5..0.5 araliginda yatay imlec konumu (yumusatilmis). */
+  px?: MotionValue<number>;
+  /** -0.5..0.5 araliginda dikey imlec konumu (yumusatilmis). */
+  py?: MotionValue<number>;
+}
+
+export function CampusPoster({ px, py }: CampusPosterProps = {}) {
+  const reduced = useReducedMotion();
+  // Katman basina farkli kayma genligi (px). Hareket azaltilmissa hepsi 0.
+  const depth = (amount: number) => (reduced || !px || !py ? 0 : amount);
+  const zero = useTransform(() => 0);
+  const cloudX = useTransform(px ?? zero, (v) => v * depth(34));
+  const cloudY = useTransform(py ?? zero, (v) => v * depth(16));
+  const towerX = useTransform(px ?? zero, (v) => v * depth(16));
+  const blockX = useTransform(px ?? zero, (v) => v * depth(9));
+  const leafX = useTransform(px ?? zero, (v) => v * depth(-42));
+  const leafY = useTransform(py ?? zero, (v) => v * depth(-18));
   // Revak kemerleri (alt kat)
   const archXs = Array.from({ length: 11 }, (_, i) => 84 + i * 68);
   // Ust kat pencereleri
@@ -40,7 +62,8 @@ export function CampusPoster() {
         ))}
       </g>
 
-      {/* --- Bulutlar (kulenin arkasinda) --- */}
+      {/* --- Bulutlar (kulenin arkasinda) - en hizli kayan katman --- */}
+      <motion.g style={{ x: cloudX, y: cloudY }}>
       <g className={styles.cloudShade}>
         <ellipse cx="330" cy="200" rx="165" ry="84" />
         <ellipse cx="585" cy="180" rx="175" ry="90" />
@@ -53,8 +76,10 @@ export function CampusPoster() {
         <ellipse cx="210" cy="238" rx="86" ry="46" />
         <ellipse cx="722" cy="240" rx="84" ry="44" />
       </g>
+      </motion.g>
 
-      {/* --- Merkez kule --- */}
+      {/* --- Merkez kule (orta hizda kayar) --- */}
+      <motion.g style={{ x: towerX }}>
       {/* fener + sivri tepe */}
       <path className={styles.stoneShade} d="M432 74 L450 44 L468 74 Z" />
       <rect className={styles.stoneLit} x="436" y="74" width="28" height="30" />
@@ -83,7 +108,10 @@ export function CampusPoster() {
         </g>
       ))}
 
-      {/* --- Ana govde --- */}
+      </motion.g>
+
+      {/* --- Ana govde (en yavas kayan katman) --- */}
+      <motion.g style={{ x: blockX }}>
       {/* ust saçak / cornice */}
       <rect className={styles.trim} x="56" y="310" width="788" height="18" />
       <rect className={styles.trimAccent} x="56" y="328" width="788" height="4" />
@@ -112,11 +140,14 @@ export function CampusPoster() {
         />
       ))}
 
+      </motion.g>
+
       {/* --- Zemin --- */}
       <rect className={styles.ground} x="0" y="510" width="900" height="50" />
       <rect className={styles.groundFore} x="0" y="534" width="900" height="26" />
 
-      {/* --- On plan yapraklari (sol) --- */}
+      {/* --- On plan yapraklari: ters yonde kayar, bu yuzden en "yakin" durur --- */}
+      <motion.g style={{ x: leafX, y: leafY }}>
       <g>
         <path className={styles.leafDeep} d="M-10 560 C 30 506 96 492 140 516 C 100 556 36 566 -10 560 Z" />
         <path className={styles.leafAcid} d="M6 558 C 30 512 84 478 132 480 C 122 530 76 560 6 558 Z" />
@@ -131,6 +162,7 @@ export function CampusPoster() {
         <path className={styles.leafVein} d="M880 552 C 846 524 806 500 774 486" />
         <path className={styles.leafAcid} d="M910 506 C 880 478 838 466 812 472 C 836 510 878 520 910 506 Z" />
       </g>
+      </motion.g>
     </svg>
   );
 }

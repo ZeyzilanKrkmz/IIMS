@@ -1,4 +1,6 @@
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { useMotionValue, useSpring, useReducedMotion } from "motion/react";
 import styles from "./StudentOverview.module.css";
 import { Section, EmptyState } from "@/components/Section";
 import { Card } from "@/components/Card";
@@ -6,10 +8,12 @@ import { Button } from "@/components/Button";
 import { RouteLine } from "@/components/RouteLine";
 import { DocumentStack } from "@/components/DocumentStack";
 import { Upload } from "@/components/Upload";
-import { SendRouteButton } from "@/components/SendRouteButton";
-import { AnimatedGradientText } from "@/components/AnimatedGradientText";
+import { RouteSendButton } from "@/components/RouteSendButton";
+import { GradientText } from "@/components/GradientText";
 import { CampusPoster } from "@/components/CampusPoster";
+import { Tilt3D } from "@/components/Tilt3D";
 import { Ribbon } from "@/components/Ribbon";
+import { TILT_SPRING } from "@/lib/motion";
 import { MOCK_LEDGER, summarize } from "@/mock/audit";
 import { STUDENT_ROUTE, STUDENT_DOCUMENTS, STUDENT_ACTIVITY } from "@/mock/workflow";
 
@@ -23,13 +27,33 @@ export function StudentOverview() {
   const summary = summarize(MOCK_LEDGER);
   const activeStage = STUDENT_ROUTE.find((s) => s.state === "active");
 
+  // Afis illustrasyonunun katman parallax'i icin yumusatilmis imlec konumu.
+  // Ham deger dogrudan kullanilmaz; useSpring kutle/sonum hissi verir (s.10).
+  const reduced = useReducedMotion();
+  const rawX = useMotionValue(0);
+  const rawY = useMotionValue(0);
+  const artX = useSpring(rawX, TILT_SPRING);
+  const artY = useSpring(rawY, TILT_SPRING);
+
+  function trackArt(event: ReactPointerEvent<HTMLDivElement>) {
+    if (reduced) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    rawX.set((event.clientX - rect.left) / rect.width - 0.5);
+    rawY.set((event.clientY - rect.top) / rect.height - 0.5);
+  }
+
+  function resetArt() {
+    rawX.set(0);
+    rawY.set(0);
+  }
+
   return (
     <>
       <header className={styles.hero}>
         <div className={styles.heroText}>
           <Ribbon>2026 Yaz Dönemi · Başvuru BSV-2026-0147</Ribbon>
           <h1 className={styles.heroTitle}>
-            Rotanızda <AnimatedGradientText>bir düzeltme</AnimatedGradientText> var.
+            Rotanızda <GradientText>bir düzeltme</GradientText> var.
           </h1>
           <p className={styles.heroLead}>
             EK-1 formunuzun 2. revizyonu için makine denetimi çalıştı. 25 maddenin{" "}
@@ -37,9 +61,11 @@ export function StudentOverview() {
             olmadığı için değerlendirilmedi. Makine sonucu komisyon kararı değildir.
           </p>
         </div>
-        <div className={styles.heroArt}>
-          <CampusPoster />
-        </div>
+        <Tilt3D max={9} lift={26} sheen={false} sceneClassName={styles.heroArtScene}>
+          <div className={styles.heroArt} onPointerMove={trackArt} onPointerLeave={resetArt}>
+            <CampusPoster px={artX} py={artY} />
+          </div>
+        </Tilt3D>
       </header>
 
       <div className={styles.grid}>
@@ -59,7 +85,7 @@ export function StudentOverview() {
                   </p>
                 </div>
                 <div className={styles.nextActions}>
-                  <SendRouteButton
+                  <RouteSendButton
                     label="Revizyonu komisyona gönder"
                     idleHint="Gönderim sonucu sunucudan gelir; bu sürümde uç nokta bağlı değildir."
                     onSend={async () => ({

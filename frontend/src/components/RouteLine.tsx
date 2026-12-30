@@ -1,4 +1,6 @@
+import { motion, useReducedMotion } from "motion/react";
 import styles from "./RouteLine.module.css";
+import { SPRING_SOFT, springFor } from "@/lib/motion";
 import type { RouteStage, StageState } from "@/mock/workflow";
 
 const STATE_VIEW: Record<StageState, { glyph: string; text: string }> = {
@@ -21,6 +23,7 @@ export interface RouteLineProps {
  * asamalar sahte ilerleme ile doldurulmaz, acikca bilinmiyor diye isaretlenir.
  */
 export function RouteLine({ stages, ariaLabel = "Staj rotası" }: RouteLineProps) {
+  const reduced = useReducedMotion();
   return (
     <div className={styles.wrap}>
       <ol className={styles.track} aria-label={ariaLabel}>
@@ -35,14 +38,22 @@ export function RouteLine({ stages, ariaLabel = "Staj rotası" }: RouteLineProps
           if (segUnknown) classes.push(styles.segUnknown);
 
           return (
-            <li key={stage.id} className={classes.join(" ")}>
+            <motion.li
+              key={stage.id}
+              className={classes.join(" ")}
+              initial={reduced ? false : { opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              /* Duraklar sirayla yerlesir (stagger): rotanin YONU okunur olur.
+                 Gecikme yalnizca girise ozgudur, veri beklemiyoruz. */
+              transition={springFor(reduced, { ...SPRING_SOFT, delay: i * 0.06 })}
+            >
               <span className={styles.node} aria-hidden="true">
                 {view.glyph || i + 1}
               </span>
               <span className={styles.label}>{stage.label}</span>
               <span className={styles.stateText}>{view.text}</span>
               {stage.note && <span className={styles.note}>{stage.note}</span>}
-            </li>
+            </motion.li>
           );
         })}
       </ol>

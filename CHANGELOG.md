@@ -250,6 +250,24 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     masaüstü + mobil render'ı alındı, konsol hatası yok. Playwright E2E akış
     testi yazılmadı.
 
+- 3D derinlik, katmanlı gölge ve fizik tabanlı hareket (DESIGN §10):
+  - `Tilt3D` — imleç takipli 3D eğim. Ham imleç konumu doğrudan uygulanmaz,
+    `useSpring` ile yumuşatılır; yüzey imlece kütle gibi gecikmeli uyar.
+  - `CardSwap` — genel katmanlı kart geçişi: 3D sahne, yay ile katman kayması
+    ve **hıza duyarlı** sürükleme (mesafe eşiği aşılmasa da hızlı fırlatma
+    kartı çevirir). `DocumentStack` artık bunun ince bir kullanımı.
+  - Katmanlı gölge token'ları: her basamak temas + orta + ambient katmandan
+    oluşur; yeni `--shadow-lift` ve `--perspective`.
+  - Navigasyonda etkin durak göstergesi `layoutId` ile duraklar arasında
+    **kayar** (beliren/kaybolan ayrı yüzey değil).
+  - `RouteLine` ve `StackedBars` yay ile sırayla yerleşir (stagger).
+  - §10 "her öğeyi aynı oranda sallama": `CardSwap` `deep`/`calm` derinlik
+    kademesi alır, `Card` eğimi varsayılan **kapalı**.
+  - `prefers-reduced-motion`: hem JS (`springFor`) hem CSS tarafında eğim,
+    sürükleme ve parlama kalkar; işlev, gezinme ve etiketler aynen kalır.
+- Bileşen adlandırması kanonik envanterle hizalandı:
+  `AnimatedGradientText` → `GradientText`, `SendRouteButton` →
+  `RouteSendButton`; `src/components/index.ts` tek giriş noktası olarak eklendi.
 - Afiş teması entegrasyonu (kampüs afişi referansı, **palet sabit**):
   - `CampusPoster` — projeye özgü, tamamen vektörel posterize kampüs
     illüstrasyonu (kum taşı bina + bulut katmanı + ön plan yaprakları).

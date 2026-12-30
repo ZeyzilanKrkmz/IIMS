@@ -1,7 +1,6 @@
-import { useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
 import styles from "./DocumentStack.module.css";
 import { Button } from "./Button";
+import { CardSwap } from "./CardSwap";
 import { StatusBadge } from "./StatusBadge";
 import { docStatus } from "@/lib/status";
 import type { DocumentCard } from "@/mock/workflow";
@@ -13,65 +12,37 @@ export interface DocumentStackProps {
 }
 
 /**
- * Katmanli belge destesi (docs/DESIGN.md s.8 + s.10).
- * - Otomatik dongu YOK; yalnizca kullanicinin onceki/sonraki eylemi ile doner.
- * - Klavye: kontrol butonlari + ok tuslari.
- * - Tum belgeler ayrica erisilebilir liste olarak sunulur.
+ * Katmanli belge destesi (docs/DESIGN.md s.8).
+ *
+ * Gecis/fizik mekanizmasi genel `CardSwap` bileseninden gelir; burada yalnizca
+ * BELGE icerigi ve liste alternatifi tanimlanir.
+ *
+ * - Otomatik dongu YOK.
+ * - Klavye: kontrol butonlari + ok tuslari; ayrica surukleme.
+ * - Tum belgeler her zaman erisilebilir liste olarak da sunulur, boylece
+ *   kritik bilgi destenin arkasinda kalmaz.
  */
 export function DocumentStack({ documents, onAction }: DocumentStackProps) {
-  const [index, setIndex] = useState(0);
-  const reduced = useReducedMotion();
-  const count = documents.length;
-
-  const go = (delta: number) => setIndex((i) => (i + delta + count) % count);
-
-  if (count === 0) return null;
-
-  const active = documents[index];
+  if (documents.length === 0) return null;
 
   return (
     <div className={styles.wrap}>
-      <div
-        className={styles.stage}
-        role="group"
-        aria-roledescription="belge destesi"
-        aria-label="Belgeleriniz"
-        onKeyDown={(e) => {
-          if (e.key === "ArrowRight") {
-            e.preventDefault();
-            go(1);
-          } else if (e.key === "ArrowLeft") {
-            e.preventDefault();
-            go(-1);
-          }
-        }}
-      >
-        {documents.map((doc, i) => {
-          // Aktif karta gore katman sirasi (0 = on yuz).
-          const depth = (i - index + count) % count;
-          const hidden = depth > 2;
+      <CardSwap
+        items={documents}
+        getKey={(doc) => doc.id}
+        label="Belgeleriniz"
+        ariaRoleDescription="belge destesi"
+        depth="deep"
+        draggable
+        prevLabel="Önceki"
+        nextLabel="Sonraki"
+        prevAriaLabel="Önceki belge"
+        nextAriaLabel="Sonraki belge"
+        caption={(doc, i, count) => `${i + 1} / ${count} — ${doc.shortName}`}
+        renderCard={(doc) => {
           const status = docStatus(doc.state);
-
           return (
-            <motion.article
-              key={doc.id}
-              className={`${styles.card} ${depth === 0 ? styles.cardFront : ""}`}
-              aria-hidden={depth !== 0}
-              initial={false}
-              animate={{
-                y: depth * 14,
-                scale: 1 - depth * 0.05,
-                rotateX: reduced ? 0 : depth * -3,
-                opacity: hidden ? 0 : 1,
-                zIndex: count - depth,
-              }}
-              transition={
-                reduced
-                  ? { duration: 0 }
-                  : { type: "spring", stiffness: 260, damping: 28, mass: 0.9 }
-              }
-              style={{ pointerEvents: depth === 0 ? "auto" : "none" }}
-            >
+            <>
               <h3 className={styles.docName}>{doc.name}</h3>
               <div className={styles.row}>
                 <StatusBadge tone={status.tone} label={status.label} glyph={status.glyph} size="sm" />
@@ -93,22 +64,10 @@ export function DocumentStack({ documents, onAction }: DocumentStackProps) {
                   <span className={styles.rev}>Şu an yapılacak işlem yok</span>
                 )}
               </div>
-            </motion.article>
+            </>
           );
-        })}
-      </div>
-
-      <div className={styles.controls}>
-        <Button size="sm" variant="ghost" onClick={() => go(-1)} aria-label="Önceki belge">
-          ← Önceki
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => go(1)} aria-label="Sonraki belge">
-          Sonraki →
-        </Button>
-        <span className={styles.counter} aria-live="polite">
-          {index + 1} / {count} — {active.shortName}
-        </span>
-      </div>
+        }}
+      />
 
       <details className={styles.details}>
         <summary className={styles.summary}>Tüm belgeleri liste olarak göster</summary>
