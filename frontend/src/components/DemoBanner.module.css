@@ -1,0 +1,35 @@
+/* Durustluk bandi: veri kaynagi ve yetki durumu acikca belirtilir
+   (docs/DESIGN.md s.12 + AGENTS.md: mock sonucu resmi islev gibi sunma). */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--brand-acid);
+  color: var(--text-primary);
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-ink) 25%, transparent);
+  font-size: var(--fs-label);
+  line-height: 1.45;
+}
+
+.tag {
+  font-family: var(--font-display);
+  font-weight: var(--fw-extrabold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 11px;
+  background: var(--brand-ink);
+  color: var(--text-on-ink);
+  padding: 2px var(--sp-2);
+  border-radius: var(--radius-sm);
+  flex: none;
+}
+
+.text {
+  font-weight: var(--fw-medium);
+}
+
+.text strong {
+  font-weight: var(--fw-bold);
+}

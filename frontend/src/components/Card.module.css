@@ -1,0 +1,89 @@
+/* docs/DESIGN.md s.8: bilgi / one cikan islem / belge karti.
+   Hover YALNIZCA gercekten interaktif kartta (s.8, s.10). */
+.card {
+  position: relative;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-6);
+  box-shadow: var(--shadow-1);
+}
+
+.interactive {
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  transition:
+    transform var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard);
+}
+
+.interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-2);
+  border-color: var(--border-strong);
+}
+
+.interactive:active {
+  transform: translateY(0);
+}
+
+/* Afis blogu: koyu murekkep yuzey, editoryal karakter */
+.ink {
+  background: var(--surface-ink);
+  border-color: var(--surface-ink-2);
+  color: var(--text-on-ink);
+  box-shadow: var(--shadow-2);
+}
+
+.ink h1,
+.ink h2,
+.ink h3 {
+  color: var(--text-on-ink);
+}
+
+/* Vurgulu kenar: sol tarafta ince marka seridi */
+.accent::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: var(--sp-6);
+  bottom: var(--sp-6);
+  width: 3px;
+  border-radius: var(--radius-capsule);
+  background: var(--brand-cobalt);
+}
+
+.flat {
+  box-shadow: none;
+}
+
+.tight {
+  padding: var(--sp-4);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+
+.title {
+  font-size: var(--fs-heading-sm);
+  font-weight: var(--fw-bold);
+}
+
+.subtitle {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.ink .subtitle {
+  color: var(--text-on-ink-muted);
+}

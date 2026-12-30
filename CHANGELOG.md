@@ -215,25 +215,48 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     gate'te SKIPPED. Gerçek PostgreSQL smoke'u bu dilimde KOŞULMADI (ADR-0004 sınır notu).
   - 1 yeni test + 1 opt-in skip; toplam pytest 299 PASS + 1 SKIPPED; gate --quick yeşil.
 
-- TASK-010 frontend ilk dilim - Kampüs Rotası tasarım sistemi (`frontend/`):
+- `docs/DESIGN.md` — "Kampüs Rotası Tasarım Sistemi" (v1.0) tasarım sözleşmesi
+  repoya eklendi. Önceki CHANGELOG/status kayıtları "DESIGN §4/6/10" diye bu
+  belgeye atıf yapıyordu ama belge repoda yoktu; tutarsızlık giderildi.
+
+- TASK-010 frontend ilk dilim - Kampüs Rotası (`frontend/`):
   - Yeni React 19 + TypeScript + Vite 7 SPA (docs/03 §5 kararı): React Router 7
-    (`/student`, `/commission`, `/admin`), TanStack Query 5, Framer Motion
-    (`motion`), design tokens tabanlı erişilebilir CSS.
+    (`/student`, `/commission`, `/admin`), TanStack Query 5 (henüz bağlı değil),
+    Motion (`motion/react`), design tokens tabanlı erişilebilir CSS Modules.
   - Design tokens (`src/styles/tokens.css`): DESIGN §4 marka paleti + AYRI
-    semantik renkler, §5 tipografi ölçeği, §6 spacing/radius, §10 motion süreleri.
-  - Ortak bileşenler: AppShell/rol navigasyonu, Button (4 varyant + loading/
-    disabled), StatusBadge (metin+ikon+renk), Card, RouteLine, StackedBars
-    (erişilebilir tablo alternatifiyle), VersionStack (aktif/geçmiş revizyon;
-    seçim gösterilen audit kaydını belirler), DemoBanner.
+    semantik renkler, §5 tipografi ölçeği, §6 spacing/radius/gölge, §10 motion
+    süreleri. `prefers-reduced-motion` süreleri sıfırlar, işlevi korur.
+  - Tipografi: Manrope + IBM Plex Sans `@fontsource` ile **yerel** sunulur
+    (runtime CDN bağımlılığı yok); `latin-ext` alt kümesi Türkçe karakterleri
+    kapsar, her ikisi de OFL lisanslıdır.
+  - Ortak bileşenler: AppShell (dikey rota rayı navigasyonu), Button (4 varyant
+    + loading/disabled/error), StatusBadge (metin+ikon+renk), Card, Section +
+    EmptyState, RouteLine/RouteNode, DocumentStack (katmanlı CardSwap; otomatik
+    döngü KAPALI, klavye + liste alternatifi), VersionStack, StackedBars
+    (erişilebilir tablo alternatifiyle), Upload, SendRouteButton,
+    AnimatedGradientText, DemoBanner.
   - Üç temsilî ekran: Öğrenci Genel Bakış, Komisyon Belge İnceleme, Yönetici
     Genel Bakış.
   - `src/mock/audit.ts` backend audit DTO'sunu birebir yansıtır (25 kural,
-    18 K/4 V/3 H, V/H NOT_EVALUATED); tüm veriler sentetik ve DEMO işaretli.
-    Rol seçimi UX; yetki backend'de (şu an auth yok, dev-only).
-  - Doğrulama: `tsc -b` temiz, `vitest run` 13 test PASS, `vite build` başarılı.
-    Tarayıcı etkileşim testi çalıştırılmadı (Chrome uzantısı bağlı değil).
+    18 K/4 V/3 H, kanonik manifest sırası, V/H NOT_EVALUATED, run status
+    PARTIAL). `src/mock/schematic.ts` gerçek PDF değil; açıkça "şematik alan
+    haritası" olarak işaretlenmiş teknik çizimdir.
+  - Dürüstlük davranışları: gönderme kontrolü backend yokken **sahte başarı
+    göstermez**, gerçek hatayı bildirir; yetkisiz yönetim işlemleri devre dışı
+    ve sebebi yazılı; denetim kaydı olmayan revizyon **başka** bir revizyonun
+    sonucunu göstermez; bilinmeyen rota aşamalarına uydurma progress atanmaz.
+  - Doğrulama (fiilen çalıştırıldı): `npm run lint` (tsc -b) temiz,
+    `vitest run` **24 test PASS**, `vite build` başarılı. Chromium ile 3 ekranın
+    masaüstü + mobil render'ı alındı, konsol hatası yok. Playwright E2E akış
+    testi yazılmadı.
 
 ### Changed
+- `scripts/gate.py`: frontend yer tutucusu gerçek kontrollerle değiştirildi —
+  `frontend-typecheck (tsc)`, `frontend-tests (vitest)`, `frontend-build (vite)`
+  tam modda gerçekten koşar. `node_modules` yoksa dürüstçe NOT_CONFIGURED döner,
+  sahte yeşil üretmez. Tam gate: 8 PASS / 1 NOT_CONFIGURED.
+- `.gitignore`: `frontend/.screenshots/` (yerel tasarım inceleme görüntüleri)
+  eklendi.
 - Entegre edilen TASK-002 kaynağında yalnızca import yolları güncellendi
   (`rule_engine` → `app.modules.intelligence.rules`) ve mainline gate'in format
   kontrolü için `ruff format` uygulandı (boşluk/satır sarma; mantık, enum ve
@@ -247,8 +270,10 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
   kodların anlamı değişmedi; v4: NOT_RUN_GATE / NOT_RUN_CANCELLED).
 
 ### Notes
-- Bu sürüm gerçek AI, V/H modları, canlı PostgreSQL/worker veya frontend
-  içermez; veritabanı tarafı yalnızca SQLite ile test edilen bir SQLAlchemy
+- Bu sürüm gerçek AI, V/H modları veya canlı PostgreSQL/worker içermez. Frontend
+  artık mevcuttur ancak tamamı MOCK veriyle çalışır: gerçek API bağlantısı,
+  kimlik doğrulama/yetkilendirme ve gerçek belge yükleme/render YOKTUR
+  (dev-only). Veritabanı tarafı yalnızca SQLite ile test edilen bir SQLAlchemy
   audit repository'dir (psycopg/Alembic/Postgres ertelendi). 18/18 K
   kuralı saf fonksiyon, bunları birbirine bağlayan MOCK audit pipeline (25
   satırlık ledger, V/H NOT_EVALUATED) ve referans etiketlere karşı skorlama için

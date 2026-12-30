@@ -203,12 +203,43 @@ def check_secret_pii_inventory() -> CheckResult:
     return CheckResult(name, Status.PASS, ".gitignore guards secrets; no markers found")
 
 
-def check_frontend() -> CheckResult:
-    """Frontend lint/typecheck/test placeholder (not built yet)."""
-    name = "frontend (lint/type/test)"
+def _frontend_precondition(name: str) -> CheckResult | None:
+    """Return a NOT_CONFIGURED result when the frontend cannot be checked here."""
     if not FRONTEND_DIR.exists():
-        return CheckResult(name, Status.NOT_CONFIGURED, "frontend/ not created yet (later task)")
-    return CheckResult(name, Status.NOT_CONFIGURED, "frontend present but gate wiring pending")
+        return CheckResult(name, Status.NOT_CONFIGURED, "frontend/ does not exist")
+    if not (FRONTEND_DIR / "node_modules").exists():
+        return CheckResult(
+            name, Status.NOT_CONFIGURED, "node_modules missing; run `npm install` in frontend/"
+        )
+    return None
+
+
+def _run_npm(name: str, args: list[str], ok_detail: str) -> CheckResult:
+    """Run one npm script in frontend/ and map its real exit code to a status."""
+    pre = _frontend_precondition(name)
+    if pre is not None:
+        return pre
+    npm = "npm.cmd" if sys.platform == "win32" else "npm"
+    code, out = _run([npm, *args], cwd=FRONTEND_DIR)
+    if code == 127:
+        return CheckResult(name, Status.NOT_CONFIGURED, out)
+    status = Status.PASS if code == 0 else Status.FAIL
+    return CheckResult(name, status, _tail(out) if code != 0 else ok_detail)
+
+
+def check_frontend_typecheck() -> CheckResult:
+    """Static type-check the frontend with the TypeScript compiler."""
+    return _run_npm("frontend-typecheck (tsc)", ["run", "lint"], "no type errors")
+
+
+def check_frontend_tests() -> CheckResult:
+    """Run frontend unit/component tests with vitest."""
+    return _run_npm("frontend-tests (vitest)", ["test"], "all tests passed")
+
+
+def check_frontend_build() -> CheckResult:
+    """Verify the frontend production build actually succeeds."""
+    return _run_npm("frontend-build (vite)", ["run", "build"], "build succeeded")
 
 
 def check_db_migrations() -> CheckResult:
@@ -230,7 +261,9 @@ def run_checks(quick: bool) -> list[CheckResult]:
         check_secret_pii_inventory(),
     ]
     if not quick:
-        results.append(check_frontend())
+        results.append(check_frontend_typecheck())
+        results.append(check_frontend_tests())
+        results.append(check_frontend_build())
         results.append(check_db_migrations())
     return results
 

@@ -1,0 +1,134 @@
+/*
+ * Belge destesi / CardSwap (docs/DESIGN.md s.8 DocumentStack, s.10 CardSwap).
+ * Fiziksel ve katmanli; OTOMATIK DONGU KAPALI; onceki/sonraki + klavye;
+ * her zaman liste alternatifi var. Kritik bilgi destenin arkasina saklanmaz:
+ * aktif kartin tum bilgisi gorunur, liste alternatifi hepsini acar.
+ */
+.wrap {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.stage {
+  position: relative;
+  /* 3D derinlik icin perspektif (s.10) */
+  perspective: 1200px;
+  height: 260px;
+  /* Arkadaki katmanlar asagi kaydigi icin tasma payi birak */
+  margin-bottom: var(--sp-8);
+}
+
+.card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-6);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+}
+
+.cardFront {
+  box-shadow: var(--shadow-3);
+  border-color: var(--border-strong);
+}
+
+.docName {
+  font-family: var(--font-display);
+  font-size: var(--fs-heading-sm);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-snug);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.rev {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.lastAction {
+  font-size: var(--fs-body-md);
+  color: var(--text-secondary);
+  line-height: var(--lh-normal);
+}
+
+.ruleNote {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  border-left: 2px solid var(--border-strong);
+  padding-left: var(--sp-3);
+  line-height: 1.4;
+}
+
+.cardFoot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+/* Kontroller */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.counter {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.details {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.summary {
+  cursor: pointer;
+  padding: var(--sp-2) var(--sp-4);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  color: var(--brand-ink);
+  border-radius: var(--radius-md);
+}
+
+.list {
+  display: grid;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4) var(--sp-4);
+}
+
+.listItem {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--border-soft);
+  font-size: var(--fs-label);
+}
+
+.listName {
+  font-weight: var(--fw-semibold);
+}
+
+@media (max-width: 760px) {
+  .stage {
+    height: 300px;
+  }
+}

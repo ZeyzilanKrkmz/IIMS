@@ -1,0 +1,229 @@
+/*
+ * Yonetici Genel Bakis (docs/DESIGN.md s.7.3).
+ * Karakter: hassas teknik, yapisal; grid + taranabilir tablo + acik durum.
+ */
+.head {
+  padding-bottom: var(--sp-4);
+  border-bottom: 2px solid var(--brand-ink);
+  margin-bottom: var(--sp-6);
+}
+
+.title {
+  font-size: var(--fs-heading-lg);
+  font-weight: var(--fw-extrabold);
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  font-size: var(--fs-body-md);
+  color: var(--text-secondary);
+  max-width: 70ch;
+  margin-top: var(--sp-2);
+  line-height: var(--lh-normal);
+}
+
+/* --- Ozet seridi --- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--sp-4);
+}
+
+.stat {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-4);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+}
+
+.statValue {
+  font-family: var(--font-display);
+  font-size: var(--fs-heading-lg);
+  font-weight: var(--fw-extrabold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-ink);
+}
+
+.statLabel {
+  font-size: var(--fs-label);
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.statNote {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* --- Tablo --- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.search {
+  flex: 1;
+  min-width: 220px;
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.searchLabel {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  color: var(--text-secondary);
+}
+
+.searchInput {
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  font-size: var(--fs-body-md);
+  min-height: 40px;
+}
+
+.searchInput:focus-visible {
+  border-color: var(--brand-cobalt);
+}
+
+.resultCount {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tableWrap {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  overflow: auto;
+  max-height: 520px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--fs-body-md);
+  min-width: 720px;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-sunken);
+  text-align: left;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  color: var(--text-secondary);
+  padding: 0;
+  border-bottom: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
+
+.sortBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-weight: var(--fw-semibold);
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.sortBtn:hover {
+  color: var(--brand-cobalt);
+}
+
+.sortArrow {
+  font-size: 10px;
+  color: var(--brand-cobalt);
+}
+
+.plainTh {
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.table tbody td {
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover td {
+  background: color-mix(in srgb, var(--brand-cobalt) 5%, transparent);
+}
+
+.ref {
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Yonetim islemleri --- */
+.actions {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.actionRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.actionRow:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.actionText {
+  min-width: 0;
+}
+
+.actionTitle {
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-body-md);
+}
+
+.actionNote {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  line-height: 1.45;
+  max-width: 56ch;
+}
+
+.contractWarning {
+  font-size: var(--fs-label);
+  color: var(--sem-warning);
+  background: var(--sem-warning-surface);
+  border: 1px solid color-mix(in srgb, var(--sem-warning) 30%, transparent);
+  border-radius: var(--radius-sm);
+  padding: var(--sp-2) var(--sp-3);
+  line-height: 1.5;
+}

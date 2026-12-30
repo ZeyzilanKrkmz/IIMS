@@ -1,0 +1,185 @@
+/*
+ * Ogrenci Genel Bakis (docs/DESIGN.md s.7.1).
+ * Karakter: katmanli grafik, ferah, afis hissi. Sorular: neredeyim, simdi ne
+ * yapmaliyim, belgelerim ne durumda?
+ */
+
+/* --- Afis / hero --- */
+.hero {
+  position: relative;
+  display: grid;
+  gap: var(--sp-4);
+  padding-bottom: var(--sp-8);
+  border-bottom: 2px solid var(--brand-ink);
+  margin-bottom: var(--sp-8);
+}
+
+.heroEyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: var(--fw-extrabold);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brand-cobalt);
+}
+
+.heroDivider {
+  width: 28px;
+  height: 2px;
+  background: var(--brand-acid);
+  flex: none;
+}
+
+.heroTitle {
+  font-size: var(--fs-display-lg);
+  font-weight: var(--fw-extrabold);
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+  max-width: 18ch;
+}
+
+.heroLead {
+  font-size: var(--fs-body-lg);
+  color: var(--text-secondary);
+  max-width: 62ch;
+  line-height: var(--lh-normal);
+}
+
+/* --- Kontrollu asimetrik ana grid --- */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: var(--sp-8);
+  align-items: start;
+}
+
+.col {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+
+/* --- "Simdi ne yapmaliyim?" one cikan islem --- */
+.nextWrap {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.nextLabel {
+  display: block;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  color: var(--brand-acid);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.nextTitle {
+  font-family: var(--font-display);
+  font-size: var(--fs-heading-md);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-snug);
+  margin-top: var(--sp-2);
+}
+
+.nextBody {
+  font-size: var(--fs-body-md);
+  color: var(--text-on-ink-muted);
+  line-height: var(--lh-normal);
+  max-width: 54ch;
+  margin-top: var(--sp-2);
+}
+
+.nextActions {
+  margin-top: var(--sp-4);
+}
+
+/* --- Denetim ozeti sayaclari --- */
+.counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--sp-3);
+}
+
+.count {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  border-top: 3px solid var(--border-strong);
+}
+
+.countPass {
+  border-top-color: var(--sem-success);
+}
+.countFail {
+  border-top-color: var(--sem-error);
+}
+.countReview {
+  border-top-color: var(--sem-warning);
+}
+.countNa {
+  border-top-color: var(--sem-neutral);
+}
+
+.countValue {
+  font-family: var(--font-display);
+  font-size: var(--fs-heading-lg);
+  font-weight: var(--fw-extrabold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.countLabel {
+  font-size: var(--fs-label);
+  color: var(--text-secondary);
+  line-height: 1.3;
+}
+
+.countsNote {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  line-height: 1.45;
+  max-width: 62ch;
+}
+
+/* --- Son hareketler --- */
+.activity {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.activityItem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: baseline;
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--border-soft);
+  font-size: var(--fs-body-md);
+}
+
+.activityItem:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.activityAt {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 1040px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
