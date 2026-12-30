@@ -1,0 +1,82 @@
+/*
+ * Editoryal bolum basligi (docs/DESIGN.md s.2: editoryal basliklar, bosluk,
+ * guclu grid, kontrollu asimetri). Afis karakteri: kucuk uppercase etiket +
+ * guclu display baslik + ince teknik cizgi.
+ */
+.section {
+  margin-top: var(--sp-12);
+}
+
+.section:first-child {
+  margin-top: 0;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-6);
+}
+
+.eyebrow {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: var(--fw-extrabold);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brand-cobalt);
+  flex: none;
+}
+
+.title {
+  font-size: var(--fs-heading-md);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+}
+
+.rule {
+  flex: 1;
+  min-width: 40px;
+  height: 1px;
+  background: var(--border-strong);
+  align-self: center;
+}
+
+.aside {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  flex: none;
+}
+
+.body {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+/* Boş durum */
+.empty {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-8);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  text-align: left;
+}
+
+.emptyTitle {
+  font-family: var(--font-display);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-heading-sm);
+}
+
+.emptyBody {
+  font-size: var(--fs-body-md);
+  color: var(--text-secondary);
+  max-width: 60ch;
+}
+
+.emptyAction {
+  margin-top: var(--sp-2);
+}

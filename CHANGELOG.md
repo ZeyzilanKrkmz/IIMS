@@ -245,26 +245,80 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
   - 6 yeni test (handler ile uçtan uca round-trip, gerçek CAS stale reddi, idempotent
     replay, migration head = workflow metadata). Toplam 327 pytest PASS + 1 SKIPPED;
     gate --quick yeşil; mypy strict temiz (88 dosya). API endpoint hâlâ ertelendi.
+- `docs/DESIGN.md` — "Kampüs Rotası Tasarım Sistemi" (v1.0) tasarım sözleşmesi
+  repoya eklendi. Önceki CHANGELOG/status kayıtları "DESIGN §4/6/10" diye bu
+  belgeye atıf yapıyordu ama belge repoda yoktu; tutarsızlık giderildi.
 
 - TASK-010 frontend ilk dilim - Kampüs Rotası tasarım sistemi (`frontend/`):
   - Yeni React 19 + TypeScript + Vite 7 SPA (docs/03 §5 kararı): React Router 7
-    (`/student`, `/commission`, `/admin`), TanStack Query 5, Framer Motion
-    (`motion`), design tokens tabanlı erişilebilir CSS.
+    (`/student`, `/commission`, `/admin`), TanStack Query 5 (henüz bağlı değil),
+    Motion (`motion/react`), design tokens tabanlı erişilebilir CSS Modules.
   - Design tokens (`src/styles/tokens.css`): DESIGN §4 marka paleti + AYRI
-    semantik renkler, §5 tipografi ölçeği, §6 spacing/radius, §10 motion süreleri.
-  - Ortak bileşenler: AppShell/rol navigasyonu, Button (4 varyant + loading/
-    disabled), StatusBadge (metin+ikon+renk), Card, RouteLine, StackedBars
-    (erişilebilir tablo alternatifiyle), VersionStack (aktif/geçmiş revizyon;
-    seçim gösterilen audit kaydını belirler), DemoBanner.
+    semantik renkler, §5 tipografi ölçeği, §6 spacing/radius/gölge, §10 motion
+    süreleri. `prefers-reduced-motion` süreleri sıfırlar, işlevi korur.
+  - Tipografi: Manrope + IBM Plex Sans `@fontsource` ile **yerel** sunulur
+    (runtime CDN bağımlılığı yok); `latin-ext` alt kümesi Türkçe karakterleri
+    kapsar, her ikisi de OFL lisanslıdır.
+  - Ortak bileşenler: AppShell (dikey rota rayı navigasyonu), Button (4 varyant
+    + loading/disabled/error), StatusBadge (metin+ikon+renk), Card, Section +
+    EmptyState, RouteLine/RouteNode, DocumentStack (katmanlı CardSwap; otomatik
+    döngü KAPALI, klavye + liste alternatifi), VersionStack, StackedBars
+    (erişilebilir tablo alternatifiyle), Upload, SendRouteButton,
+    AnimatedGradientText, DemoBanner.
   - Üç temsilî ekran: Öğrenci Genel Bakış, Komisyon Belge İnceleme, Yönetici
     Genel Bakış.
   - `src/mock/audit.ts` backend audit DTO'sunu birebir yansıtır (25 kural,
-    18 K/4 V/3 H, V/H NOT_EVALUATED); tüm veriler sentetik ve DEMO işaretli.
-    Rol seçimi UX; yetki backend'de (şu an auth yok, dev-only).
-  - Doğrulama: `tsc -b` temiz, `vitest run` 13 test PASS, `vite build` başarılı.
-    Tarayıcı etkileşim testi çalıştırılmadı (Chrome uzantısı bağlı değil).
+    18 K/4 V/3 H, kanonik manifest sırası, V/H NOT_EVALUATED, run status
+    PARTIAL). `src/mock/schematic.ts` gerçek PDF değil; açıkça "şematik alan
+    haritası" olarak işaretlenmiş teknik çizimdir.
+  - Dürüstlük davranışları: gönderme kontrolü backend yokken **sahte başarı
+    göstermez**, gerçek hatayı bildirir; yetkisiz yönetim işlemleri devre dışı
+    ve sebebi yazılı; denetim kaydı olmayan revizyon **başka** bir revizyonun
+    sonucunu göstermez; bilinmeyen rota aşamalarına uydurma progress atanmaz.
+  - Doğrulama (fiilen çalıştırıldı): `npm run lint` (tsc -b) temiz,
+    `vitest run` **24 test PASS**, `vite build` başarılı. Chromium ile 3 ekranın
+    masaüstü + mobil render'ı alındı, konsol hatası yok. Playwright E2E akış
+    testi yazılmadı.
+
+- 3D derinlik, katmanlı gölge ve fizik tabanlı hareket (DESIGN §10):
+  - `Tilt3D` — imleç takipli 3D eğim. Ham imleç konumu doğrudan uygulanmaz,
+    `useSpring` ile yumuşatılır; yüzey imlece kütle gibi gecikmeli uyar.
+  - `CardSwap` — genel katmanlı kart geçişi: 3D sahne, yay ile katman kayması
+    ve **hıza duyarlı** sürükleme (mesafe eşiği aşılmasa da hızlı fırlatma
+    kartı çevirir). `DocumentStack` artık bunun ince bir kullanımı.
+  - Katmanlı gölge token'ları: her basamak temas + orta + ambient katmandan
+    oluşur; yeni `--shadow-lift` ve `--perspective`.
+  - Navigasyonda etkin durak göstergesi `layoutId` ile duraklar arasında
+    **kayar** (beliren/kaybolan ayrı yüzey değil).
+  - `RouteLine` ve `StackedBars` yay ile sırayla yerleşir (stagger).
+  - §10 "her öğeyi aynı oranda sallama": `CardSwap` `deep`/`calm` derinlik
+    kademesi alır, `Card` eğimi varsayılan **kapalı**.
+  - `prefers-reduced-motion`: hem JS (`springFor`) hem CSS tarafında eğim,
+    sürükleme ve parlama kalkar; işlev, gezinme ve etiketler aynen kalır.
+- Bileşen adlandırması kanonik envanterle hizalandı:
+  `AnimatedGradientText` → `GradientText`, `SendRouteButton` →
+  `RouteSendButton`; `src/components/index.ts` tek giriş noktası olarak eklendi.
+- Afiş teması entegrasyonu (kampüs afişi referansı, **palet sabit**):
+  - `CampusPoster` — projeye özgü, tamamen vektörel posterize kampüs
+    illüstrasyonu (kum taşı bina + bulut katmanı + ön plan yaprakları).
+    Ton basamakları yeni renk eklenerek değil, mevcut `docs/DESIGN.md` §4.1
+    token'larının opaklık varyantlarıyla üretilir; asit sarısı §4.1 gereği
+    yalnızca birkaç ışıklı pencerede ve ince bir silmede kullanılır.
+    Dekoratiftir, `aria-hidden`.
+  - `Ribbon` — afişteki eğik/çentikli banner etiketin karşılığı; öğrenci
+    hero'sunda eyebrow yerine geçer. Taşıdığı metin gerçek bağlam bilgisidir.
+  - Sayfa ve navigasyon rayı arka planı nokta ızgaradan afişteki yelpaze/yaprak
+    çizgi dokusuna geçti (çok düşük kontrast, okunurluğu etkilemez).
+  - Yerleşim, ekran yapısı ve bileşen sözleşmeleri **değişmedi**; tema bir
+    aksan katmanı olarak eklendi.
 
 ### Changed
+- `scripts/gate.py`: frontend yer tutucusu gerçek kontrollerle değiştirildi —
+  `frontend-typecheck (tsc)`, `frontend-tests (vitest)`, `frontend-build (vite)`
+  tam modda gerçekten koşar. `node_modules` yoksa dürüstçe NOT_CONFIGURED döner,
+  sahte yeşil üretmez. Tam gate: 8 PASS / 1 NOT_CONFIGURED.
+- `.gitignore`: `frontend/.screenshots/` (yerel tasarım inceleme görüntüleri)
+  eklendi.
 - Entegre edilen TASK-002 kaynağında yalnızca import yolları güncellendi
   (`rule_engine` → `app.modules.intelligence.rules`) ve mainline gate'in format
   kontrolü için `ruff format` uygulandı (boşluk/satır sarma; mantık, enum ve
@@ -278,8 +332,10 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
   kodların anlamı değişmedi; v4: NOT_RUN_GATE / NOT_RUN_CANCELLED).
 
 ### Notes
-- Bu sürüm gerçek AI, V/H modları, canlı PostgreSQL/worker veya frontend
-  içermez; veritabanı tarafı yalnızca SQLite ile test edilen bir SQLAlchemy
+- Bu sürüm gerçek AI, V/H modları veya canlı PostgreSQL/worker içermez. Frontend
+  artık mevcuttur ancak tamamı MOCK veriyle çalışır: gerçek API bağlantısı,
+  kimlik doğrulama/yetkilendirme ve gerçek belge yükleme/render YOKTUR
+  (dev-only). Veritabanı tarafı yalnızca SQLite ile test edilen bir SQLAlchemy
   audit repository'dir (psycopg/Alembic/Postgres ertelendi). 18/18 K
   kuralı saf fonksiyon, bunları birbirine bağlayan MOCK audit pipeline (25
   satırlık ledger, V/H NOT_EVALUATED) ve referans etiketlere karşı skorlama için

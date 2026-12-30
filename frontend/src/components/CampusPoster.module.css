@@ -1,0 +1,111 @@
+/*
+ * Posterize kampus illustrasyonu.
+ * PALET SABIT: yalnizca docs/DESIGN.md s.4.1 token'lari kullanilir. Ton
+ * basamaklari yeni renk eklenerek degil, ayni token'larin opaklik varyantlariyla
+ * uretilir. Asit sarisi s.4.1 geregi SEYREK kullanilir (yalnizca birkac isikli
+ * pencere ve ince bir silme).
+ */
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* --- Gokyuzu --- */
+.sky {
+  fill: var(--brand-deep-teal);
+}
+
+.skyTop {
+  fill: var(--text-primary);
+  opacity: 0.55;
+}
+
+/* Afisteki yelpaze cizgi dokusu */
+.lineArt {
+  fill: none;
+  stroke: var(--surface-canvas);
+  stroke-opacity: 0.13;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* --- Bulut katmani --- */
+.cloud {
+  fill: var(--surface-canvas);
+  opacity: 0.95;
+}
+
+.cloudShade {
+  fill: var(--brand-slate);
+  opacity: 0.45;
+}
+
+/* --- Bina: isik alan yuz (kum tasi) --- */
+.stoneLit {
+  fill: var(--surface-canvas);
+  opacity: 0.93;
+}
+
+/* --- Bina: golge yuzu --- */
+.stoneShade {
+  fill: var(--brand-slate);
+}
+
+/* --- Bina: derin golge / taban --- */
+.stoneDeep {
+  fill: var(--text-primary);
+}
+
+/* Cornice / silme seridi */
+.trim {
+  fill: var(--brand-ink);
+}
+
+.trimAccent {
+  fill: var(--brand-acid);
+}
+
+/* Pencere ve kemer bosluklari (iceri cekilmis) */
+.opening {
+  fill: var(--brand-ink);
+}
+
+.openingDeep {
+  fill: var(--text-primary);
+}
+
+/* Isikli pencere - asit sarisi SADECE burada */
+.openingLit {
+  fill: var(--brand-acid);
+}
+
+/* --- Zemin --- */
+.ground {
+  fill: var(--text-primary);
+}
+
+.groundFore {
+  fill: var(--brand-ink);
+}
+
+/* --- On plan yapraklari --- */
+.leafAcid {
+  fill: var(--brand-acid);
+}
+
+.leafSlate {
+  fill: var(--brand-slate);
+}
+
+.leafDeep {
+  fill: var(--brand-deep-teal);
+}
+
+.leafVein {
+  fill: none;
+  stroke: var(--text-primary);
+  stroke-opacity: 0.4;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
