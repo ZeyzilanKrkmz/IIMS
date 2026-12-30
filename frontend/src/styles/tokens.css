@@ -7,11 +7,11 @@
 
 :root {
   /* --- s.4.1 Marka kimligi --- */
-  --brand-ink: #304b73; /* ana kimlik, baslik, navigasyon */
-  --brand-cobalt: #315ccc; /* secili durum, baglanti, etkilesim vurgusu */
-  --brand-acid: #ddff33; /* kucuk grafik vurgu; otomatik uyari rengi DEGIL */
-  --brand-deep-teal: #0b5074; /* iliskili koyu yardimci ton */
-  --brand-slate: #3a4d5e; /* iliskili notr koyu ton */
+  --brand-ink: #15191c; /* ana kimlik, baslik, navigasyon */
+  --brand-cobalt: #0f766e; /* secili durum, baglanti, etkilesim vurgusu */
+  --brand-acid: #34e39b; /* kucuk grafik vurgu; otomatik uyari rengi DEGIL */
+  --brand-deep-teal: #10302c; /* iliskili koyu yardimci ton */
+  --brand-slate: #3a4247; /* iliskili notr koyu ton */
 
   /*
    * --- Neon vurgular: YALNIZCA KOYU ZEMINDE ---
@@ -26,8 +26,8 @@
    * kucuk etiketler icin oldugu gibi birakilir; neon mavi yalnizca koyu zemin
    * dolgusu/cizgisi olarak kullanilir.
    */
-  --brand-cyan: #2fe3d4; /* koyu zeminde neon yardimci vurgu */
-  --brand-cobalt-neon: #3a6bff; /* koyu zeminde elektrik mavisi dolgu/cizgi */
+  --brand-cyan: #5eead4; /* koyu zeminde neon yardimci vurgu */
+  --brand-cobalt-neon: #14b8a6; /* koyu zeminde elektrik mavisi dolgu/cizgi */
 
   /* Neon parilti - yalnizca koyu yuzeylerde anlamli */
   --glow-acid: 0 0 18px color-mix(in srgb, var(--brand-acid) 55%, transparent);
@@ -35,22 +35,22 @@
   --glow-cyan: 0 0 18px color-mix(in srgb, var(--brand-cyan) 55%, transparent);
 
   /* --- Yuzeyler (sicak acik zemin) --- */
-  --surface-canvas: #f5f2e9; /* ana zemin */
-  --surface-raised: #fffdf8; /* kart / panel */
-  --surface-sunken: #ece7d9; /* girinti, ikincil alan */
-  --surface-ink: #263a5a; /* koyu mürekkep yuzey (nav, afiş blok) */
-  --surface-ink-2: #1d2d47; /* en koyu afiş bloğu */
+  --surface-canvas: #f4f5f3; /* ana zemin */
+  --surface-raised: #ffffff; /* kart / panel */
+  --surface-sunken: #e8eae7; /* girinti, ikincil alan */
+  --surface-ink: #15191c; /* koyu mürekkep yuzey (nav, afiş blok) */
+  --surface-ink-2: #0d1012; /* en koyu afiş bloğu */
 
   /* --- Metin --- */
-  --text-primary: #202b3b; /* gövde metni / koyu mürekkep */
-  --text-secondary: #4a5a6e; /* ikincil metin */
-  --text-muted: #6b7889; /* etiket / ipucu */
-  --text-on-ink: #f3f1ea; /* koyu zemin üzeri metin */
-  --text-on-ink-muted: #b4c0d4;
+  --text-primary: #14181b; /* gövde metni / koyu mürekkep */
+  --text-secondary: #49535a; /* ikincil metin */
+  --text-muted: #677178; /* etiket / ipucu */
+  --text-on-ink: #f2f4f3; /* koyu zemin üzeri metin */
+  --text-on-ink-muted: #b2bcbd;
 
   /* --- Cizgi / kenar --- */
-  --border-soft: #ddd6c6;
-  --border-strong: #c4bba6;
+  --border-soft: #dfe2de;
+  --border-strong: #c3c8c3;
   --border-ink: #3a4d5e;
 
   /* --- s.4.1 Semantik (marka'dan AYRI). Durum = renk + metin + ikon --- */
@@ -58,7 +58,7 @@
   --sem-success-surface: #e4f1e8;
   --sem-error: #b23a2e;
   --sem-error-surface: #f6e4e1;
-  --sem-warning: #a66a08;
+  --sem-warning: #9d6407;
   --sem-warning-surface: #f7ecd6;
   --sem-info: #1f6f8b;
   --sem-info-surface: #e0eef2;
@@ -141,16 +141,20 @@
   --glass-blur-sm: 14px;
 
   /* Acik zeminde cam */
-  --glass-fill: rgba(255, 253, 248, 0.72);
-  --glass-fill-strong: rgba(255, 253, 248, 0.88);
-  --glass-border: rgba(48, 75, 115, 0.14);
+  /*
+   * Cam dolgulari TOKEN'DAN turer. Onceden rgba olarak sabitlenmisti; palet
+   * degisince cam katman eski renkte kaliyordu.
+   */
+  --glass-fill: color-mix(in srgb, var(--surface-raised) 72%, transparent);
+  --glass-fill-strong: color-mix(in srgb, var(--surface-raised) 88%, transparent);
+  --glass-border: color-mix(in srgb, var(--brand-ink) 14%, transparent);
   /* Ust kenarda isigi yakalayan ince ic parlama */
   --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9),
     inset 0 -1px 0 rgba(48, 75, 115, 0.06);
 
   /* Koyu murekkep zeminde cam */
-  --glass-ink-fill: rgba(38, 58, 90, 0.62);
-  --glass-ink-fill-strong: rgba(38, 58, 90, 0.82);
+  --glass-ink-fill: color-mix(in srgb, var(--surface-ink) 62%, transparent);
+  --glass-ink-fill-strong: color-mix(in srgb, var(--surface-ink) 82%, transparent);
   --glass-ink-border: rgba(255, 255, 255, 0.15);
   --glass-ink-inset: inset 0 1px 0 rgba(255, 255, 255, 0.18),
     inset 0 -1px 0 rgba(0, 0, 0, 0.22);

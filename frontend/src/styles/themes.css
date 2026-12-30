@@ -10,8 +10,13 @@
  * vurgu rengi koyu zeminde >= 4.5. Vurgu renkleri krem zeminde METIN OLARAK
  * KULLANILMAZ - dolgu ve isaret olarak kullanilir.
  *
+ * VARSAYILAN palet "Grafit & Zumrut"tur ve tokens.css'te durur; burada bir
+ * blogu yoktur. Varsayilana donmek icin data-theme ozniteligini kaldirmak
+ * yeterlidir.
+ *
  * Denemek icin: <html data-theme="amber-night"> (index.html) ya da konsolda
  *   document.documentElement.dataset.theme = "amber-night"
+ *   document.documentElement.removeAttribute("data-theme")  // varsayilan
  */
 
 /* --- A: Gece & Amber -------------------------------------------------
@@ -45,37 +50,6 @@
   --brand-cobalt-neon: #4d86ff;
 }
 
-/* --- B: Grafit & Zumrut ----------------------------------------------
- * Notr grafit yuzeyler + zumrut vurgu. Teknik, sakin, cok modern.
- * Olculen: govde 16.32 | ikincil 7.20 | silik 4.56 | etkilesim 5.00
- *          koyu zemin metni 16.01 | zumrut/koyu 10.61 | koyu metin/zumrut 10.72
- */
-[data-theme="graphite-emerald"] {
-  --brand-ink: #15191c;
-  --brand-cobalt: #0f766e;
-  --brand-acid: #34e39b;
-  --brand-deep-teal: #10302c;
-  --brand-slate: #3a4247;
-
-  --surface-canvas: #f4f5f3;
-  --surface-raised: #ffffff;
-  --surface-sunken: #e8eae7;
-  --surface-ink: #15191c;
-  --surface-ink-2: #0d1012;
-
-  --text-primary: #14181b;
-  --text-secondary: #49535a;
-  --text-muted: #677178;
-  --text-on-ink: #f2f4f3;
-  --text-on-ink-muted: #b2bcbd;
-
-  --border-soft: #dfe2de;
-  --border-strong: #c3c8c3;
-
-  --brand-cyan: #5eead4;
-  --brand-cobalt-neon: #14b8a6;
-}
-
 /* --- C: Murekkep & Mercan --------------------------------------------
  * Derin deniz lacivert + mercan vurgu, kum zemin. Enerjik, sicak-soguk zit.
  * Olculen: govde 14.96 | ikincil 7.00 | silik 4.52 | etkilesim 5.13
@@ -105,4 +79,36 @@
 
   --brand-cyan: #ffb199;
   --brand-cobalt-neon: #3aa7d9;
+}
+
+/* --- D: Kampus Neon (onceki varsayilan) -------------------------------
+ * Lacivert/kobalt/neon lime + sicak krem. 2026-12-30'a kadar varsayilandi;
+ * kaybolmamasi icin secenek olarak saklanir.
+ * Olculen: neon lime murekkep uzerinde 10.04, teal uzerinde 7.63;
+ *          lime zemini uzerindeki koyu metin 12.53.
+ */
+[data-theme="campus-neon"] {
+  --brand-ink: #304b73;
+  --brand-cobalt: #315ccc;
+  --brand-acid: #ddff33;
+  --brand-deep-teal: #0b5074;
+  --brand-slate: #3a4d5e;
+
+  --surface-canvas: #f5f2e9;
+  --surface-raised: #fffdf8;
+  --surface-sunken: #ece7d9;
+  --surface-ink: #263a5a;
+  --surface-ink-2: #1d2d47;
+
+  --text-primary: #202b3b;
+  --text-secondary: #4a5a6e;
+  --text-muted: #6b7889;
+  --text-on-ink: #f3f1ea;
+  --text-on-ink-muted: #b4c0d4;
+
+  --border-soft: #ddd6c6;
+  --border-strong: #c4bba6;
+
+  --brand-cyan: #2fe3d4;
+  --brand-cobalt-neon: #3a6bff;
 }

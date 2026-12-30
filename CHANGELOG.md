@@ -7,6 +7,28 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 ## [Unreleased]
 
 ### Added
+- TASK-014: yerleşik daraltılabilir ray, standart kart boşluğu, çizgisiz yüzey
+  ve palet seçenekleri.
+  - **Ölçek hatası düzeltildi**: `--sp-5` ve `--sp-7` tanımlı değildi ama dokuz
+    yerde kullanılıyordu; tanımsız değişken geçersiz sayıldığı için bu
+    bildirimler sessizce düşüyordu. İçerik alanının iç boşluğu 0'a iniyor,
+    kartlar panel kenarına ve birbirine yapışıyordu. 20px/28px eklendi.
+  - Ray artık yüzen kutu değil, panele yerleşik: dar 60px ↔ geniş 212px,
+    seçim `localStorage`'da saklanır, `aria-expanded` ile duyurulur.
+  - `--gap-card` (20px): tüm kart ızgaraları tek boşluğu kullanır.
+    `BentoPopOut` artık kart sınırından taşmaz.
+  - Arka plan çizgi dokusu, ray içindeki dikey hat ve kartlar arasındaki sekiz
+    ayırıcı çizgi kaldırıldı; ayrım boşluk ve yüzey farkıyla kuruluyor.
+  - Giriş sayfası ekrana sığar: 1440×900 ve 1280×720'de kaydırma olmadığı
+    ölçüldü.
+  - **Palet değişti (kullanıcı seçimi): Grafit & Zümrüt.** Üç seçenek ölçülmüş
+    kontrastlarıyla sunuldu. Diğerleri `data-theme` ile açılır:
+    `amber-night`, `ink-coral`, `campus-neon` (önceki varsayılan).
+    Ölçüm ve gerekçe: `docs/DESIGN.md` §4.1.2.
+  - `sem-warning` `#A66A08` → `#9D6407`: eski değer 4.00 ile yalnızca büyük
+    metin eşiğini geçiyordu, artık AA normal metin eşiğinin üstünde (4.51).
+  - Cam katman dolguları artık token'dan türer; palet değişince eski renkte
+    kalmıyor.
 - TASK-013: afiş katmanı, neon palet revizyonu, giriş sayfası ve yükleme ekranı.
   - `PosterWindow`: SVG `<mask>` ile dev harf pencereleri; harflerin içinde proje
     kendi vektör kampüs sahnesi görünür (gerçek fotoğraf yok — AGENTS.md).
