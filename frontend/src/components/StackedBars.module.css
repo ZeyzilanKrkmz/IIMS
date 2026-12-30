@@ -138,7 +138,6 @@
 .table td {
   text-align: left;
   padding: var(--sp-2) var(--sp-4);
-  border-top: 1px solid var(--border-soft);
 }
 
 .table th {

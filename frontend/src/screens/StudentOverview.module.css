@@ -12,9 +12,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   align-items: center;
-  gap: var(--sp-8);
+  gap: var(--gap-card);
   padding-bottom: var(--sp-8);
-  border-bottom: 2px solid var(--brand-ink);
   margin-bottom: var(--sp-8);
 }
 
@@ -61,7 +60,7 @@
 @media (max-width: 900px) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--sp-6);
+    gap: var(--gap-card);
   }
 
   .heroArt {
@@ -88,7 +87,7 @@
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-  gap: var(--sp-8);
+  gap: var(--gap-card);
   align-items: start;
 }
 
@@ -196,7 +195,6 @@
   gap: var(--sp-3);
   align-items: baseline;
   padding-bottom: var(--sp-3);
-  border-bottom: 1px solid var(--border-soft);
   font-size: var(--fs-body-md);
 }
 

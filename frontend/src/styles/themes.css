@@ -1,0 +1,108 @@
+/*
+ * Palet secenekleri (tema sinifi).
+ *
+ * Varsayilan palet tokens.css'te durur. Buradaki her blok, <html> uzerindeki
+ * data-theme degeri ile ACILIR ve yalnizca RENK token'larini degistirir:
+ * olcu, bosluk, tipografi ve bilesen davranisi ayni kalir.
+ *
+ * Her temadaki oranlar WCAG 2.1 ile OLCULDU (hesapla, goz karariyla degil).
+ * Govde, ikincil ve silik metinler krem zeminde >= 4.5 (AA normal metin);
+ * vurgu rengi koyu zeminde >= 4.5. Vurgu renkleri krem zeminde METIN OLARAK
+ * KULLANILMAZ - dolgu ve isaret olarak kullanilir.
+ *
+ * Denemek icin: <html data-theme="amber-night"> (index.html) ya da konsolda
+ *   document.documentElement.dataset.theme = "amber-night"
+ */
+
+/* --- A: Gece & Amber -------------------------------------------------
+ * Yakin siyah lacivert yuzeyler + sicak amber vurgu. Editoryal, sicak.
+ * Olculen: govde 16.03 | ikincil 7.12 | silik 4.53 | etkilesim 5.45
+ *          koyu zemin metni 16.12 | amber/koyu 9.75 | koyu metin/amber 9.37
+ */
+[data-theme="amber-night"] {
+  --brand-ink: #121820;
+  --brand-cobalt: #1f5fd0;
+  --brand-acid: #ffb020;
+  --brand-deep-teal: #1b2a3a;
+  --brand-slate: #3b454f;
+
+  --surface-canvas: #faf7f2;
+  --surface-raised: #ffffff;
+  --surface-sunken: #efeae2;
+  --surface-ink: #121820;
+  --surface-ink-2: #0b0f15;
+
+  --text-primary: #171c22;
+  --text-secondary: #4a5560;
+  --text-muted: #68737e;
+  --text-on-ink: #f6f3ee;
+  --text-on-ink-muted: #b6bec7;
+
+  --border-soft: #e3ddd4;
+  --border-strong: #c9c1b5;
+
+  --brand-cyan: #ffd36b;
+  --brand-cobalt-neon: #4d86ff;
+}
+
+/* --- B: Grafit & Zumrut ----------------------------------------------
+ * Notr grafit yuzeyler + zumrut vurgu. Teknik, sakin, cok modern.
+ * Olculen: govde 16.32 | ikincil 7.20 | silik 4.56 | etkilesim 5.00
+ *          koyu zemin metni 16.01 | zumrut/koyu 10.61 | koyu metin/zumrut 10.72
+ */
+[data-theme="graphite-emerald"] {
+  --brand-ink: #15191c;
+  --brand-cobalt: #0f766e;
+  --brand-acid: #34e39b;
+  --brand-deep-teal: #10302c;
+  --brand-slate: #3a4247;
+
+  --surface-canvas: #f4f5f3;
+  --surface-raised: #ffffff;
+  --surface-sunken: #e8eae7;
+  --surface-ink: #15191c;
+  --surface-ink-2: #0d1012;
+
+  --text-primary: #14181b;
+  --text-secondary: #49535a;
+  --text-muted: #677178;
+  --text-on-ink: #f2f4f3;
+  --text-on-ink-muted: #b2bcbd;
+
+  --border-soft: #dfe2de;
+  --border-strong: #c3c8c3;
+
+  --brand-cyan: #5eead4;
+  --brand-cobalt-neon: #14b8a6;
+}
+
+/* --- C: Murekkep & Mercan --------------------------------------------
+ * Derin deniz lacivert + mercan vurgu, kum zemin. Enerjik, sicak-soguk zit.
+ * Olculen: govde 14.96 | ikincil 7.00 | silik 4.52 | etkilesim 5.13
+ *          koyu zemin metni 13.28 | mercan/koyu 5.33 | koyu metin/mercan 5.87
+ */
+[data-theme="ink-coral"] {
+  --brand-ink: #0b2a36;
+  --brand-cobalt: #0b6e99;
+  --brand-acid: #ff6b4a;
+  --brand-deep-teal: #072029;
+  --brand-slate: #354a53;
+
+  --surface-canvas: #f7f3ec;
+  --surface-raised: #ffffff;
+  --surface-sunken: #ece6db;
+  --surface-ink: #0b2a36;
+  --surface-ink-2: #07202a;
+
+  --text-primary: #152028;
+  --text-secondary: #44555f;
+  --text-muted: #61727b;
+  --text-on-ink: #f3f1ea;
+  --text-on-ink-muted: #a9bcc4;
+
+  --border-soft: #e2dacd;
+  --border-strong: #c7bcaa;
+
+  --brand-cyan: #ffb199;
+  --brand-cobalt-neon: #3aa7d9;
+}

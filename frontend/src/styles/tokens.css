@@ -96,7 +96,14 @@
   --sp-2: 8px;
   --sp-3: 12px;
   --sp-4: 16px;
+  /*
+   * 20px ve 28px basamaklari EKSIKTI. var(--sp-5) ve var(--sp-7) dokuz yerde
+   * kullaniliyordu ve tanimsiz olduklari icin sessizce 0'a dusuyorlardi:
+   * icerik alaninin ic boslugu ve bazi kart aralari bu yuzden yok olmustu.
+   */
+  --sp-5: 20px;
   --sp-6: 24px;
+  --sp-7: 28px;
   --sp-8: 32px;
   --sp-12: 48px;
   --sp-16: 64px;
@@ -154,6 +161,12 @@
 
   /* Bento izgara: genis kose yuvarlatma (rounded-3xl karsiligi) */
   --radius-bento: 24px;
+
+  /*
+   * Kartlar arasi TEK standart bosluk. Ekranlar kendi gap degerlerini
+   * tanimlamaz; hepsi bunu kullanir, boylece paneller arasinda ritim ayni olur.
+   */
+  --gap-card: 20px;
 
   /* Kart ici katman derinlikleri (preserve-3d translateZ basamaklari) */
   --layer-1: 18px;

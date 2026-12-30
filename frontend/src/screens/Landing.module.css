@@ -7,24 +7,35 @@
  * DURUSTLUK: burasi bir tanitim sayfasi degil, bir DEMO girisidir. Hicbir rol
  * karti yetki vermez; bu ekranda da yazilidir.
  */
+/*
+ * Giris sayfasi EKRANA SIGAR: afis + metin + rol girisleri tek ekranda durur,
+ * kaydirma gerekmez. Yukseklik dar oldugunda (kisa laptop ekrani, yatay
+ * telefon) afis kuculur, icerik degil.
+ *
+ * Yine de guvenlik payi birakilir: cok kisa ekranlarda ya da kullanici yazi
+ * boyutunu buyuttugunde sayfa kaydirilabilir olur - icerik kirpilmaz.
+ */
 .page {
   min-height: 100dvh;
   background: var(--surface-canvas);
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: minmax(0, 1fr) auto;
 }
 
 .hero {
   position: relative;
-  height: clamp(320px, 52vh, 560px);
+  /* Kalan yuksekligi doldurur, ama bu sinirlarin disina cikmaz */
+  min-height: 180px;
+  max-height: 46dvh;
 }
 
 .body {
   width: min(1180px, 100%);
   margin: 0 auto;
-  padding: var(--sp-7) var(--sp-5) var(--sp-8);
+  padding: var(--sp-5) var(--sp-5) var(--sp-6);
   display: grid;
-  gap: var(--sp-6);
+  gap: var(--gap-card);
+  align-content: start;
 }
 
 .intro {
@@ -35,7 +46,8 @@
 
 .title {
   font-family: var(--font-display);
-  font-size: var(--fs-heading-lg);
+  /* Ekrana sigmasi icin baslik da ekranla birlikte olceklenir */
+  font-size: clamp(1.5rem, 2.6vw + 0.6rem, var(--fs-heading-lg));
   font-weight: var(--fw-extrabold);
   line-height: var(--lh-tight);
   color: var(--text-primary);
@@ -43,7 +55,7 @@
 }
 
 .lead {
-  font-size: var(--fs-body-lg);
+  font-size: clamp(var(--fs-body-sm), 0.5vw + 0.8rem, var(--fs-body-lg));
   line-height: var(--lh-relaxed);
   color: var(--text-secondary);
   margin: 0;
@@ -63,8 +75,8 @@
 /* --- Rol girisleri --- */
 .roles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: var(--sp-4);
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--gap-card);
 }
 
 .role {
@@ -72,7 +84,7 @@
   gap: var(--sp-2);
   align-content: start;
   text-align: left;
-  padding: var(--sp-5);
+  padding: var(--sp-4);
   border-radius: var(--radius-bento);
   background: var(--surface-raised);
   border: 1px solid var(--border-soft);
@@ -127,5 +139,31 @@
   .role:hover,
   .role:focus-visible {
     transform: none;
+  }
+}
+
+/*
+ * Kisa ekran: afis daha da kuculur. 560px'in altinda sayfa dogal akisina
+ * birakilir - zorla sigdirmak icerigi kirpar.
+ */
+@media (max-height: 760px) {
+  .hero {
+    max-height: 34dvh;
+  }
+
+  .body {
+    padding-block: var(--sp-4) var(--sp-5);
+  }
+}
+
+@media (max-height: 560px) {
+  .page {
+    min-height: 0;
+    grid-template-rows: auto auto;
+  }
+
+  .hero {
+    height: 220px;
+    max-height: none;
   }
 }

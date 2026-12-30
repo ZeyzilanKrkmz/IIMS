@@ -76,7 +76,6 @@
   gap: var(--sp-3);
   flex-wrap: wrap;
   padding-top: var(--sp-2);
-  border-top: 1px solid var(--border-soft);
   font-size: var(--fs-label);
 }
 
