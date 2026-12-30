@@ -1,0 +1,134 @@
+/*
+ * Kampus Rotasi tasarim token'lari.
+ * Kaynak: docs/DESIGN.md s.4 (renk), s.5 (tipografi), s.6 (spacing/radius), s.10 (motion).
+ * Marka renkleri ONAYLI yon; semantik renkler marka paletinden AYRI tanimlanir (s.4.1).
+ * HEX'ler ilk adaydir; nihai kontrast dogrulamasi s.13 testlerine baglidir.
+ */
+
+:root {
+  /* --- s.4.1 Marka kimligi --- */
+  --brand-ink: #304b73; /* ana kimlik, baslik, navigasyon */
+  --brand-cobalt: #315ccc; /* secili durum, baglanti, etkilesim vurgusu */
+  --brand-acid: #d7e75e; /* kucuk grafik vurgu; otomatik uyari rengi DEGIL */
+  --brand-deep-teal: #0b5074; /* iliskili koyu yardimci ton */
+  --brand-slate: #3a4d5e; /* iliskili notr koyu ton */
+
+  /* --- Yuzeyler (sicak acik zemin) --- */
+  --surface-canvas: #f5f2e9; /* ana zemin */
+  --surface-raised: #fffdf8; /* kart / panel */
+  --surface-sunken: #ece7d9; /* girinti, ikincil alan */
+  --surface-ink: #263a5a; /* koyu mürekkep yuzey (nav, afiş blok) */
+  --surface-ink-2: #1d2d47; /* en koyu afiş bloğu */
+
+  /* --- Metin --- */
+  --text-primary: #202b3b; /* gövde metni / koyu mürekkep */
+  --text-secondary: #4a5a6e; /* ikincil metin */
+  --text-muted: #6b7889; /* etiket / ipucu */
+  --text-on-ink: #f3f1ea; /* koyu zemin üzeri metin */
+  --text-on-ink-muted: #b4c0d4;
+
+  /* --- Cizgi / kenar --- */
+  --border-soft: #ddd6c6;
+  --border-strong: #c4bba6;
+  --border-ink: #3a4d5e;
+
+  /* --- s.4.1 Semantik (marka'dan AYRI). Durum = renk + metin + ikon --- */
+  --sem-success: #1e7a4d;
+  --sem-success-surface: #e4f1e8;
+  --sem-error: #b23a2e;
+  --sem-error-surface: #f6e4e1;
+  --sem-warning: #a66a08;
+  --sem-warning-surface: #f7ecd6;
+  --sem-info: #1f6f8b;
+  --sem-info-surface: #e0eef2;
+  --sem-neutral: #5a6676;
+  --sem-neutral-surface: #e9e6db;
+
+  /* --- Odak --- */
+  --focus-ring: #315ccc;
+  --focus-ring-contrast: #ffffff;
+
+  /* --- s.5 Tipografi --- */
+  --font-display: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --font-ui: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+
+  --fs-display-lg: clamp(2.5rem, 1.9rem + 2.6vw, 3rem); /* 40-48 */
+  --fs-heading-lg: clamp(1.875rem, 1.5rem + 1.6vw, 2.25rem); /* 30-36 */
+  --fs-heading-md: clamp(1.375rem, 1.2rem + 0.7vw, 1.625rem); /* 22-26 */
+  --fs-heading-sm: clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem); /* 18-20 */
+  --fs-body-lg: clamp(1rem, 0.95rem + 0.2vw, 1.125rem); /* 16-18 */
+  --fs-body-md: clamp(0.875rem, 0.84rem + 0.15vw, 1rem); /* 14-16 */
+  --fs-label: 0.8125rem; /* 13 */
+
+  --lh-tight: 1.1;
+  --lh-snug: 1.25;
+  --lh-normal: 1.5;
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-extrabold: 800;
+
+  /* --- s.6 Spacing (4px olcek) --- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+
+  /* --- s.6 Radius --- */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-capsule: 999px;
+
+  /* --- s.6 / s.10 Katmanli golgeler ---
+     Her basamak birden fazla katmandan olusur: dar+koyu temas golgesi, orta
+     yayilim ve genis yumusak ambient. Boylece derinlik hissi tek bir "blur"
+     yerine gercek bir katman dizisinden gelir ve okunurluk bozulmaz. */
+  --shadow-1: 0 1px 1px rgba(32, 43, 59, 0.05), 0 2px 4px -1px rgba(32, 43, 59, 0.08);
+  --shadow-2: 0 1px 2px rgba(32, 43, 59, 0.06), 0 4px 8px -2px rgba(32, 43, 59, 0.1),
+    0 10px 20px -6px rgba(32, 43, 59, 0.14);
+  --shadow-3: 0 1px 2px rgba(32, 43, 59, 0.07), 0 8px 16px -4px rgba(32, 43, 59, 0.14),
+    0 20px 36px -12px rgba(32, 43, 59, 0.2), 0 32px 60px -24px rgba(32, 43, 59, 0.24);
+  /* Etkilesimde kaldirma: temas golgesi daralir, ambient genisler */
+  --shadow-lift: 0 2px 4px rgba(32, 43, 59, 0.08), 0 12px 24px -6px rgba(32, 43, 59, 0.18),
+    0 28px 52px -16px rgba(32, 43, 59, 0.26), 0 48px 88px -32px rgba(32, 43, 59, 0.28);
+  --shadow-ink: 0 2px 6px rgba(11, 23, 46, 0.3), 0 16px 32px -12px rgba(11, 23, 46, 0.45),
+    0 36px 64px -24px rgba(11, 23, 46, 0.5);
+
+  /* 3D sahne derinligi */
+  --perspective: 1100px;
+
+  /* --- s.10 Motion --- */
+  --motion-instant: 100ms;
+  --motion-fast: 160ms;
+  --motion-base: 220ms;
+  --motion-expressive: 400ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1.2);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* --- Layout --- */
+  --shell-nav-w: 248px;
+  --content-max: 1240px;
+  --z-nav: 20;
+  --z-panel: 40;
+  --z-dialog: 60;
+  --z-toast: 80;
+}
+
+/* Hareket azaltma tercihi: sure sabiti sifirlanir, islev korunur (s.10). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-instant: 0ms;
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-expressive: 0ms;
+  }
+}

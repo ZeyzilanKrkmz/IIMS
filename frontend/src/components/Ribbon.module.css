@@ -1,0 +1,39 @@
+/*
+ * Egik kurdele etiket (afis referansindaki sol ust banner karsiligi).
+ * Mevcut eyebrow etiketinin yerine gecen kucuk bir AKSAN'dir; yerlesimi
+ * degistirmez. Palet sabit: brand-ink zemin + canvas metin.
+ */
+.ribbon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  align-self: flex-start;
+  padding: var(--sp-1) var(--sp-4) var(--sp-1) var(--sp-3);
+  background: var(--brand-ink);
+  color: var(--surface-canvas);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: var(--fw-extrabold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  /* sag ucta afisteki centikli bitis */
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%);
+  padding-right: var(--sp-6);
+}
+
+/* Koyu zemin uzerinde ters varyant */
+.onInk {
+  background: var(--brand-acid);
+  color: var(--text-primary);
+}
+
+.star {
+  color: var(--brand-acid);
+  font-size: 10px;
+  line-height: 1;
+}
+
+.onInk .star {
+  color: var(--brand-ink);
+}
