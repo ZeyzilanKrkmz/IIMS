@@ -7,7 +7,7 @@ import io
 import json
 import unittest
 
-from research.generators.ek1_synth.dataset import build_dataset
+from research.generators.ek1_synth.dataset import REPLICAS_PER_TEMPLATE, build_dataset
 from research.generators.ek1_synth.oracle import AMBIGUOUS_REASON, K_CODES
 from research.generators.ek1_synth.split import Split
 from research.reporting import render
@@ -70,7 +70,7 @@ class RenderTest(unittest.TestCase):
     def test_support_csv_is_the_full_grid(self) -> None:
         rows = list(csv.DictReader(io.StringIO(render.support_csv(label_support(self.dataset)))))
         self.assertEqual(len(rows), len(K_CODES) * len(Split))
-        self.assertEqual(sum(int(r["n_fail"]) for r in rows), 36)
+        self.assertEqual(sum(int(r["n_fail"]) for r in rows), 36 * REPLICAS_PER_TEMPLATE)
 
 
 if __name__ == "__main__":

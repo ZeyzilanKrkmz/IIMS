@@ -9,16 +9,17 @@ Determinism: every value is derived from ``random.Random(f"{group_id}:{seed}")``
 A string seed makes CPython seed deterministically across processes, so
 ``build_dataset(seed)`` stays reproducible (docs/08 EV-T04).
 
-Deliberately NOT varied here (ADR-0003, decision 2 + 4): the internship date
-window and the saturday/paid flags. Varying dates safely would mean re-deriving a
-valid 20-workday window from the pinned calendar (M12/M21/M26 are coupled), which
-would duplicate calendar logic and risk a silent second defect. Identity and
-organisation variation already give the distinctness the split control needs;
-calendar-derived date variation is deferred to the fill-in / render slice.
+The internship date window is also varied, over a small set of hand-verified valid
+windows (``VALID_WINDOWS``), rather than re-derived on the fly: each window is
+checked by eye against the pinned calendar and then re-checked for every document
+by EV-T05, so the generator never duplicates the validator's calendar logic. The
+saturday/paid flags stay fixed-valid. Scenarios whose variants override absolute
+dates (M12/M21) keep the canonical window; see ``window_for_group``.
 """
 
 from __future__ import annotations
 
+import datetime
 import random
 from dataclasses import dataclass
 
@@ -108,6 +109,45 @@ def _valid_identity(rng: random.Random) -> str:
 def _landline(rng: random.Random) -> str:
     """A valid landline in the baseline's format: ``0266 XXX XX XX``."""
     return f"0266 {rng.randint(100, 999)} {rng.randint(10, 99)} {rng.randint(10, 99)}"
+
+
+@dataclass(frozen=True)
+class DateWindow:
+    """One S1-valid internship window; the baseline passes every K rule on it.
+
+    Each window is hand-verified against the pinned S1 calendar: start and end sit
+    inside the 2026 eligible window [15.07, 13.09], the span counts exactly 20
+    inclusive workdays with Saturdays off (no holiday lands on a weekday in range),
+    approval <= upload, and start is at least 20 calendar days after upload
+    (M12/M21/M26). EV-T05 re-checks each window against the real validators, so a
+    wrong window fails a test rather than silently mislabelling.
+    """
+
+    start_text: str
+    end_text: str
+    approval_text: str
+    uploaded_date: datetime.date
+
+
+# Hand-verified valid 2026 windows (all declare 20 days, Saturdays off):
+#   W0 03.08-28.08 (canonical), W1 20.07-14.08, W2 17.08-11.09.
+VALID_WINDOWS: tuple[DateWindow, ...] = (
+    DateWindow("03.08.2026", "28.08.2026", "14.07.2026", datetime.date(2026, 7, 14)),
+    DateWindow("20.07.2026", "14.08.2026", "30.06.2026", datetime.date(2026, 6, 30)),
+    DateWindow("17.08.2026", "11.09.2026", "28.07.2026", datetime.date(2026, 7, 28)),
+)
+
+
+def window_for_group(group_id: str, seed: int, *, pinned: bool) -> DateWindow:
+    """Pick one group's internship window deterministically.
+
+    A ``pinned`` scenario (its variants override absolute dates, M12/M21) must use
+    the canonical window those variants were authored against; every other group
+    varies over the hand-verified windows for extra content distinctness.
+    """
+    if pinned:
+        return VALID_WINDOWS[0]
+    return random.Random(f"win:{group_id}:{seed}").choice(VALID_WINDOWS)
 
 
 def profile_for_group(group_id: str, seed: int) -> BaselineProfile:

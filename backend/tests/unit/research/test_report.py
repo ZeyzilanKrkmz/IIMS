@@ -11,10 +11,14 @@ from __future__ import annotations
 import unittest
 
 from app.modules.intelligence.rules.manifest import MODE_K
-from research.generators.ek1_synth.dataset import build_dataset
+from research.generators.ek1_synth.dataset import REPLICAS_PER_TEMPLATE, build_dataset
 from research.generators.ek1_synth.oracle import AMBIGUOUS_REASON, K_CODES
 from research.generators.ek1_synth.split import Split
 from research.reporting.report import evaluate_by_split, evaluate_dataset, label_support
+
+# Per-template FAIL / AMBIGUOUS label counts (one template set), scaled by replicas.
+_FAIL_PER_TEMPLATE = 36
+_AMBIGUOUS_PER_TEMPLATE = 17
 
 _SEED = 20261230
 
@@ -101,8 +105,30 @@ class LabelSupportTest(unittest.TestCase):
 
     def test_support_totals_match_the_dataset(self) -> None:
         # Pooling the grid reproduces the dataset's FAIL / AMBIGUOUS label totals.
-        self.assertEqual(sum(row.n_fail for row in self.support), 36)
-        self.assertEqual(sum(row.n_ambiguous for row in self.support), 17)
+        self.assertEqual(
+            sum(row.n_fail for row in self.support), _FAIL_PER_TEMPLATE * REPLICAS_PER_TEMPLATE
+        )
+        self.assertEqual(
+            sum(row.n_ambiguous for row in self.support),
+            _AMBIGUOUS_PER_TEMPLATE * REPLICAS_PER_TEMPLATE,
+        )
+
+    def test_every_rule_has_fail_support_in_every_split(self) -> None:
+        # The point of rule-stratified replication: no split is missing a rule's FAIL.
+        fail_splits: dict[str, set[str]] = {}
+        for row in self.support:
+            if row.n_fail > 0:
+                fail_splits.setdefault(row.rule_code, set()).add(row.split)
+        failing_rules = [code for code in K_CODES if self._rule_has_any_fail(code)]
+        for code in failing_rules:
+            self.assertEqual(
+                fail_splits.get(code, set()),
+                {str(split) for split in Split},
+                f"{code} lacks FAIL support in some split",
+            )
+
+    def _rule_has_any_fail(self, rule_code: str) -> bool:
+        return any(row.rule_code == rule_code and row.n_fail > 0 for row in self.support)
 
 
 if __name__ == "__main__":
