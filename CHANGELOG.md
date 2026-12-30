@@ -233,6 +233,18 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
   - Kapsam dışı (DEMO/sentetik): gerçek login/secret, admin/active/post geçişleri, resmi
     politika seed'i, gerçek PII, DB. WF-001 PROPOSED, Q-02 bekliyor.
 
+- TASK-011 slice-b workflow persistansı (SQLAlchemy + Alembic; TASK-011 DB ertelemesi):
+  - `app/modules/workflow/adapters/sql/`: `tables.py` (`workflow_applications` +
+    `workflow_commission_reviews` + `workflow_idempotency`, dialect-nötr) +
+    `SqlAlchemyApplicationRepository` + `SqlAlchemyIdempotencyStore`.
+  - `update` gerçek compare-and-set: `UPDATE ... WHERE version = expected`, `rowcount == 0`
+    ise `StaleVersionError` (optimistic concurrency gerçek DB'de kanıtlandı); reviews aynı
+    transaction'da yeniden yazılır.
+  - Alembic `0002_workflow` (down_revision `0001_initial_audit`); `env.py target_metadata`
+    artık `[audit, workflow]`. `test_alembic_migration` audit revizyonuna izole edildi.
+  - 6 yeni test (handler ile uçtan uca round-trip, gerçek CAS stale reddi, idempotent
+    replay, migration head = workflow metadata). Toplam 327 pytest PASS + 1 SKIPPED;
+    gate --quick yeşil; mypy strict temiz (88 dosya). API endpoint hâlâ ertelendi.
 - `docs/DESIGN.md` — "Kampüs Rotası Tasarım Sistemi" (v1.0) tasarım sözleşmesi
   repoya eklendi. Önceki CHANGELOG/status kayıtları "DESIGN §4/6/10" diye bu
   belgeye atıf yapıyordu ama belge repoda yoktu; tutarsızlık giderildi.

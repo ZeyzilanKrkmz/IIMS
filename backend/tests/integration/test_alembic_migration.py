@@ -39,7 +39,7 @@ class AlembicMigrationTest(unittest.TestCase):
             url = "sqlite:///" + (Path(tmp) / "audit.db").as_posix()
             cfg = self._config(url)
 
-            command.upgrade(cfg, "head")
+            command.upgrade(cfg, "0001_initial_audit")
             engine = sa.create_engine(url)
             inspector = sa.inspect(engine)
             created = {name for name in inspector.get_table_names() if name != "alembic_version"}

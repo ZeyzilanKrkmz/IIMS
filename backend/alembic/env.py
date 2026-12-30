@@ -15,14 +15,17 @@ from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 from app.core.config import get_settings
-from app.modules.intelligence.adapters.sql.tables import metadata
+from app.modules.intelligence.adapters.sql.tables import metadata as audit_metadata
+from app.modules.workflow.adapters.sql.tables import metadata as workflow_metadata
 
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-target_metadata = metadata
+# Both module schemas, so autogenerate sees the whole database. Migrations are
+# hand-written, so order here does not matter.
+target_metadata = [audit_metadata, workflow_metadata]
 
 
 def _database_url() -> str:
