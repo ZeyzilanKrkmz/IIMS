@@ -1,0 +1,702 @@
+/*
+ * LAB (deney / showcase) stilleri - DESIGN panellerinden BAGIMSIZ.
+ *
+ * Amac: "panel" kalibina ve kurumsal ciddiyete bagli olmayan, ozgun ve
+ * karakterli deney yuzeyleri. Tum degerler `.lab` kokune scope'lanir; hicbiri
+ * student/commission/admin panellerine sizmaz. Marka token'larindan beslenir
+ * (tokens.css) ama koyu "gece" bir yuzeyde kendi lifted tonlarini kurar.
+ *
+ * Bu alan DEMO/throwaway'dir: gercek ogrenci/komisyon verisi degildir.
+ */
+
+.lab {
+  /* Koyu editorial yuzey - panel beyazindan tamamen farkli bir dunya */
+  --lab-bg: #0d131c;
+  --lab-bg-2: #111a26;
+  --lab-panel: #16212f;
+  --lab-ink: #f3efe4; /* kemik beyazi, ekrana yazi */
+  --lab-dim: #93a1b4;
+  --lab-faint: #5f6d80;
+  /* Koyu zeminde yukseltilmis marka tonlari (panel cobalt'i koyu zeminde bogulur) */
+  --lab-cobalt: #6c9bff;
+  --lab-cobalt-deep: #2d4a7a;
+  --lab-teal: #3fb6c9;
+  --lab-acid: #d7e75e;
+  --lab-line: rgba(243, 239, 228, 0.1);
+  --lab-line-strong: rgba(243, 239, 228, 0.2);
+  --lab-grid: rgba(108, 155, 255, 0.07);
+
+  position: relative;
+  min-height: 100vh;
+  background: var(--lab-bg);
+  color: var(--lab-ink);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+}
+
+/* Blueprint / teknik cizim izgarasi - zemin dokusu */
+.lab::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--lab-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--lab-grid) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 120% 90% at 50% 0%, #000 35%, transparent 80%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.lab > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---- Lab ust bar (minimal, panel header'i degil) ---- */
+.lab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-4) var(--sp-8);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, rgba(13, 19, 28, 0.85), rgba(13, 19, 28, 0));
+}
+
+.lab-bar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--lab-ink);
+  text-decoration: none;
+}
+
+.lab-bar__tag {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--lab-bg);
+  background: var(--lab-acid);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.lab-bar__links {
+  display: inline-flex;
+  gap: var(--sp-2);
+}
+
+.lab-bar__link {
+  color: var(--lab-dim);
+  text-decoration: none;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  transition: color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard);
+}
+
+.lab-bar__link:hover,
+.lab-bar__link:focus-visible {
+  color: var(--lab-ink);
+  border-color: var(--lab-line-strong);
+}
+
+.lab-bar__link[aria-current="page"] {
+  color: var(--lab-bg);
+  background: var(--lab-ink);
+}
+
+.lab :focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(108, 155, 255, 0.55);
+  border-radius: var(--radius-sm);
+}
+
+.lab-skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+}
+.lab-skip:focus {
+  left: var(--sp-4);
+  top: var(--sp-4);
+  z-index: 50;
+  background: var(--lab-acid);
+  color: var(--lab-bg);
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+}
+
+/* ============ LAB INDEX (kapak) ============ */
+.lab-index {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: clamp(32px, 8vh, 96px) var(--sp-8) var(--sp-12);
+}
+
+.lab-index__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-label);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--lab-cobalt);
+  font-weight: 600;
+  margin: 0 0 var(--sp-4);
+}
+
+.lab-index__eyebrow::before {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: var(--lab-cobalt);
+}
+
+.lab-index__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2.6rem, 8vw, 6rem);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  margin: 0 0 var(--sp-6);
+}
+
+.lab-index__title em {
+  font-style: normal;
+  color: var(--lab-acid);
+}
+
+.lab-index__lead {
+  max-width: 54ch;
+  color: var(--lab-dim);
+  font-size: var(--fs-body-lg);
+  line-height: 1.55;
+  margin: 0 0 var(--sp-12);
+}
+
+.lab-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--sp-6);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lab-card {
+  position: relative;
+  display: block;
+  padding: var(--sp-8) var(--sp-6) var(--sp-6);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(160deg, var(--lab-panel), var(--lab-bg-2));
+  text-decoration: none;
+  color: inherit;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.lab-card__index {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--fs-label);
+  letter-spacing: 0.1em;
+  color: var(--lab-faint);
+}
+
+.lab-card__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--fs-heading-md);
+  margin: var(--sp-6) 0 var(--sp-2);
+  letter-spacing: -0.01em;
+}
+
+.lab-card__desc {
+  color: var(--lab-dim);
+  font-size: var(--fs-body-md);
+  line-height: 1.5;
+  margin: 0 0 var(--sp-6);
+}
+
+.lab-card__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--lab-cobalt);
+  font-weight: 700;
+  font-size: var(--fs-label);
+  letter-spacing: 0.04em;
+}
+
+.lab-card__glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(108, 155, 255, 0.16), transparent 60%);
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--ease-standard);
+}
+
+.lab-card:hover .lab-card__glow,
+.lab-card:focus-visible .lab-card__glow {
+  opacity: 1;
+}
+
+/* ============ LAB ROTA (immersive scroll) ============ */
+.lab-rota {
+  position: relative;
+}
+
+/* Sol kenar - scroll ile cizilen rota rayi */
+.lab-rail {
+  position: fixed;
+  left: clamp(16px, 4vw, 64px);
+  top: 0;
+  bottom: 0;
+  width: 40px;
+  z-index: 10;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+
+.lab-rail svg {
+  height: 100%;
+  width: 40px;
+  overflow: visible;
+}
+
+.lab-rail__track {
+  stroke: var(--lab-line-strong);
+  stroke-width: 2;
+  fill: none;
+}
+
+.lab-rail__draw {
+  stroke: var(--lab-cobalt);
+  stroke-width: 2.5;
+  fill: none;
+  filter: drop-shadow(0 0 6px rgba(108, 155, 255, 0.6));
+}
+
+.lab-rail__dot {
+  fill: var(--lab-acid);
+  filter: drop-shadow(0 0 8px rgba(215, 231, 94, 0.7));
+}
+
+.lab-hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--sp-12) clamp(24px, 10vw, 140px);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.lab-hero__kicker {
+  font-size: var(--fs-label);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--lab-cobalt);
+  font-weight: 600;
+  margin: 0 0 var(--sp-6);
+}
+
+.lab-hero__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(3rem, 12vw, 9rem);
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.lab-hero__title span {
+  display: block;
+}
+
+.lab-hero__title em {
+  font-style: normal;
+  color: var(--lab-acid);
+  position: relative;
+}
+
+.lab-hero__lead {
+  max-width: 48ch;
+  color: var(--lab-dim);
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  line-height: 1.6;
+  margin: var(--sp-8) 0 0;
+}
+
+.lab-hero__motif {
+  position: absolute;
+  right: clamp(-40px, 2vw, 80px);
+  top: 50%;
+  width: min(42vw, 460px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  opacity: 0.9;
+  z-index: -1;
+}
+
+.lab-hero__scroll {
+  position: absolute;
+  bottom: var(--sp-8);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--lab-faint);
+  font-size: var(--fs-label);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Rota asama panelleri */
+.lab-stage {
+  min-height: 92vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: clamp(24px, 6vw, 96px);
+  padding: var(--sp-12) clamp(24px, 10vw, 140px);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.lab-stage__num {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(5rem, 18vw, 14rem);
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--lab-line-strong);
+  position: relative;
+}
+
+.lab-stage__num b {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  font-size: var(--fs-label);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--lab-cobalt);
+  -webkit-text-stroke: 0;
+  font-weight: 600;
+}
+
+.lab-stage__body h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  margin: 0 0 var(--sp-4);
+}
+
+.lab-stage__body p {
+  color: var(--lab-dim);
+  font-size: var(--fs-body-lg);
+  line-height: 1.6;
+  max-width: 46ch;
+  margin: 0 0 var(--sp-6);
+}
+
+.lab-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--lab-ink);
+  background: rgba(108, 155, 255, 0.12);
+  border: 1px solid var(--lab-line-strong);
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+}
+
+.lab-chip::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lab-acid);
+}
+
+.lab-outro {
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--sp-12) var(--sp-8);
+  gap: var(--sp-6);
+}
+
+.lab-outro h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2rem, 6vw, 4.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.lab-outro__note {
+  color: var(--lab-faint);
+  font-size: var(--fs-body-md);
+  max-width: 44ch;
+}
+
+/* ============ LAB FLOW (ozgun veri gorsellestirme) ============ */
+.lab-flow {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: clamp(32px, 8vh, 80px) var(--sp-8) var(--sp-12);
+}
+
+.lab-flow__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-6);
+  margin-bottom: var(--sp-12);
+}
+
+.lab-flow__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  margin: 0 0 var(--sp-3);
+}
+
+.lab-flow__sub {
+  color: var(--lab-dim);
+  font-size: var(--fs-body-md);
+  max-width: 50ch;
+  margin: 0;
+}
+
+.lab-flow__toggle {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--lab-line);
+  border-radius: var(--radius-pill);
+  background: var(--lab-bg-2);
+}
+
+.lab-flow__toggle button {
+  border: none;
+  background: transparent;
+  color: var(--lab-dim);
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  padding: 7px 16px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard);
+}
+
+.lab-flow__toggle button[aria-pressed="true"] {
+  background: var(--lab-ink);
+  color: var(--lab-bg);
+}
+
+/* Ozgun "ridge" grafik: haftalik buyukluk, tek-hue sequential + tek acid zirve */
+.lab-chart {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 12), 1fr);
+  align-items: end;
+  gap: 2px; /* dataviz: 2px yuzey boslugu */
+  height: 300px;
+  padding: var(--sp-6) 0 0;
+  border-bottom: 1px solid var(--lab-line-strong);
+}
+
+.lab-bar {
+  position: relative;
+  border-radius: 4px 4px 0 0; /* dataviz: 4px yuvarlak veri-uclari, tabana sabit */
+  min-height: 3px;
+  transition: filter var(--motion-fast) var(--ease-standard);
+}
+
+.lab-bar:hover,
+.lab-bar:focus-visible {
+  filter: brightness(1.25);
+  outline: none;
+}
+
+.lab-bar__peak {
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--fs-label);
+  color: var(--lab-acid);
+}
+
+.lab-chart__tip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--lab-ink);
+  color: var(--lab-bg);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: var(--shadow-lg);
+  z-index: 5;
+}
+
+.lab-chart__tip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--lab-ink);
+}
+
+.lab-xaxis {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 12), 1fr);
+  gap: 2px;
+  margin-top: var(--sp-3);
+}
+
+.lab-xaxis span {
+  text-align: center;
+  font-size: 11px;
+  color: var(--lab-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-6);
+  margin-top: var(--sp-8);
+  color: var(--lab-dim);
+  font-size: var(--fs-label);
+}
+
+.lab-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lab-legend i {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+/* Tablo gorunumu (dataviz: renk-olmayan erisim yolu) */
+.lab-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-body-md);
+}
+
+.lab-table caption {
+  text-align: left;
+  color: var(--lab-dim);
+  margin-bottom: var(--sp-4);
+}
+
+.lab-table th,
+.lab-table td {
+  text-align: left;
+  padding: 10px var(--sp-4);
+  border-bottom: 1px solid var(--lab-line);
+}
+
+.lab-table th {
+  color: var(--lab-faint);
+  font-weight: 600;
+  font-size: var(--fs-label);
+  letter-spacing: 0.04em;
+}
+
+.lab-demo-note {
+  margin-top: var(--sp-8);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-label);
+  color: var(--lab-faint);
+}
+
+.lab-demo-note b {
+  color: var(--lab-bg);
+  background: var(--lab-acid);
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 760px) {
+  .lab-stage {
+    grid-template-columns: 1fr;
+    gap: var(--sp-6);
+    min-height: auto;
+    padding-block: var(--sp-12);
+  }
+  .lab-rail {
+    display: none;
+  }
+  .lab-hero__motif {
+    opacity: 0.4;
+  }
+}
+
+/* ---- Reduced motion: hareketi kis, islevi koru ---- */
+@media (prefers-reduced-motion: reduce) {
+  .lab-rail__draw {
+    filter: none;
+  }
+}

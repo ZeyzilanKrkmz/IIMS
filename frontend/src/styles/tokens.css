@@ -1,0 +1,92 @@
+/*
+ * Kampus Rotasi - design tokens (DESIGN.md sections 4, 5, 6, 10).
+ *
+ * Kaynak: docs/DESIGN(1).md "Kampus Rotasi Tasarim Sistemi v1.0".
+ * NOTLAR / ONAYLI vs ADAY:
+ *  - Marka HEX'leri DESIGN 4.1 kullanici-secili yondur (ONAYLI yon, ADAY HEX).
+ *  - Semantik renkler (success/error/warning/info/neutral) DESIGN 4.1 geregi
+ *    marka paletinden AYRI tanimlanir; asagidaki degerler ADAY'dir ve tum
+ *    kontrast kombinasyonlari resmi olarak test EDILMEDI (DESIGN 4.2 / standart 18).
+ *  - Olcek, radius, motion sureleri DESIGN 5/6/10'da ADAY; prototipte dogrulanmali.
+ */
+
+:root {
+  /* 4.1 Marka paleti (ADAY HEX, ONAYLI yon) */
+  --brand-ink: #304b73;
+  --brand-cobalt: #315ccc;
+  --brand-acid: #d7e75e;
+  --brand-deep-teal: #0b5074;
+  --brand-slate: #3a4d5e;
+  --surface-canvas: #f5f2e9;
+  --text-primary: #202b3b;
+
+  /* Turetilmis yuzeyler (ADAY) */
+  --surface-card: #ffffff;
+  --surface-raised: #fbfaf5;
+  --surface-sunken: #ece7d8;
+  --border-subtle: #ddd6c6;
+  --border-strong: #c3bba7;
+  --text-secondary: #55617a;
+  --text-on-ink: #f5f2e9;
+
+  /* Semantik renkler (ADAY - marka paletinden ayri, DESIGN 4.1).
+     Durumlar HER ZAMAN renk + metin + ikon ile sunulur; renk tek gosterge degil. */
+  --semantic-success: #1b7a4b;
+  --semantic-success-surface: #e4f3ea;
+  --semantic-error: #b42318;
+  --semantic-error-surface: #fbe9e7;
+  --semantic-warning: #96510b;
+  --semantic-warning-surface: #f7eddc;
+  --semantic-info: #315ccc;
+  --semantic-info-surface: #e7edfb;
+  --semantic-neutral: #3a4d5e;
+  --semantic-neutral-surface: #e9e9ea;
+
+  /* 5. Tipografi.
+     ONAYLI: Manrope display/baslik, IBM Plex Sans arayuz/metin/tablo.
+     Font dosyalari henuz YEREL SUNULMUYOR (TODO: lisansli dosyalari ekle,
+     DESIGN 5). Simdilik guvenli fallback yigini kullaniliyor. */
+  --font-display: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+
+  --fs-display-lg: 2.75rem; /* 44px */
+  --fs-heading-lg: 2rem; /* 32px */
+  --fs-heading-md: 1.5rem; /* 24px */
+  --fs-heading-sm: 1.1875rem; /* 19px */
+  --fs-body-lg: 1.0625rem; /* 17px */
+  --fs-body-md: 0.9375rem; /* 15px */
+  --fs-label: 0.8125rem; /* 13px */
+
+  /* 6. Spacing (4px olcek) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-12: 48px;
+
+  /* 6. Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  /* Golgeler (katmanli derinlik, DESIGN 6/10 - okunurlugu bozmayan) */
+  --shadow-sm: 0 1px 2px rgba(32, 43, 59, 0.08);
+  --shadow-md: 0 6px 16px -6px rgba(32, 43, 59, 0.18);
+  --shadow-lg: 0 18px 40px -16px rgba(32, 43, 59, 0.28);
+
+  /* 10. Motion sureleri (ADAY, gercek testle ayarlanacak) */
+  --motion-instant: 100ms;
+  --motion-fast: 160ms;
+  --motion-base: 220ms;
+  --motion-expressive: 400ms;
+  --ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Odak gostergesi (standart 19: gorunur focus) */
+  --focus-ring: 0 0 0 3px rgba(49, 92, 204, 0.45);
+
+  --maxw-content: 1200px;
+}

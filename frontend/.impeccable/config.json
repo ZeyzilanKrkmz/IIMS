@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/styles/components.css"
+        ],
+        "createdAt": "2026-12-30T13:09:33.611Z",
+        "reason": "DESIGN(1).md section 10 explicitly mandates limited animated gradient text in the student hero (ink/cobalt/teal); restricted to one accent word, solid-color fallback under prefers-reduced-motion, dark hues on light canvas for contrast."
+      }
+    ]
+  }
+}
