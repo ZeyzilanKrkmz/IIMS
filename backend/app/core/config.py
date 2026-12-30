@@ -20,6 +20,10 @@ class Settings:
     app_name: str
     environment: str
     api_v1_prefix: str
+    # SQLAlchemy URL for the audit store; None keeps the app on the in-memory
+    # adapter (dev default). The URL may hold a password, so it is read from the
+    # environment only and never has a committed default.
+    database_url: str | None
 
     @property
     def is_production(self) -> bool:
@@ -35,8 +39,10 @@ def get_settings() -> Settings:
     non-secret development values; real secrets are supplied via an ignored
     local ``.env`` or OS secret storage, never committed.
     """
+    database_url = os.getenv("IIMS_DATABASE_URL")
     return Settings(
         app_name=os.getenv("IIMS_APP_NAME", "IIMS Backend"),
         environment=os.getenv("IIMS_ENV", "development"),
         api_v1_prefix=os.getenv("IIMS_API_V1_PREFIX", "/api/v1"),
+        database_url=database_url or None,
     )

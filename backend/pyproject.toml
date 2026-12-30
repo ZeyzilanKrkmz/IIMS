@@ -10,9 +10,9 @@ dependencies = [
     "sqlalchemy>=2.0,<3",
 ]
 
-# PostgreSQL deployment needs a driver (psycopg) and Alembic migrations; both are
-# deferred to the DB-deployment slice (ADR-003/014). The SQLAlchemy adapter is
-# tested on in-memory SQLite so the gate stays offline and cross-platform.
+# PostgreSQL deployment driver (psycopg) and Alembic migrations live in the
+# optional "postgres" extra, so the offline gate (SQLite only) never requires
+# them. Install with: pip install -e ".[postgres]".
 
 [project.optional-dependencies]
 dev = [
@@ -20,6 +20,10 @@ dev = [
     "httpx>=0.27,<0.28",
     "ruff>=0.6",
     "mypy>=1.10",
+]
+postgres = [
+    "psycopg[binary]>=3,<4",
+    "alembic>=1.13,<2",
 ]
 
 [tool.pytest.ini_options]

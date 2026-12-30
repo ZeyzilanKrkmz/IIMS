@@ -15,12 +15,29 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from app.api.v1.audits import build_audit_router
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.modules.intelligence.adapters.in_memory_audit_repository import InMemoryAuditRepository
+from app.modules.intelligence.adapters.sql.engine import build_engine
+from app.modules.intelligence.adapters.sql.sqlalchemy_audit_repository import (
+    SqlAlchemyAuditRepository,
+)
 from app.modules.intelligence.application.audit_service import AuditService
 from app.modules.intelligence.application.ports import AuditRepository
 
 __version__ = "0.1.0"
+
+
+def _default_repository(settings: Settings) -> AuditRepository:
+    """Pick the audit repository for the running environment.
+
+    When ``IIMS_DATABASE_URL`` is set the app talks to that database through the
+    SQLAlchemy adapter; the engine is lazy, so construction never connects and a
+    down database surfaces only on first use. The schema is owned by Alembic, so
+    this does NOT create tables. Otherwise the in-memory dev adapter is used.
+    """
+    if settings.database_url:
+        return SqlAlchemyAuditRepository(build_engine(settings.database_url))
+    return InMemoryAuditRepository()
 
 
 class HealthResponse(BaseModel):
@@ -47,7 +64,7 @@ def create_app(audit_repository: AuditRepository | None = None) -> FastAPI:
     # adapter (ADR-003 defers PostgreSQL); time and identity are injected so the
     # domain never reads the system clock directly.
     audit_service = AuditService(
-        repository=audit_repository or InMemoryAuditRepository(),
+        repository=audit_repository or _default_repository(settings),
         clock=lambda: datetime.datetime.now(datetime.UTC),
         id_factory=lambda: uuid.uuid4().hex,
     )
