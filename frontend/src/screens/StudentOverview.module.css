@@ -4,14 +4,38 @@
  * yapmaliyim, belgelerim ne durumda?
  */
 
-/* --- Afis / hero --- */
+/* --- Afis / hero ---
+   Afis referansina entegrasyon: metin blogu aynen korunur, saginda posterize
+   kampus illustrasyonu paneli bir AKSAN olarak eklenir. */
 .hero {
   position: relative;
   display: grid;
-  gap: var(--sp-4);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-8);
   padding-bottom: var(--sp-8);
   border-bottom: 2px solid var(--brand-ink);
   margin-bottom: var(--sp-8);
+}
+
+.heroText {
+  display: grid;
+  gap: var(--sp-4);
+  justify-items: start;
+  min-width: 0;
+}
+
+/* Posterize illustrasyon paneli */
+.heroArt {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-2);
+  min-width: 0;
+  /* Illustrasyon "meet" ile olceklenir; artan payda gok rengi gorunsun */
+  background: var(--brand-deep-teal);
 }
 
 .heroEyebrow {
@@ -32,6 +56,17 @@
   height: 2px;
   background: var(--brand-acid);
   flex: none;
+}
+
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-6);
+  }
+
+  .heroArt {
+    aspect-ratio: 16 / 7;
+  }
 }
 
 .heroTitle {

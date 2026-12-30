@@ -8,6 +8,8 @@ import { DocumentStack } from "@/components/DocumentStack";
 import { Upload } from "@/components/Upload";
 import { SendRouteButton } from "@/components/SendRouteButton";
 import { AnimatedGradientText } from "@/components/AnimatedGradientText";
+import { CampusPoster } from "@/components/CampusPoster";
+import { Ribbon } from "@/components/Ribbon";
 import { MOCK_LEDGER, summarize } from "@/mock/audit";
 import { STUDENT_ROUTE, STUDENT_DOCUMENTS, STUDENT_ACTIVITY } from "@/mock/workflow";
 
@@ -24,19 +26,20 @@ export function StudentOverview() {
   return (
     <>
       <header className={styles.hero}>
-        <p className={styles.heroEyebrow}>
-          <span>2026 Yaz Dönemi</span>
-          <span className={styles.heroDivider} aria-hidden="true" />
-          <span>Başvuru BSV-2026-0147</span>
-        </p>
-        <h1 className={styles.heroTitle}>
-          Rotanızda <AnimatedGradientText>bir düzeltme</AnimatedGradientText> var.
-        </h1>
-        <p className={styles.heroLead}>
-          EK-1 formunuzun 2. revizyonu için makine denetimi çalıştı. 25 maddenin{" "}
-          {summary.evaluatedK}’i değerlendirildi; {summary.notEvaluated} madde görsel motor hazır
-          olmadığı için değerlendirilmedi. Makine sonucu komisyon kararı değildir.
-        </p>
+        <div className={styles.heroText}>
+          <Ribbon>2026 Yaz Dönemi · Başvuru BSV-2026-0147</Ribbon>
+          <h1 className={styles.heroTitle}>
+            Rotanızda <AnimatedGradientText>bir düzeltme</AnimatedGradientText> var.
+          </h1>
+          <p className={styles.heroLead}>
+            EK-1 formunuzun 2. revizyonu için makine denetimi çalıştı. 25 maddenin{" "}
+            {summary.evaluatedK}’i değerlendirildi; {summary.notEvaluated} madde görsel motor hazır
+            olmadığı için değerlendirilmedi. Makine sonucu komisyon kararı değildir.
+          </p>
+        </div>
+        <div className={styles.heroArt}>
+          <CampusPoster />
+        </div>
       </header>
 
       <div className={styles.grid}>

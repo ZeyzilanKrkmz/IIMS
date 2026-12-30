@@ -250,6 +250,20 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     masaüstü + mobil render'ı alındı, konsol hatası yok. Playwright E2E akış
     testi yazılmadı.
 
+- Afiş teması entegrasyonu (kampüs afişi referansı, **palet sabit**):
+  - `CampusPoster` — projeye özgü, tamamen vektörel posterize kampüs
+    illüstrasyonu (kum taşı bina + bulut katmanı + ön plan yaprakları).
+    Ton basamakları yeni renk eklenerek değil, mevcut `docs/DESIGN.md` §4.1
+    token'larının opaklık varyantlarıyla üretilir; asit sarısı §4.1 gereği
+    yalnızca birkaç ışıklı pencerede ve ince bir silmede kullanılır.
+    Dekoratiftir, `aria-hidden`.
+  - `Ribbon` — afişteki eğik/çentikli banner etiketin karşılığı; öğrenci
+    hero'sunda eyebrow yerine geçer. Taşıdığı metin gerçek bağlam bilgisidir.
+  - Sayfa ve navigasyon rayı arka planı nokta ızgaradan afişteki yelpaze/yaprak
+    çizgi dokusuna geçti (çok düşük kontrast, okunurluğu etkilemez).
+  - Yerleşim, ekran yapısı ve bileşen sözleşmeleri **değişmedi**; tema bir
+    aksan katmanı olarak eklendi.
+
 ### Changed
 - `scripts/gate.py`: frontend yer tutucusu gerçek kontrollerle değiştirildi —
   `frontend-typecheck (tsc)`, `frontend-tests (vitest)`, `frontend-build (vite)`
