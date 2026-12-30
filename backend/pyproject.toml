@@ -40,4 +40,6 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["app"]
+# "research" holds offline synthetic-data tooling (docs/08); it depends on "app"
+# and is type-checked under the same strict gate.
+files = ["app", "research"]

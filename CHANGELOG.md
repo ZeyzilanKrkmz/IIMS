@@ -120,6 +120,31 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     idempotency ve API-üzerinden kalıcılık doğrulandı.
   - ERTELENDİ: psycopg + Alembic migration + canlı Postgres doğrulaması (ARCH-T11),
     Postgres JSONB/uuid/namespace ve docs/05 cross-context FK'ler.
+- TASK-005 sentetik dataset generator (gözlem-katmanı; docs/08 §4-5):
+  - `backend/research/generators/ek1_synth/`: senaryo modeli (`model.py`), senaryo
+    katalogu (`scenarios.py`), baseline + varyant kurucu (`builders.py`), bağımsız
+    oracle (`oracle.py`, production validator'ı ÇAĞIRMAZ), grup-katmanlı seed'li
+    split (`split.py`), manifest + reference CSV (`manifest.py`), dataset birleştirme
+    (`dataset.py`) ve CLI (`build.py`).
+  - Kapsam: 18 K kuralının tamamı için gözlem-katmanı `Ek1Document` + `ReferenceLabel`
+    üretimi (anchor tüm-PASS + her hedef kural için kontrollü varyant). 20 belge;
+    18/18 kuralda FAIL desteği; M15 + M26 için AMBIGUOUS (coupling). PDF/render ve
+    V/H görsel fixture'ları Q-05/Q-07'ye bloke; slice-4'e ertelendi.
+  - Grup-bazlı parametrik baseline (`profiles.py`): her origin group kendi
+    deterministik, S1-geçerli sahte kimlik/kurum/iletişim profiliyle (TC checksum
+    bağımsız üretilir) üretilir -> gruplar arası belgeler farklı content-hash,
+    near-duplicate yok (ADR-0003). Tarih penceresi bilinçli sabit (coupling; ertelendi).
+  - İzolasyon/coupling validator'lara karşı doğrulandı: M7/M8/M17/M18 PRESENT-geçersiz
+    değerle FAIL (boş+stamp yok = muhafazakar REVIEW); M12 (ters tarih) ve M13 (boş
+    cumartesi) M26'yı çözülemez yapar -> M26 AMBIGUOUS; M21/M26 kendi izole alanlarından.
+  - AMBIGUOUS ground-truth (Q-06): oracle binary truth uydurmaz; satır UNKNOWN
+    eligibility ile coverage'a yazılır, asla skorlanmaz (docs/08 §8).
+  - 14 yeni test; toplam pytest 273 PASS. EV-T04 (seed determinizmi), EV-T05
+    (oracle = gerçek validator; istenmeyen ikinci hata yakalanır), EV-T02 (split
+    grup bütünlüğü) + CSV round-trip + uçtan uca perfect skorlama doğrulandı.
+  - Generator `backend/` altında tutuldu ki tek kalite kapısı (ruff/mypy-strict/
+    pytest) kapsasın (docs/08 §12 "mevcut ağaca uy"); `[tool.mypy] files`'a
+    `research` eklendi. CLI çıktısı git-ignored `private-data/` altına yazılır.
 
 ### Changed
 - Entegre edilen TASK-002 kaynağında yalnızca import yolları güncellendi
@@ -141,9 +166,11 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
   kuralı saf fonksiyon, bunları birbirine bağlayan MOCK audit pipeline (25
   satırlık ledger, V/H NOT_EVALUATED) ve referans etiketlere karşı skorlama için
   evaluation metrik katmanı (§8/§9) ve bu sonuçları sunan thin audit API
-  (in-memory, dev-only, auth yok) mevcuttur. Gerçek referans etiket seti, dataset
-  generator ve CSV/rapor çıktısı (docs/08 §12), kimlik/yetki, PostgreSQL/worker ve
-  gerçek belge upload/extraction henüz yok. Kalan 4 V + 3 H modu VLM/görsel katman
+  (in-memory, dev-only, auth yok) mevcuttur. Gözlem-katmanı sentetik dataset
+  generator (18 K kuralı için `Ek1Document` + reference CSV + manifest) de ilk
+  diliminde mevcuttur; ancak PDF/render çıktısı ve V/H görsel fixture'ları,
+  gerçek komisyon referans etiket seti, kimlik/yetki, PostgreSQL/worker ve gerçek
+  belge upload/extraction henüz yok. Kalan 4 V + 3 H modu VLM/görsel katman
   gerektirir.
 - Health yalnızca liveness'tir; readiness sonraki görevde eklenecektir.
 - M15 unvan listesi, M18 dahili formatı, kaşe-malformed iletişim, M26 yarım gün
