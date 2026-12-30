@@ -73,7 +73,9 @@
   background: var(--brand-acid);
   border-color: var(--brand-ink);
   color: var(--text-primary);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-acid) 35%, transparent);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--brand-acid) 35%, transparent),
+    var(--glow-acid);
 }
 
 .blocked .node {

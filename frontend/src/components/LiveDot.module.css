@@ -55,3 +55,12 @@
     display: none;
   }
 }
+
+/*
+ * Neon: canli nokta koyu zeminde parlar. Acik zeminde parilti neredeyse
+ * gorunmez, bu yuzden durum BILGISI hicbir zaman pariltiya baglanmaz -
+ * metin etiketi her zaman yanindadir (DESIGN s.9.2).
+ */
+.live .dot {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--sem-success) 75%, transparent);
+}

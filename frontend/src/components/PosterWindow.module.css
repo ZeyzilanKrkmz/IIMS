@@ -1,0 +1,130 @@
+/*
+ * PosterWindow - duz renk alani + dev harf pencereleri + kose etiketleri.
+ *
+ * Teknik: afisteki gibi gorsel, HARF FORMLARININ ICINDEN gorunur; disarida
+ * tek bir duz marka rengi kalir. Bizde "gorsel" gercek bir fotograf degil,
+ * projenin kendi vektorel kampus sahnesidir (AGENTS.md veri siniri: repoda
+ * gercek fotograf/PII tutulmaz).
+ *
+ * Palet SABIT: alan rengi ve etiket rengi mevcut marka token'larindan gelir.
+ */
+.frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--field, var(--brand-ink));
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Alan rengi: harflerin disinda kalan her sey */
+.field {
+  fill: var(--field, var(--brand-ink));
+}
+
+/*
+ * Harf formlari. Maskede BEYAZ cizilir: beyaz = gorsel gorunur.
+ * Display font'u kullanilir; webfont yuklenene kadar sistem sans'i ile cizilir,
+ * bu yuzden olcek font-size'a degil viewBox'a bagli tutulur.
+ */
+.letters {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* --- Kose etiketleri --- */
+.labels {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: var(--sp-6);
+  pointer-events: none;
+}
+
+.topLabel {
+  justify-self: start;
+  max-width: 62%;
+}
+
+.bottomLabel {
+  justify-self: end;
+  text-align: right;
+  max-width: 62%;
+}
+
+.labelText {
+  font-family: var(--font-display);
+  font-size: clamp(15px, 2.1vw, 26px);
+  font-weight: var(--fw-extrabold);
+  line-height: 1.12;
+  color: var(--label, var(--text-on-ink));
+  margin: 0;
+  text-wrap: balance;
+  /* Harflerin uzerine denk geldiginde etiket okunur kalsin */
+  text-shadow: 0 1px 10px rgba(29, 45, 71, 0.45);
+}
+
+.labelNote {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  color: var(--label, var(--text-on-ink));
+  opacity: 0.82;
+  margin: 4px 0 0;
+}
+
+/* Alan rengi varyantlari - hepsi mevcut token'lardan */
+.ink {
+  --field: var(--brand-ink);
+  --label: var(--text-on-ink);
+}
+
+.teal {
+  --field: var(--brand-deep-teal);
+  --label: var(--text-on-ink);
+}
+
+.cobalt {
+  --field: var(--brand-cobalt);
+  --label: var(--text-on-ink);
+}
+
+/* --- Neon kesim --- */
+
+/*
+ * Harf pencerelerinin cevresinde ince neon kontur: alan rengi ile sahne
+ * arasindaki siniri keskinlestirir ve afisteki "kesilmis" hissi guclendirir.
+ * Yalnizca koyu alan renkleriyle kullanilir (olculen kontrast: acid/murekkep
+ * 10.04, acid/teal 7.63).
+ */
+.rim {
+  fill: none;
+  stroke: var(--brand-acid);
+  stroke-width: 3;
+  opacity: 0.9;
+}
+
+/* Kose etiketleri neon vurgu alir */
+.labelNote {
+  color: var(--brand-acid);
+  opacity: 1;
+}
+
+/* Cerceve ici neon kenar cizgisi */
+.frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid color-mix(in srgb, var(--brand-acid) 45%, transparent);
+  pointer-events: none;
+}

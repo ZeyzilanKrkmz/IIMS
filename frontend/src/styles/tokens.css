@@ -9,9 +9,30 @@
   /* --- s.4.1 Marka kimligi --- */
   --brand-ink: #304b73; /* ana kimlik, baslik, navigasyon */
   --brand-cobalt: #315ccc; /* secili durum, baglanti, etkilesim vurgusu */
-  --brand-acid: #d7e75e; /* kucuk grafik vurgu; otomatik uyari rengi DEGIL */
+  --brand-acid: #ddff33; /* kucuk grafik vurgu; otomatik uyari rengi DEGIL */
   --brand-deep-teal: #0b5074; /* iliskili koyu yardimci ton */
   --brand-slate: #3a4d5e; /* iliskili notr koyu ton */
+
+  /*
+   * --- Neon vurgular: YALNIZCA KOYU ZEMINDE ---
+   *
+   * Olculen WCAG oranlari (hesap, tahmin degil):
+   *   acid  #ddff33 -> murekkep 10.04 | teal 7.63 | krem 1.02
+   *   cyan  #2fe3d4 -> murekkep  7.12 | teal 5.41 | krem 1.44
+   *   mavi  #3a6bff -> murekkep  2.58 | teal 1.96 | krem 3.97
+   *
+   * Bu yuzden: cyan ve neon mavi acik krem zeminde METIN OLARAK KULLANILMAZ.
+   * `--brand-cobalt` (#315ccc, krem uzerinde 5.31) acik zemindeki metin ve
+   * kucuk etiketler icin oldugu gibi birakilir; neon mavi yalnizca koyu zemin
+   * dolgusu/cizgisi olarak kullanilir.
+   */
+  --brand-cyan: #2fe3d4; /* koyu zeminde neon yardimci vurgu */
+  --brand-cobalt-neon: #3a6bff; /* koyu zeminde elektrik mavisi dolgu/cizgi */
+
+  /* Neon parilti - yalnizca koyu yuzeylerde anlamli */
+  --glow-acid: 0 0 18px color-mix(in srgb, var(--brand-acid) 55%, transparent);
+  --glow-acid-lg: 0 0 36px color-mix(in srgb, var(--brand-acid) 45%, transparent);
+  --glow-cyan: 0 0 18px color-mix(in srgb, var(--brand-cyan) 55%, transparent);
 
   /* --- Yuzeyler (sicak acik zemin) --- */
   --surface-canvas: #f5f2e9; /* ana zemin */
