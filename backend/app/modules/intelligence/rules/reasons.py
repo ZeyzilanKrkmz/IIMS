@@ -11,7 +11,8 @@ from __future__ import annotations
 # Catalogue version. Bump when the set of codes or their meaning changes.
 # v2: added M7/M8/M15/M17/M18 contact and supervisor-name codes + POLICY_UNCONFIRMED.
 # v3: added M21/M26 timing/calendar codes + DEPENDENCY_UNRESOLVED / CALENDAR_UNKNOWN.
-REASON_CATALOG_VERSION: str = "ek1-reasons-v3"
+# v4: added NOT_EVALUATED codes (NOT_RUN_GATE / NOT_RUN_CANCELLED) for the ledger.
+REASON_CATALOG_VERSION: str = "ek1-reasons-v4"
 
 # --- Common codes (docs/07 section 9) ---
 RULE_SATISFIED: str = "RULE_SATISFIED"
@@ -20,6 +21,8 @@ FIELD_CONFLICT: str = "FIELD_CONFLICT"
 POLICY_UNCONFIRMED: str = "POLICY_UNCONFIRMED"
 DEPENDENCY_UNRESOLVED: str = "DEPENDENCY_UNRESOLVED"
 CALENDAR_UNKNOWN: str = "CALENDAR_UNKNOWN"
+NOT_RUN_GATE: str = "NOT_RUN_GATE"
+NOT_RUN_CANCELLED: str = "NOT_RUN_CANCELLED"
 
 # --- BR-EK1-001 (M1) student number ---
 STUDENT_NO_MISSING: str = "STUDENT_NO_MISSING"
@@ -104,6 +107,8 @@ _SAFE_TEXT_TR: dict[str, str] = {
     POLICY_UNCONFIRMED: "Bu sınır durum için resmi yorum gerekli.",
     DEPENDENCY_UNRESOLVED: "Gerekli önkoşul değerlendirilemedi.",
     CALENDAR_UNKNOWN: "Yetkili takvim kapsamı eksik.",
+    NOT_RUN_GATE: "Kural açık yürütme kapısı nedeniyle çalışmadı.",
+    NOT_RUN_CANCELLED: "Denetim sonlandırıldığı için kural çalışmadı.",
     STUDENT_NO_MISSING: "Öğrenci numarası alanı boş.",
     STUDENT_NO_FORMAT: "Öğrenci numarası 12 haneli YYYY13709NNN biçiminde değil.",
     STUDENT_NO_YEAR: "Öğrenci numarasındaki giriş yılı izinli aralıkta değil.",

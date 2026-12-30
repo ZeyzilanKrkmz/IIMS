@@ -61,6 +61,115 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     iş günü uydurmaz, REVIEW'a yönlendirir.
   - 26 yeni test; toplam pytest 214 (213 kural + 1 health) PASS. §8.3'teki örnek
     sayıları (20/25/19) testle doğrulandı.
+- TASK-004 slice-4a MOCK audit pipeline (docs/08 slice 3):
+  - `rules/manifest.py`: 25 aktif kuralın manifesti (18 K / 4 V / 3 H; M23/M24
+    hariç) ve mod başına yardımcılar.
+  - `rules/audit/document.py`: `Ek1Document` - MOCK extractor'ın tipli gözlem
+    sözleşmesi (gerçek PII yok, extraction spec değil).
+  - `rules/audit/pipeline.py`: `run_k_audit` 18 K validator'ı uçtan uca çalıştırıp
+    25 satırlık makine ledger'ı üretir (K karar + 7 V/H NOT_EVALUATED). Bu makine
+    sonucu; komisyon/insan kararı ayrı.
+  - `contracts.py`: `k_not_evaluated` yardımcısı (herhangi bir mod için).
+  - 11 yeni test; toplam pytest 225 PASS. RE-X01 (25=18/4/3) + geçerli belgede
+    18 K PASS doğrulandı.
+- TASK-004 slice-4b evaluation metrics (docs/08 §8-9):
+  - `evaluation/metrics.py`: `ConfusionCounts` / `EvaluationTally` / `BinaryMetrics`
+    (FAIL = pozitif sınıf). Sıfır paydada metrik N/A (None) döner, 0/1 değil.
+    Review/error/NOT_EVALUATED/eksik tahmin "availability failure" olarak ayrı
+    sayılır; yanlış binary cevap sayılmaz.
+  - `evaluation/join.py`: `join_and_tally` her beklenen hedefi tam bir kez
+    muhasebeleştirir (scored / availability failure / excluded / unknown /
+    version mismatch); `predictions_from_ledger` audit ledger'ını tahmin
+    satırlarına uyarlar. Tahmin referans etiketini görmez.
+  - 5 yeni test; toplam pytest 230 PASS. §9.2 worked example (EV-T14) + sıfır
+    payda N/A (EV-T13) + uçtan uca ledger skorlama doğrulandı.
+- TASK-004 slice-4c thin audit API + in-memory persistence (docs/03 §10):
+  - Application katmanı (`modules/intelligence/application/`): immutable `AuditRun`
+    (makine sonucu; insan/komisyon kararı alanı YOK, ADR-012), `AuditRepository`
+    portu, `AuditService` (clock + id enjekte; `request_key` ile idempotent).
+  - Adapters (`modules/intelligence/adapters/`): `InMemoryAuditRepository` (dev)
+    ve isimli sentetik MOCK fixture kaydı (gerçek PII yok).
+  - REST (`app/api/v1/audits.py`): `POST /api/v1/audits` (201 yeni / 200 idempotent),
+    `GET /api/v1/audits/{run_id}`, `GET /api/v1/audits/{run_id}/results`; explicit
+    request/response Pydantic şemaları. Run status PARTIAL (V/H NOT_EVALUATED).
+  - `manifest.py`: `RULE_PACK_VERSION` ("S1-2026-10-17-v1") run snapshot'ına pinlenir.
+  - 14 yeni test; toplam pytest 244 PASS.
+  - BİLİNEN GAP: kimlik/yetki (BC-01) bu dilimde YOK; uçlar dev-only/unauthenticated.
+    Sahte yetki kontrolü eklenmedi (sözleşme: simüle yetki iddiası yok). PostgreSQL/
+    worker (ADR-003/004) ve gerçek upload/extraction (BC-04) ertelendi.
+- TASK-004 slice-4d reference-label şeması + sentetik oracle (docs/08 §3-4, §6.2):
+  - `evaluation/join.py`: `ConsensusProvenance` enum + `ReferenceLabel.consensus_provenance`.
+  - `evaluation/reference.py`: §6.2 CSV şeması okuma/yazma; INCLUDED satırı binary
+    karar zorunlu, non-INCLUDED satırda karar uydurulmaz (doğrulama ile).
+  - `evaluation/oracle.py`: MOCK fixture'lar için elle yazılmış bağımsız oracle
+    (production validator'ı ÇAĞIRMAZ; provenance SYNTHETIC_ORACLE; K kuralları).
+  - 8 yeni test; toplam pytest 252 PASS. CSV round-trip + docs örnek satırı +
+    uçtan uca oracle skorlama (valid → acc 1.0; defect → FAIL doğru yakalanır).
+- Q-08 veri politikası kararı: `docs/adr/ADR-0002-data-strategy.md` - bu dönem
+  Strateji D (sentetik-önce + izinli gerçek sonra); gerçek/anonim veri hoca +
+  kurum yazılı izni gelene kadar BLOCKED.
+- TASK-004 slice-4e SQLAlchemy audit repository (docs/05 intelligence alt kümesi):
+  - `sqlalchemy` bağımlılığı eklendi.
+  - `adapters/sql/`: indirgenmiş `audit_runs` + `audit_rule_results` şeması
+    (cross-context FK yok; dialect-nötr tipler) ve `SqlAlchemyAuditRepository`
+    (atomik parent+child yazımı, lossless round-trip, INV-11 okumada yeniden
+    doğrulanır).
+  - `create_app(audit_repository=...)`: saklama enjekte edilebilir; API katmanı
+    in-memory veya SQLAlchemy adapter ile değişmeden çalışır.
+  - 7 yeni test; toplam pytest 259 PASS. In-memory SQLite ile round-trip,
+    idempotency ve API-üzerinden kalıcılık doğrulandı.
+  - ERTELENDİ: psycopg + Alembic migration + canlı Postgres doğrulaması (ARCH-T11),
+    Postgres JSONB/uuid/namespace ve docs/05 cross-context FK'ler.
+- TASK-005 sentetik dataset generator (gözlem-katmanı; docs/08 §4-5):
+  - `backend/research/generators/ek1_synth/`: senaryo modeli (`model.py`), senaryo
+    katalogu (`scenarios.py`), baseline + varyant kurucu (`builders.py`), bağımsız
+    oracle (`oracle.py`, production validator'ı ÇAĞIRMAZ), grup-katmanlı seed'li
+    split (`split.py`), manifest + reference CSV (`manifest.py`), dataset birleştirme
+    (`dataset.py`) ve CLI (`build.py`).
+  - Kapsam: 18 K kuralının tamamı için gözlem-katmanı `Ek1Document` + `ReferenceLabel`
+    üretimi (anchor tüm-PASS + kural başına çoklu kontrollü varyant). 48 belge;
+    18/18 kuralda FAIL desteği (36 FAIL satırı: missing/format/invalid/checksum/
+    year-out), 11 kuralda AMBIGUOUS (17 satır; M26 coupling'den 6). PDF/render ve
+    V/H görsel fixture'ları Q-05/Q-07'ye bloke; slice-4'e ertelendi.
+  - Grup-bazlı parametrik baseline (`profiles.py`): her origin group kendi
+    deterministik, S1-geçerli sahte kimlik/kurum/iletişim profiliyle (TC checksum
+    bağımsız üretilir) üretilir -> gruplar arası belgeler farklı content-hash,
+    near-duplicate yok (ADR-0003). Tarih penceresi bilinçli sabit (coupling; ertelendi).
+  - İzolasyon/coupling validator'lara karşı doğrulandı: M7/M8/M17/M18 PRESENT-geçersiz
+    değerle FAIL (boş+stamp yok = muhafazakar REVIEW); M12 (ters tarih) ve M13 (boş
+    cumartesi) M26'yı çözülemez yapar -> M26 AMBIGUOUS; M21/M26 kendi izole alanlarından.
+  - AMBIGUOUS ground-truth (Q-06): oracle binary truth uydurmaz; satır UNKNOWN
+    eligibility ile coverage'a yazılır, asla skorlanmaz (docs/08 §8).
+  - 14 yeni test; toplam pytest 273 PASS. EV-T04 (seed determinizmi), EV-T05
+    (oracle = gerçek validator; istenmeyen ikinci hata yakalanır), EV-T02 (split
+    grup bütünlüğü) + CSV round-trip + uçtan uca perfect skorlama doğrulandı.
+  - Generator `backend/` altında tutuldu ki tek kalite kapısı (ruff/mypy-strict/
+    pytest) kapsasın (docs/08 §12 "mevcut ağaca uy"); `[tool.mypy] files`'a
+    `research` eklendi. CLI çıktısı git-ignored `private-data/` altına yazılır.
+- TASK-006 evaluation rapor çıktısı (docs/08 §9, §12):
+  - `backend/research/reporting/`: saf hesap (`report.py`, per-rule + micro tally),
+    CSV/JSON serileştirme (`render.py`) ve CLI (`build_report.py`).
+  - `evaluate_dataset` sentetik dataset'i K-audit'ten geçirip bağımsız referans
+    etiketleriyle join eder; her kuralı tek tek (rule_code'a göre `join_and_tally`)
+    ve havuzlanmış (micro) olarak tally'ler. app/ katmanına dokunmaz.
+  - AMBIGUOUS/EXCLUDED reason-code kırılımı etiketlerden doğrudan sayılır:
+    `coverage.csv` UNKNOWN kapsamayı reason bazında raporlar (ADR-0003 taahhüdü).
+  - Tanımsız metrik (payda sıfır) CSV'de `NA`, JSON'da `null` olarak yazılır; asla
+    yanıltıcı 0/1 değil (docs/08 §9.1).
+  - Split-aware: `evaluate_by_split` her split'i (DEV/BENCHMARK/HOLDOUT) kendi
+    alt-kümesinde `evaluate_dataset` ile puanlar (grup bütünlüğü korunur); `label_support`
+    her (kural, split) için PASS/FAIL/AMBIGUOUS referans sayımını tam 18x3 grid olarak
+    verir. `split_metrics.csv` + `support.csv` eklendi.
+  - CLI 6 dosya üretir (`run_config.json`, `summary.json`, `per_rule_metrics.csv`,
+    `coverage.csv`, `split_metrics.csv`, `support.csv`) git-ignored
+    `results/ek1-synth-<seed>/` altına; seed=20261230 için micro: n_expected 864,
+    n_eligible 847, tp 36, fp/fn 0, coverage 1.0000 (generator kendi-tutarlı ->
+    skorlanan çiftler mükemmel). Bulgu: grup bütünlüğü nedeniyle bir kuralın FAIL
+    desteği tek bir split'te toplanır (per-split per-rule recall ancak o split'te
+    kestirilebilir); kural başına çoklu bağımsız grup gerektirir (ADR-0003).
+  - 20 yeni test; toplam pytest 293 PASS (report per-rule/micro mutabakatı +
+    split toplamları + support grid, render round-trip + NA + split/support CSV,
+    CLI dosya-sistemi smoke).
 
 ### Changed
 - Entegre edilen TASK-002 kaynağında yalnızca import yolları güncellendi
@@ -72,12 +181,21 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
   tipli `StampContactEvidence` + `StampContactState`; `k_pass` artık opsiyonel
   `reason_code` alır (varsayılan RULE_SATISFIED); M21 için pinli
   `PinnedContext.uploaded_date` (immutable yükleme olay tarihi). Reason katalog
-  sürümü `ek1-reasons-v1` → `ek1-reasons-v3` (yalnızca kod eklendi, mevcut
-  kodların anlamı değişmedi).
+  sürümü `ek1-reasons-v1` → `ek1-reasons-v4` (yalnızca kod eklendi, mevcut
+  kodların anlamı değişmedi; v4: NOT_RUN_GATE / NOT_RUN_CANCELLED).
 
 ### Notes
-- Bu sürüm gerçek AI, V/H modları, veritabanı veya frontend içermez; 18/18 K
-  kuralı saf fonksiyon olarak mevcuttur. Kalan 4 V + 3 H modu VLM/görsel katman
+- Bu sürüm gerçek AI, V/H modları, canlı PostgreSQL/worker veya frontend
+  içermez; veritabanı tarafı yalnızca SQLite ile test edilen bir SQLAlchemy
+  audit repository'dir (psycopg/Alembic/Postgres ertelendi). 18/18 K
+  kuralı saf fonksiyon, bunları birbirine bağlayan MOCK audit pipeline (25
+  satırlık ledger, V/H NOT_EVALUATED) ve referans etiketlere karşı skorlama için
+  evaluation metrik katmanı (§8/§9) ve bu sonuçları sunan thin audit API
+  (in-memory, dev-only, auth yok) mevcuttur. Gözlem-katmanı sentetik dataset
+  generator (18 K kuralı için `Ek1Document` + reference CSV + manifest) de ilk
+  diliminde mevcuttur; ancak PDF/render çıktısı ve V/H görsel fixture'ları,
+  gerçek komisyon referans etiket seti, kimlik/yetki, PostgreSQL/worker ve gerçek
+  belge upload/extraction henüz yok. Kalan 4 V + 3 H modu VLM/görsel katman
   gerektirir.
 - Health yalnızca liveness'tir; readiness sonraki görevde eklenecektir.
 - M15 unvan listesi, M18 dahili formatı, kaşe-malformed iletişim, M26 yarım gün
