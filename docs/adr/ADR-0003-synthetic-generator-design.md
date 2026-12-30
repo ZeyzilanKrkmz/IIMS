@@ -29,6 +29,10 @@ dilimlerde kaybolmasın.
    - Taahhüt (fill-in): kalan 13 K kuralı eklenirken `valid_baseline()` grup-bazlı
      **parametrik** hale gelecek (farklı sahte kimlik/kurum/tarih), böylece
      duplicate/leakage olmadan her split'te PASS ve FAIL desteği oluşur (docs/08 §5).
+   - Yapıldı (TASK-005 parametrik kimlik/kurum; TASK-008 tarih). Tarih çeşitlemesi
+     elle-doğrulanmış `VALID_WINDOWS` ile uygulandı (takvim mantığı yeniden yazılmaz,
+     EV-T05 + `test_windows.py` doğrular). M12/M21 grupları `_is_date_pinned` ile
+     otomatik kanonik pencereye sabitlenir.
 
 3. **`overrides: Mapping[str, Any]`** şimdilik kabul (mypy `dataclasses.replace`
    plugin'i unpack'te alan tiplerini çakıştırıyordu).

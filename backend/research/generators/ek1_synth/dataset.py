@@ -16,14 +16,27 @@ from app.modules.intelligence.rules.audit.document import Ek1Document
 
 from . import oracle
 from .builders import build_document
-from .model import VariantKind
-from .profiles import profile_for_group
+from .model import Scenario, VariantKind
+from .profiles import profile_for_group, window_for_group
 from .scenarios import SCENARIOS
 from .split import Split, assign_splits_stratified
 
 # One replica group per split, placed deterministically, so every rule has FAIL
 # support in each split (ADR-0003 decision 5). Keep this equal to the split count.
 REPLICAS_PER_TEMPLATE = len(Split)
+
+# A scenario whose variants override an absolute internship date (M12 start/end,
+# M21 approval) is authored against the canonical window and must keep it; every
+# other group may vary its window (the variant outcome is window-independent).
+_DATE_OVERRIDE_FIELDS = frozenset({"start_date", "end_date", "approval_date"})
+
+
+def _is_date_pinned(scenario: Scenario) -> bool:
+    return any(
+        field in _DATE_OVERRIDE_FIELDS
+        for variant in scenario.variants
+        for field in variant.overrides
+    )
 
 
 def content_sha256(document: Ek1Document) -> str:
@@ -83,11 +96,18 @@ def build_dataset(seed: int) -> tuple[DatasetItem, ...]:
         key=lambda triple: (triple[1], triple[2].variant_id),
     )
 
+    pinned_by_group = {
+        replica_id: _is_date_pinned(scenario)
+        for scenario in SCENARIOS
+        for replica_id in replica_groups[scenario.origin_group_id]
+    }
+
     items: list[DatasetItem] = []
     for index, (scenario, replica_id, variant) in enumerate(ordered, start=1):
         sample_id = f"SYN-{index:04d}"
         profile = profile_for_group(replica_id, seed)
-        document = build_document(variant, profile)
+        window = window_for_group(replica_id, seed, pinned=pinned_by_group[replica_id])
+        document = build_document(variant, profile, window)
         items.append(
             DatasetItem(
                 sample_id=sample_id,
