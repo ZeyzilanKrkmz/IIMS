@@ -183,6 +183,55 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     `REPLICAS_PER_TEMPLATE`'e bağlandı. EV-T05 144 belgenin tümünde yeşil.
   - `assign_splits` (eski 50/25/25 rastgele strateji) korundu ve test edilmeye
     devam ediyor; üretim artık stratified kullanır. Toplam pytest 294 PASS.
+- TASK-008 tarih penceresi çeşitlemesi (ADR-0003 Karar 2 tarih kuyruğu):
+  - `profiles.py`'ye `DateWindow` + `VALID_WINDOWS` (3 elle-doğrulanmış 2026 penceresi:
+    03.08-28.08, 20.07-14.08, 17.08-11.09; hepsi tam 20 işgünü, cumartesi hariç,
+    akademik pencere içinde, approval<=upload, start>=upload+20 gün) + `window_for_group`.
+  - Her grup penceresini deterministik seçer (`profile_for_group` gibi) -> start/end/
+    approval/upload artık gruplar arası çeşitli -> ek content-hash ayrışması.
+  - Pencere-bağımlı senaryolar (M12 start/end, M21 approval override eder) kanonik
+    pencereye (W0) sabitlenir; bu `_is_date_pinned` ile senaryolardan OTOMATIK türetilir
+    (elle liste drift etmez). Diğer tüm gruplar (M13/M26 dahil; varyantları pencere-
+    bağımsız) çeşitlenir.
+  - Pencereler elle doğrulandı ve EV-T05 ile 144 belgenin tümünde yeniden doğrulanır;
+    ayrı `test_windows.py` her pencerenin all-PASS baseline verdiğini açıkça test eder.
+    Oracle bağımsızlığı korundu (generator takvim mantığını yeniden yazmaz).
+  - 4 yeni test; toplam pytest 298 PASS. seed=20261230'da 3 pencere de kullanılır
+    (46/58/40 belge); micro metrikler değişmedi (tp 108, fp/fn 0).
+
+- TASK-004 slice-4f PostgreSQL deploy: Alembic migration + psycopg sürücüsü
+  (slice-4e'nin ertelediği ARCH-T11; ADR-0004):
+  - `app/core/config.py`'ye `IIMS_DATABASE_URL` (yalnız env'den, parola repoda yok).
+  - `adapters/sql/engine.py` `build_engine` (`pool_pre_ping=True`, tembel bağlantı).
+  - `create_app` opt-in: URL set ise `SqlAlchemyAuditRepository`, değilse in-memory
+    (geriye uyumlu); şema Alembic'in işi, `create_app` tablo yaratmaz.
+  - `backend/alembic/` + `alembic.ini`: tek head, `0001_initial_audit` iki tabloyu
+    `tables.py` metadata'sıyla birebir kurar; `env.py` URL'i config'ten alır (ini'de sır yok).
+  - `pyproject.toml`'a opsiyonel `postgres` extra (`psycopg[binary]` + `alembic`);
+    çekirdek bağımlılık değil, gate SQLite ile offline kalır. `.env.example` DB bölümü aktif.
+  - `test_alembic_migration.py`: upgrade+downgrade geçici SQLite'ta GERÇEKTEN koşar ve
+    şemanın adapter metadata'sıyla kolon-kolon eşleştiğini doğrular (drift koruması).
+  - `test_postgres_smoke.py`: opt-in (`IIMS_TEST_DATABASE_URL` throwaway PostgreSQL);
+    gate'te SKIPPED. Gerçek PostgreSQL smoke'u bu dilimde KOŞULMADI (ADR-0004 sınır notu).
+  - 1 yeni test + 1 opt-in skip; toplam pytest 299 PASS + 1 SKIPPED; gate --quick yeşil.
+
+- TASK-010 frontend ilk dilim - Kampüs Rotası tasarım sistemi (`frontend/`):
+  - Yeni React 19 + TypeScript + Vite 7 SPA (docs/03 §5 kararı): React Router 7
+    (`/student`, `/commission`, `/admin`), TanStack Query 5, Framer Motion
+    (`motion`), design tokens tabanlı erişilebilir CSS.
+  - Design tokens (`src/styles/tokens.css`): DESIGN §4 marka paleti + AYRI
+    semantik renkler, §5 tipografi ölçeği, §6 spacing/radius, §10 motion süreleri.
+  - Ortak bileşenler: AppShell/rol navigasyonu, Button (4 varyant + loading/
+    disabled), StatusBadge (metin+ikon+renk), Card, RouteLine, StackedBars
+    (erişilebilir tablo alternatifiyle), VersionStack (aktif/geçmiş revizyon;
+    seçim gösterilen audit kaydını belirler), DemoBanner.
+  - Üç temsilî ekran: Öğrenci Genel Bakış, Komisyon Belge İnceleme, Yönetici
+    Genel Bakış.
+  - `src/mock/audit.ts` backend audit DTO'sunu birebir yansıtır (25 kural,
+    18 K/4 V/3 H, V/H NOT_EVALUATED); tüm veriler sentetik ve DEMO işaretli.
+    Rol seçimi UX; yetki backend'de (şu an auth yok, dev-only).
+  - Doğrulama: `tsc -b` temiz, `vitest run` 13 test PASS, `vite build` başarılı.
+    Tarayıcı etkileşim testi çalıştırılmadı (Chrome uzantısı bağlı değil).
 
 ### Changed
 - Entegre edilen TASK-002 kaynağında yalnızca import yolları güncellendi
