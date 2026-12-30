@@ -22,7 +22,12 @@ export interface CampusPosterProps {
   py?: MotionValue<number>;
 }
 
-export function CampusPoster({ px, py }: CampusPosterProps = {}) {
+/**
+ * Sahnenin KENDISI (SVG cocuklari). Kendi <svg> kokunu acmaz, boylece bir
+ * maske icinde ya da baska bir viewBox altinda yeniden kullanilabilir
+ * (bkz. PosterWindow). viewBox daima "0 0 900 560" varsayilir.
+ */
+export function CampusScene({ px, py }: CampusPosterProps = {}) {
   const reduced = useReducedMotion();
   // Katman basina farkli kayma genligi (px). Hareket azaltilmissa hepsi 0.
   const depth = (amount: number) => (reduced || !px || !py ? 0 : amount);
@@ -41,13 +46,7 @@ export function CampusPoster({ px, py }: CampusPosterProps = {}) {
   const litWindows = new Set([2, 7, 10]);
 
   return (
-    <svg
-      className={styles.svg}
-      viewBox="0 0 900 560"
-      preserveAspectRatio="xMidYMid meet"
-      aria-hidden="true"
-      focusable="false"
-    >
+    <>
       {/* --- Gokyuzu --- */}
       <rect className={styles.sky} x="0" y="0" width="900" height="560" />
       <rect className={styles.skyTop} x="0" y="0" width="900" height="120" />
@@ -163,6 +162,21 @@ export function CampusPoster({ px, py }: CampusPosterProps = {}) {
         <path className={styles.leafAcid} d="M910 506 C 880 478 838 466 812 472 C 836 510 878 520 910 506 Z" />
       </g>
       </motion.g>
+    </>
+  );
+}
+
+/** Sahneyi kendi <svg> kokuyla saran, dogrudan yerlestirilebilir poster. */
+export function CampusPoster(props: CampusPosterProps = {}) {
+  return (
+    <svg
+      className={styles.svg}
+      viewBox="0 0 900 560"
+      preserveAspectRatio="xMidYMid meet"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <CampusScene {...props} />
     </svg>
   );
 }

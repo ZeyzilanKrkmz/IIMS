@@ -51,7 +51,18 @@ export interface BentoCardProps {
   strong?: boolean;
   /** Ic ogenin kart sinirindan tasmasina izin ver (pop-out derinligi). */
   popOut?: boolean;
-  /** Maksimum egim acisi (derece). */
+  /**
+   * Hareket kademesi (DESIGN s.10: "her ogeyi ayni oranda sallama").
+   *
+   * - "quiet" (VARSAYILAN): kart imlece egilmez, parlama yoktur, ic katmanlar
+   *   duz durur. Yalnizca uzerine gelindiginde hafifce yukselir.
+   * - "focal": imlece duyarli egim + specular parlama + ic katman paralaksi.
+   *
+   * Bir ekranda EN FAZLA BIR kart "focal" olmalidir. Hepsi birden imlece tepki
+   * verince sayfa tek bir yuzey gibi degil, bagimsiz parcalar gibi davraniyor.
+   */
+  depth?: "quiet" | "focal";
+  /** Maksimum egim acisi (derece). Yalnizca depth="focal" icin. */
   max?: number;
   className?: string;
   ariaLabel?: string;
@@ -73,11 +84,14 @@ export function BentoCard({
   ink = false,
   strong = false,
   popOut = false,
-  max = 7,
+  depth = "quiet",
+  max = 5,
   className,
   ariaLabel,
 }: BentoCardProps) {
-  const reduced = useReducedMotion() ?? false;
+  const reducedPref = useReducedMotion() ?? false;
+  // Sakin kartlar, hareket tercihi ne olursa olsun egilmez.
+  const reduced = reducedPref || depth !== "focal";
   const ref = useRef<HTMLDivElement>(null);
 
   const px = useMotionValue(0);
@@ -109,6 +123,7 @@ export function BentoCard({
 
   const cell = [
     styles.scene,
+    depth === "focal" ? styles.focal : styles.quiet,
     styles[`w${width}` as keyof typeof styles] as string,
     tall ? styles.h2 : styles.h1,
     className,

@@ -75,8 +75,12 @@ export { TextDisperse } from "./TextDisperse";
 export { RowCardList, RowCard } from "./RowCard";
 export { SplineChart } from "./SplineChart";
 
+// Afis katmani
+export { PosterWindow, PosterLabel } from "./PosterWindow";
+export { BrandLoader } from "./BrandLoader";
+
 // Destekleyiciler
-export { CampusPoster } from "./CampusPoster";
+export { CampusPoster, CampusScene } from "./CampusPoster";
 export { DocumentStack } from "./DocumentStack";
 export { EmptyState, Section } from "./Section";
 export { Ribbon } from "./Ribbon";
@@ -86,3 +90,5 @@ export { Upload } from "./Upload";
 export type { CardProps } from "./Card";
 export type { CardSwapProps } from "./CardSwap";
 export type { Tilt3DProps } from "./Tilt3D";
+export type { PosterWindowProps } from "./PosterWindow";
+export type { BrandLoaderProps } from "./BrandLoader";

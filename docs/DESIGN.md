@@ -46,11 +46,30 @@ Aynı token ve component'lar, görsel yoğunluk varyantlarıyla uygulanır. İda
 |---|---|---|
 | `brand-ink` | `#304B73` | ana kimlik, güçlü başlık ve navigasyon |
 | `brand-cobalt` | `#315CCC` | seçili durum, bağlantı ve etkileşim vurgusu |
-| `brand-acid` | `#D7E75E` | küçük grafik vurgu; otomatik uyarı rengi değil |
+| `brand-acid` | `#DDFF33` | küçük grafik vurgu; otomatik uyarı rengi değil (bkz. 4.1.1) |
 | `brand-deep-teal` | `#0B5074` | ilişkili yardımcı koyu ton |
 | `brand-slate` | `#3A4D5E` | ilişkili nötr koyu ton |
 | `surface-canvas` | `#F5F2E9` | sıcak açık ana zemin |
 | `text-primary` | `#202B3B` | gövde metni / koyu mürekkep |
+
+#### 4.1.1 Neon revizyonu (2026-12-30, kullanıcı talebi)
+
+Kullanıcı daha neon bir görünüm istedi. Palet kimliği (lacivert / kobalt / asit / teal) korunarak yalnızca **asit sarısı parlatıldı** ve koyu zemine özel iki neon vurgu eklendi. Karar ölçüme dayanır, göz kararına değil — WCAG 2.1 kontrast oranları:
+
+| Renk | krem `#F5F2E9` | mürekkep `#263A5A` | koyu teal `#0B5074` |
+|---|---|---|---|
+| `brand-acid` eski `#D7E75E` | 1.21 | 8.44 | 6.41 |
+| `brand-acid` **yeni** `#DDFF33` | 1.02 | **10.04** | **7.63** |
+| `brand-cyan` **yeni** `#2FE3D4` | 1.44 | 7.12 | 5.41 |
+| `brand-cobalt-neon` **yeni** `#3A6BFF` | 3.97 | 2.58 | 1.96 |
+| `brand-cobalt` (değişmedi) `#315CCC` | **5.31** | 1.93 | 1.46 |
+
+Bundan çıkan kurallar:
+
+- `brand-cobalt` **değiştirilmedi**. Neon mavisi krem zeminde 5.31 → 3.97'ye düşüyor ve AA eşiğini (4.5) geçemiyor; açık zemindeki metin ve küçük etiketler bu yüzden eski kobaltta kalır.
+- `brand-cyan` ve `brand-cobalt-neon` **yalnızca koyu zeminde** kullanılır; krem üzerinde metin olarak kullanılmaz.
+- Asit zemini üzerindeki koyu metin ölçülerek **iyileşti** (`text-primary` 10.53 → 12.53; `brand-ink` 6.51 → 7.74).
+- Parıltı (`--glow-*`) yalnızca dekoratiftir: hiçbir durum bilgisi parıltıya bağlanmaz, metin etiketi her zaman yanındadır (§9.2).
 
 HEX'ler ilk palet adaylarıdır; tasarım uygulamasında rol bazlı her eşleşmeyi ölç. Asit sarısını seyrek kullan; tek başına semantik hata/uyarı anlamı yükleme. Success/error/warning/info/neutral renkleri marka paletinden ayrı semantik token olarak tanımlanır. Durumlar renk + metin + uygun ikon ile sunulur.
 

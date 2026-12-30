@@ -42,6 +42,7 @@
   height: 42px;
   border-radius: 13px;
   background: var(--brand-acid);
+  box-shadow: var(--glow-acid);
   color: var(--text-primary);
   font-family: var(--font-display);
   font-weight: var(--fw-extrabold);

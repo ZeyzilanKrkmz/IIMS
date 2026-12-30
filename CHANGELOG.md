@@ -7,6 +7,18 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 ## [Unreleased]
 
 ### Added
+- TASK-013: afiş katmanı, neon palet revizyonu, giriş sayfası ve yükleme ekranı.
+  - `PosterWindow`: SVG `<mask>` ile dev harf pencereleri; harflerin içinde proje
+    kendi vektör kampüs sahnesi görünür (gerçek fotoğraf yok — AGENTS.md).
+  - Palet: `brand-acid` `#D7E75E` → `#DDFF33`; `brand-cyan` ve `brand-cobalt-neon`
+    yalnızca koyu zemin için eklendi. `brand-cobalt` DEĞİŞMEDİ: neon mavisi krem
+    zeminde AA eşiğinin altına düşüyor (ölçüm: `docs/DESIGN.md` §4.1.1).
+  - `Landing` (`/`) ve `BrandLoader`: rol girişleri ve sentetik/yetkisiz uyarısı.
+    Yükleme ekranında SAHTE ilerleme yok: yüzde ya da adım sayacı gösterilmez.
+  - Rol ekranları `lazy` yüklenir (code splitting): yükleme ekranı gerçek bir
+    bekleme süresini gösterir, uydurma değil.
+  - Hareket kademesi: `BentoCard` varsayılanı `quiet`; ekran başına en fazla bir
+    `focal` kart imlece tepki verir (DESIGN §10 "her öğeyi aynı oranda sallama").
 - TASK-012 3D Bento-Grid mimarisi ve mikro-etkileşim katmanı
   (`frontend/src/components/`, `frontend/src/screens/`):
   - **Kabuk**: ince yüzen dikey ikon rayı (üstte marka işareti, ortada

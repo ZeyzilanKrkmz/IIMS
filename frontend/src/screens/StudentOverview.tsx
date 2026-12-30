@@ -9,7 +9,7 @@ import { DocumentStack } from "@/components/DocumentStack";
 import { Upload } from "@/components/Upload";
 import { RouteSendButton } from "@/components/RouteSendButton";
 import { GradientText } from "@/components/GradientText";
-import { CampusPoster } from "@/components/CampusPoster";
+import { PosterWindow, PosterLabel } from "@/components/PosterWindow";
 import { Tilt3D } from "@/components/Tilt3D";
 import { Ribbon } from "@/components/Ribbon";
 import { BentoGrid, BentoCard, BentoLayer } from "@/components/Bento";
@@ -96,7 +96,15 @@ export function StudentOverview() {
         </div>
         <Tilt3D max={9} lift={26} sheen={false} sceneClassName={styles.heroArtScene}>
           <div className={styles.heroArt} onPointerMove={trackArt} onPointerLeave={resetArt}>
-            <CampusPoster px={artX} py={artY} />
+            <PosterWindow
+              letters="STAJ"
+              tone="teal"
+              px={artX}
+              py={artY}
+              ariaLabel="Kampüs Rotası — staj süreci görseli (şematik, sentetik)"
+              topLabel={<PosterLabel title="Kampüs" note="Rotası" />}
+              bottomLabel={<PosterLabel title="2026 Yaz" note="EK-1 revizyon 2" />}
+            />
           </div>
         </Tilt3D>
       </header>

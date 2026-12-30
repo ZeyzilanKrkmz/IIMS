@@ -109,3 +109,34 @@
     display: none;
   }
 }
+
+/*
+ * --- Hareket kademesi (DESIGN s.10) ---
+ *
+ * Sayfadaki her kart imlece ayri ayri tepki verince yuzey dagiliyor. Bu yuzden
+ * varsayilan kademe SAKIN'dir: kart egilmez, parlamaz, ic katmanlari kaymaz;
+ * yalnizca uzerine gelindiginde butun olarak hafifce yukselir. Imlece duyarli
+ * egim yalnizca ekrandaki TEK odak karti icindir.
+ */
+.quiet .card {
+  transition:
+    transform var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard);
+}
+
+.quiet:hover .card,
+.quiet:focus-within .card {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lift);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiet .card {
+    transition: none;
+  }
+
+  .quiet:hover .card,
+  .quiet:focus-within .card {
+    transform: none;
+  }
+}

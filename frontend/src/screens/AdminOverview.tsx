@@ -101,7 +101,7 @@ export function AdminOverview() {
     <div className={styles.page}>
       <BentoGrid>
         {/* ---------- Hero: donem seyri ---------- */}
-        <BentoCard width={8} tall ink strong popOut ariaLabel="Dönem seyri">
+        <BentoCard width={8} tall ink strong popOut depth="focal" ariaLabel="Dönem seyri">
           <BentoLayer depth={1}>
             <div className={styles.heroTop}>
               <div>
