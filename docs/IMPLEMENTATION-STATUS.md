@@ -2,7 +2,7 @@
 
 Bu dosya, dokümantasyon ilerlemesinden ayrı olarak **gerçek kod/altyapı**
 ilerlemesini izler. Durumlar: TODO / IN_PROGRESS / BLOCKED / DONE / PARTIAL.
-Son güncelleme: 2026-12-30 (TASK-005: sentetik generator, 18/18 K kuralı + parametrik baseline).
+Son güncelleme: 2026-12-30 (TASK-006: evaluation rapor çıktısı - per-rule + micro metrikleri, results/ CSV/JSON).
 
 ## Görevler
 
@@ -18,7 +18,8 @@ Son güncelleme: 2026-12-30 (TASK-005: sentetik generator, 18/18 K kuralı + par
 | TASK-004 slice-4d reference-label + oracle | DONE | `evaluation/reference.py` (§6.2 CSV + doğrulama) + `evaluation/oracle.py` (bağımsız sentetik oracle, validator çağırmaz) + `ConsensusProvenance`; Q-08 → ADR-0002 (Strateji D) | `gate.py` full yeşil; 252 pytest; CSV round-trip + uçtan uca skorlama doğrulandı | B/C gerçek veri BLOCKED (ADR-0002) |
 | TASK-004 slice-4e SQLAlchemy audit repository | DONE | `adapters/sql/` (reduced `audit_runs`+`audit_rule_results` şema + `SqlAlchemyAuditRepository`); `create_app(audit_repository=...)` enjekte edilebilir; lossless round-trip | `gate.py` full yeşil; 259 pytest; in-memory SQLite ile round-trip + idempotent + API-üzerinden kalıcılık doğrulandı | psycopg + Alembic + canlı Postgres (ARCH-T11) ertelendi; cross-context FK yok |
 | TASK-005 sentetik dataset generator (gözlem-katmanı) | PARTIAL | `backend/research/generators/ek1_synth/` (model/scenarios/builders/profiles/oracle/split/manifest/dataset/build); **18/18 K kuralı** için `Ek1Document` + `ReferenceLabel` + manifest; 48 belge (anchor + kural başına çoklu varyant), 18/18 FAIL desteği (36 satır), 11 kuralda AMBIGUOUS (17 satır); grup-bazlı parametrik baseline (farklı sahte kimlik/kurum); PDF/render + V/H + tarih çeşitlemesi ertelendi | `gate.py --quick` yeşil; 273 pytest; EV-T04 (seed determinizmi) + EV-T05 (oracle = validator, 2. hata yakalanır, coupling teyitli) + split grup bütünlüğü + CSV round-trip + perfect skorlama doğrulandı | PDF/V-H Q-05/Q-07 bloke; tarih çeşitlemesi + TypedDict + content-hash evrimi: ADR-0003 |
-| TASK-006+ VLM spike, workflow/auth, frontend | TODO | docs/04-06 ve kullanıcı kararlarına göre | - | Q-01..Q-09 |
+| TASK-006 evaluation rapor çıktısı | DONE | `backend/research/reporting/` (report/render/build_report): sentetik dataset'i K-audit'ten geçirip bağımsız etiketlerle join eder; per-rule + micro confusion/coverage + reason-code kırılımı; CLI `results/ek1-synth-<seed>/` altına 4 dosya (run_config/summary/per_rule_metrics/coverage) yazar | `gate.py --quick` yeşil; 285 pytest; micro fp/fn 0, coverage 1.0000 (generator kendi-tutarlı); tanımsız metrik NA/null | Gerçek komisyon referans seti yok (sentetik-oracle); V/H kuralları NOT_EVALUATED |
+| TASK-007+ VLM spike, workflow/auth, frontend | TODO | docs/04-06 ve kullanıcı kararlarına göre | - | Q-01..Q-09 |
 
 ## Bileşen hazırlığı
 
@@ -33,10 +34,10 @@ Son güncelleme: 2026-12-30 (TASK-005: sentetik generator, 18/18 K kuralı + par
 | Durable worker / queue | NOT_CONFIGURED | docs/03 §7 |
 | Kural motoru (25 EK-1) | PARTIAL | 18/18 K validator tamam (M1-M8, M11-M18, M21, M26) saf fonksiyon olarak entegre; kalan 4 V (M0/M9/M10/M25) + 3 H (M19/M20/M22) modları TODO (VLM/görsel katman gerektirir; docs/06, docs/07) |
 | Audit pipeline (K) | PARTIAL | `audit/pipeline.py` MOCK gözlemlerden 25 satırlık ledger üretir (K karar + V/H NOT_EVALUATED); gerçek extractor/render yok; artık `AuditService` üzerinden API'ye bağlı |
-| Evaluation metrics | PARTIAL | `evaluation/` join + confusion/coverage metrikleri saf fonksiyon olarak var (§8/§9); gözlem-katmanı generator CSV/manifest üretir, ancak gerçek komisyon referans etiket seti ve rapor çıktısı (docs/08 §12) yok |
+| Evaluation metrics | PARTIAL | `evaluation/` join + confusion/coverage metrikleri (§8/§9); `research/reporting/` per-rule + micro rapor + reason-code kırılımı üretir, CLI `results/` CSV/JSON yazar (docs/08 §12). Gerçek komisyon referans etiket seti hâlâ yok (sentetik-oracle); V/H NOT_EVALUATED |
 | OCR / VLM inference | NOT_CONFIGURED | docs/06; model seçimi BLOCKED (Q-05/Q-07) |
 | Frontend SPA | NOT_CONFIGURED | docs/03 §5; API sözleşmesi sonrası |
-| Sentetik dataset | PARTIAL | Gözlem-katmanı generator (`backend/research/generators/ek1_synth/`): 18/18 K kuralı için `Ek1Document` + reference CSV + manifest, grup-bazlı parametrik baseline + seed'li grup-katmanlı split (20 belge). PDF/render + V/H görsel fixture + tarih çeşitlemesi ertelendi (Q-05/Q-07, ADR-0003) |
+| Sentetik dataset | PARTIAL | Gözlem-katmanı generator (`backend/research/generators/ek1_synth/`): 18/18 K kuralı için `Ek1Document` + reference CSV + manifest, grup-bazlı parametrik baseline + seed'li grup-katmanlı split (48 belge). PDF/render + V/H görsel fixture + tarih çeşitlemesi ertelendi (Q-05/Q-07, ADR-0003) |
 
 ## Açık kararlar (özet)
 

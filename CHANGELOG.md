@@ -146,6 +146,22 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
   - Generator `backend/` altında tutuldu ki tek kalite kapısı (ruff/mypy-strict/
     pytest) kapsasın (docs/08 §12 "mevcut ağaca uy"); `[tool.mypy] files`'a
     `research` eklendi. CLI çıktısı git-ignored `private-data/` altına yazılır.
+- TASK-006 evaluation rapor çıktısı (docs/08 §9, §12):
+  - `backend/research/reporting/`: saf hesap (`report.py`, per-rule + micro tally),
+    CSV/JSON serileştirme (`render.py`) ve CLI (`build_report.py`).
+  - `evaluate_dataset` sentetik dataset'i K-audit'ten geçirip bağımsız referans
+    etiketleriyle join eder; her kuralı tek tek (rule_code'a göre `join_and_tally`)
+    ve havuzlanmış (micro) olarak tally'ler. app/ katmanına dokunmaz.
+  - AMBIGUOUS/EXCLUDED reason-code kırılımı etiketlerden doğrudan sayılır:
+    `coverage.csv` UNKNOWN kapsamayı reason bazında raporlar (ADR-0003 taahhüdü).
+  - Tanımsız metrik (payda sıfır) CSV'de `NA`, JSON'da `null` olarak yazılır; asla
+    yanıltıcı 0/1 değil (docs/08 §9.1).
+  - CLI 4 dosya üretir (`run_config.json`, `summary.json`, `per_rule_metrics.csv`,
+    `coverage.csv`) git-ignored `results/ek1-synth-<seed>/` altına; seed=20261230
+    için micro: n_expected 864, n_eligible 847, tp 36, fp/fn 0, coverage 1.0000
+    (generator kendi-tutarlı -> skorlanan çiftler mükemmel).
+  - 12 yeni test; toplam pytest 285 PASS (report per-rule/micro mutabakatı, render
+    round-trip + NA formatı, CLI dosya-sistemi smoke).
 
 ### Changed
 - Entegre edilen TASK-002 kaynağında yalnızca import yolları güncellendi
