@@ -19,7 +19,11 @@ from .builders import build_document
 from .model import VariantKind
 from .profiles import profile_for_group
 from .scenarios import SCENARIOS
-from .split import Split, assign_splits
+from .split import Split, assign_splits_stratified
+
+# One replica group per split, placed deterministically, so every rule has FAIL
+# support in each split (ADR-0003 decision 5). Keep this equal to the split count.
+REPLICAS_PER_TEMPLATE = len(Split)
 
 
 def content_sha256(document: Ek1Document) -> str:
@@ -47,30 +51,51 @@ class DatasetItem:
     content_sha256: str
 
 
-def build_dataset(seed: int) -> tuple[DatasetItem, ...]:
-    """Build the full synthetic dataset deterministically for ``seed``."""
-    group_ids = [scenario.origin_group_id for scenario in SCENARIOS]
-    splits = assign_splits(group_ids, seed)
+def _replica_group_id(base_group_id: str, index: int) -> str:
+    """Replica group id for one template, e.g. ``G001`` -> ``G001-R0``."""
+    return f"{base_group_id}-R{index}"
 
-    # Stable order for sample-id assignment: (group, variant). Independent of seed.
+
+def build_dataset(seed: int) -> tuple[DatasetItem, ...]:
+    """Build the full synthetic dataset deterministically for ``seed``.
+
+    Each scenario template is replicated into ``REPLICAS_PER_TEMPLATE`` independent
+    groups (one per split, each with its own profile so content hashes differ), and
+    the splits are assigned rule-stratified so every rule has support in each split.
+    """
+    replica_groups = {
+        scenario.origin_group_id: [
+            _replica_group_id(scenario.origin_group_id, index)
+            for index in range(REPLICAS_PER_TEMPLATE)
+        ]
+        for scenario in SCENARIOS
+    }
+    splits = assign_splits_stratified(replica_groups, seed)
+
+    # Stable order for sample-id assignment: (replica group, variant). Seed-independent.
     ordered = sorted(
-        ((scenario, variant) for scenario in SCENARIOS for variant in scenario.variants),
-        key=lambda pair: (pair[0].origin_group_id, pair[1].variant_id),
+        (
+            (scenario, replica_id, variant)
+            for scenario in SCENARIOS
+            for replica_id in replica_groups[scenario.origin_group_id]
+            for variant in scenario.variants
+        ),
+        key=lambda triple: (triple[1], triple[2].variant_id),
     )
 
     items: list[DatasetItem] = []
-    for index, (scenario, variant) in enumerate(ordered, start=1):
+    for index, (scenario, replica_id, variant) in enumerate(ordered, start=1):
         sample_id = f"SYN-{index:04d}"
-        profile = profile_for_group(scenario.origin_group_id, seed)
+        profile = profile_for_group(replica_id, seed)
         document = build_document(variant, profile)
         items.append(
             DatasetItem(
                 sample_id=sample_id,
                 scenario_code=scenario.scenario_code,
-                origin_group_id=scenario.origin_group_id,
+                origin_group_id=replica_id,
                 variant_id=variant.variant_id,
                 kind=variant.kind,
-                split=splits[scenario.origin_group_id],
+                split=splits[replica_id],
                 document=document,
                 labels=oracle.labels_for_variant(sample_id, variant),
                 content_sha256=content_sha256(document),

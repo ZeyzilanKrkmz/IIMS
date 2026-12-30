@@ -170,6 +170,19 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
   - 20 yeni test; toplam pytest 293 PASS (report per-rule/micro mutabakatı +
     split toplamları + support grid, render round-trip + NA + split/support CSV,
     CLI dosya-sistemi smoke).
+- TASK-007 kural-katmanlı replikasyon (dataset ölçek; ADR-0003 Karar 5 çözümü):
+  - Her senaryo şablonu `REPLICAS_PER_TEMPLATE=3` bağımsız gruba kopyalanır; her
+    replika kendi profiliyle (`profile_for_group(replica_id, seed)`) üretilir ->
+    farklı content-hash, duplicate/leakage yok. 48 -> 144 belge.
+  - `split.py`'ye `assign_splits_stratified` eklendi: her şablonun bir replikası
+    DETERMINISTIK olarak her split'e düşer (seed'li split permütasyonu). Grup
+    bütünlüğü korunur (bütün grup tek split'te). Sonuç: her kuralın FAIL desteği
+    DEV/BENCHMARK/HOLDOUT'ta garanti; split oranı eşit üçte bir (48/48/48).
+  - Yeni invaryant testi: her FAIL'li kural her split'te FAIL desteğine sahip
+    (`test_every_rule_has_fail_support_in_every_split`). Sabitler
+    `REPLICAS_PER_TEMPLATE`'e bağlandı. EV-T05 144 belgenin tümünde yeşil.
+  - `assign_splits` (eski 50/25/25 rastgele strateji) korundu ve test edilmeye
+    devam ediyor; üretim artık stratified kullanır. Toplam pytest 294 PASS.
 
 ### Changed
 - Entegre edilen TASK-002 kaynağında yalnızca import yolları güncellendi

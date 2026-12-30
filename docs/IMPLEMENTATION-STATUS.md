@@ -2,7 +2,7 @@
 
 Bu dosya, dokümantasyon ilerlemesinden ayrı olarak **gerçek kod/altyapı**
 ilerlemesini izler. Durumlar: TODO / IN_PROGRESS / BLOCKED / DONE / PARTIAL.
-Son güncelleme: 2026-12-30 (TASK-006: evaluation rapor çıktısı - per-rule + micro + split-aware metrikleri, results/ CSV/JSON).
+Son güncelleme: 2026-12-30 (TASK-007: kural-katmanlı replikasyon - her kuralın FAIL desteği her split'te, 144 belge).
 
 ## Görevler
 
@@ -19,7 +19,8 @@ Son güncelleme: 2026-12-30 (TASK-006: evaluation rapor çıktısı - per-rule +
 | TASK-004 slice-4e SQLAlchemy audit repository | DONE | `adapters/sql/` (reduced `audit_runs`+`audit_rule_results` şema + `SqlAlchemyAuditRepository`); `create_app(audit_repository=...)` enjekte edilebilir; lossless round-trip | `gate.py` full yeşil; 259 pytest; in-memory SQLite ile round-trip + idempotent + API-üzerinden kalıcılık doğrulandı | psycopg + Alembic + canlı Postgres (ARCH-T11) ertelendi; cross-context FK yok |
 | TASK-005 sentetik dataset generator (gözlem-katmanı) | PARTIAL | `backend/research/generators/ek1_synth/` (model/scenarios/builders/profiles/oracle/split/manifest/dataset/build); **18/18 K kuralı** için `Ek1Document` + `ReferenceLabel` + manifest; 48 belge (anchor + kural başına çoklu varyant), 18/18 FAIL desteği (36 satır), 11 kuralda AMBIGUOUS (17 satır); grup-bazlı parametrik baseline (farklı sahte kimlik/kurum); PDF/render + V/H + tarih çeşitlemesi ertelendi | `gate.py --quick` yeşil; 273 pytest; EV-T04 (seed determinizmi) + EV-T05 (oracle = validator, 2. hata yakalanır, coupling teyitli) + split grup bütünlüğü + CSV round-trip + perfect skorlama doğrulandı | PDF/V-H Q-05/Q-07 bloke; tarih çeşitlemesi + TypedDict + content-hash evrimi: ADR-0003 |
 | TASK-006 evaluation rapor çıktısı (split-aware) | DONE | `backend/research/reporting/` (report/render/build_report): per-rule + micro confusion/coverage + reason-code kırılımı; split-aware (`evaluate_by_split` DEV/BENCHMARK/HOLDOUT + `label_support` 18x3 grid); CLI `results/ek1-synth-<seed>/` altına 6 dosya | `gate.py --quick` yeşil; 293 pytest; micro + her split fp/fn 0, coverage 1.0000 (kendi-tutarlı); tanımsız metrik NA/null | Grup bütünlüğü -> kural FAIL desteği tek split'te (ADR-0003 Karar 5); gerçek komisyon referans seti yok; V/H NOT_EVALUATED |
-| TASK-007+ VLM spike, workflow/auth, frontend | TODO | docs/04-06 ve kullanıcı kararlarına göre | - | Q-01..Q-09 |
+| TASK-007 kural-katmanlı replikasyon | DONE | Her şablon 3 bağımsız gruba kopyalanır (`REPLICAS_PER_TEMPLATE`, replika başına ayrı profil -> farklı content-hash); `assign_splits_stratified` her replikayı deterministik olarak ayrı split'e koyar (grup bütünlüğü korunur). 48 -> 144 belge; her kuralın FAIL desteği her split'te garanti | `gate.py --quick` yeşil; 294 pytest; `test_every_rule_has_fail_support_in_every_split`; EV-T05 144 belgede yeşil; split 48/48/48 | Oran 50/25/25 yerine eşit üçte bir (ADR-0003 Karar 5 kabul edilen ödünleşim) |
+| TASK-008+ VLM spike, workflow/auth, frontend | TODO | docs/04-06 ve kullanıcı kararlarına göre | - | Q-01..Q-09 |
 
 ## Bileşen hazırlığı
 
@@ -37,7 +38,7 @@ Son güncelleme: 2026-12-30 (TASK-006: evaluation rapor çıktısı - per-rule +
 | Evaluation metrics | PARTIAL | `evaluation/` join + confusion/coverage metrikleri (§8/§9); `research/reporting/` per-rule + micro rapor + reason-code kırılımı üretir, CLI `results/` CSV/JSON yazar (docs/08 §12). Gerçek komisyon referans etiket seti hâlâ yok (sentetik-oracle); V/H NOT_EVALUATED |
 | OCR / VLM inference | NOT_CONFIGURED | docs/06; model seçimi BLOCKED (Q-05/Q-07) |
 | Frontend SPA | NOT_CONFIGURED | docs/03 §5; API sözleşmesi sonrası |
-| Sentetik dataset | PARTIAL | Gözlem-katmanı generator (`backend/research/generators/ek1_synth/`): 18/18 K kuralı için `Ek1Document` + reference CSV + manifest, grup-bazlı parametrik baseline + seed'li grup-katmanlı split (48 belge). PDF/render + V/H görsel fixture + tarih çeşitlemesi ertelendi (Q-05/Q-07, ADR-0003) |
+| Sentetik dataset | PARTIAL | Gözlem-katmanı generator (`backend/research/generators/ek1_synth/`): 18/18 K kuralı için `Ek1Document` + reference CSV + manifest, grup-bazlı parametrik baseline + kural-katmanlı replikasyon + stratified split (144 belge; her kuralın FAIL desteği her split'te). PDF/render + V/H görsel fixture + tarih çeşitlemesi ertelendi (Q-05/Q-07, ADR-0003) |
 
 ## Açık kararlar (özet)
 

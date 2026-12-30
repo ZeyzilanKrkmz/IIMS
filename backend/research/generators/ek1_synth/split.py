@@ -9,7 +9,7 @@ the stably-sorted group ids, so the same seed always yields the same split.
 from __future__ import annotations
 
 import random
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping, Sequence
 from enum import StrEnum
 
 # Target proportions (docs/08 section 3.1): 50 % selection / 25 % tuning /
@@ -48,4 +48,34 @@ def assign_splits(group_ids: Iterable[str], seed: int) -> dict[str, Split]:
             assignment[group_id] = Split.BENCHMARK
         else:
             assignment[group_id] = Split.HOLDOUT
+    return assignment
+
+
+def assign_splits_stratified(
+    replica_groups: Mapping[str, Sequence[str]], seed: int
+) -> dict[str, Split]:
+    """Place one replica of each template in each split (rule-stratified split).
+
+    ``replica_groups`` maps a base template id to its replica group ids, exactly
+    one per split. For each template the splits are seeded-shuffled and zipped with
+    the sorted replica ids, so every split receives exactly one replica of every
+    template. Per-template (hence per-rule) support is therefore guaranteed in each
+    split, while a whole group still lives in a single split, so no counterfactual
+    pair leaks across splits (docs/08 section 5; ADR-0003 decision 5).
+
+    Unlike ``assign_splits`` this yields equal thirds rather than 50/25/25: the
+    guarantee needs one replica per split, and three replicas split evenly.
+    """
+    splits = list(Split)
+    assignment: dict[str, Split] = {}
+    for template_id in sorted(replica_groups):
+        replicas = sorted(replica_groups[template_id])
+        if len(replicas) != len(splits):
+            raise ValueError(
+                f"template {template_id!r} needs {len(splits)} replicas, got {len(replicas)}"
+            )
+        shuffled = splits[:]
+        random.Random(f"{template_id}:{seed}").shuffle(shuffled)
+        for group_id, split in zip(replicas, shuffled, strict=True):
+            assignment[group_id] = split
     return assignment

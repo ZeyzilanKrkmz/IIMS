@@ -77,14 +77,19 @@ varyantları **tek bir split'e** düşer. Sonuç: bir kuralın per-split per-rul
 yalnızca grubunun düştüğü split'te kestirilebilir; diğer iki split'te o kural için
 FAIL desteği sıfırdır (ör. seed=20261230'da M1 yalnız DEV, M21 yalnız HOLDOUT).
 
-- **Karar:** bu dilimde olduğu gibi bırak; `support.csv` bu dengesizliği şeffaf
-  biçimde raporlar (sıfırlar görünür). Grup bütünlüğü (leakage yok) daha önceliklidir.
-- **İleriki seçenek:** kural başına **çoklu bağımsız origin grubu** üretmek, böylece
-  aynı kuralın farklı örnekleri farklı split'lere düşebilir ve per-split destek
-  dengelenir. Bu bir dataset-ölçek kararıdır (docs/08 §3.1 CORE hedefi), ayrı dilim.
-- **Riski:** HOLDOUT metriklerine bakıp ona göre ayar yapmak sızıntıdır; HOLDOUT
-  "donmuş final" (docs/08 §3.1). Rapor HOLDOUT'u gösterir ama ayar sinyali değildir.
+- **Karar (ilk):** raporla ve şeffaf bırak; `support.csv` dengesizliği gösterir.
+- **ÇÖZÜLDÜ (TASK-007):** kural-katmanlı replikasyon uygulandı. Her şablon 3 bağımsız
+  gruba (`REPLICAS_PER_TEMPLATE=3`, her biri kendi profiliyle) kopyalanır ve
+  `assign_splits_stratified` her şablonun bir replikasını her split'e deterministik
+  yerleştirir. Grup bütünlüğü korunur (bütün grup tek split'te; leakage yok). Artık
+  her kuralın FAIL desteği DEV/BENCHMARK/HOLDOUT'ta garanti (48 -> 144 belge).
+  `test_every_rule_has_fail_support_in_every_split` bunu sabitler.
+- **Sonuç (kabul edilen ödünleşim):** split oranı 50/25/25 yerine eşit üçte bir oldu
+  (3 replika, split başına bir). docs/08 §3.1 oranları hedefti, invaryant değil;
+  dengeli per-split değerlendirme bu dilimde daha önceliklidir.
+- **Riski:** HOLDOUT metriklerine bakıp ayar yapmak sızıntıdır; HOLDOUT "donmuş final"
+  (docs/08 §3.1). Rapor HOLDOUT'u gösterir ama ayar sinyali değildir (insan disiplini).
 
 ### Revizyon tetikleyici
-- Kural başına çoklu grup eklenirse bu madde güncellenir ve per-split destek yeniden
-  raporlanır.
+- 50/25/25 oranı yeniden gerekirse: replika sayısını artır (ör. 4 replika = 2 DEV /
+  1 BENCHMARK / 1 HOLDOUT) ve `assign_splits_stratified` dağılımını güncelle.

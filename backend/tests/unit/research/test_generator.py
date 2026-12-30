@@ -19,7 +19,7 @@ from app.modules.intelligence.evaluation.metrics import BinaryMetrics
 from app.modules.intelligence.evaluation.reference import labels_by_key
 from app.modules.intelligence.rules.audit.pipeline import run_k_audit
 from app.modules.intelligence.rules.contracts import Decision, Disposition
-from research.generators.ek1_synth.dataset import build_dataset
+from research.generators.ek1_synth.dataset import REPLICAS_PER_TEMPLATE, build_dataset
 from research.generators.ek1_synth.model import VariantKind
 from research.generators.ek1_synth.oracle import K_CODES
 
@@ -49,10 +49,13 @@ class GeneratorTest(unittest.TestCase):
     def test_anchor_is_all_pass(self):
         dataset = build_dataset(_SEED)
         anchors = [i for i in dataset if i.kind is VariantKind.COMPLIANT]
-        self.assertEqual(len(anchors), 1)
-        labels = anchors[0].labels
-        self.assertEqual(len(labels), 18)
-        self.assertTrue(all(label.reference_decision is Decision.PASS for label in labels))
+        # The anchor template is replicated once per split.
+        self.assertEqual(len(anchors), REPLICAS_PER_TEMPLATE)
+        for anchor in anchors:
+            self.assertEqual(len(anchor.labels), 18)
+            self.assertTrue(
+                all(label.reference_decision is Decision.PASS for label in anchor.labels)
+            )
 
     def test_oracle_agrees_with_validators(self):
         for item in build_dataset(_SEED):
