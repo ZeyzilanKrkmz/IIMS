@@ -41,6 +41,24 @@ target-version = "py311"
 # E/F: pycodestyle+pyflakes, I: import sort, UP: pyupgrade, B: bugbear
 select = ["E", "F", "I", "UP", "B"]
 
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency/parameter markers are evaluated once at import to build the
+# route, not per request, so a call in an argument default is the intended idiom
+# here, not the B008 mutable-default bug. PEP 563 string annotations plus our
+# build_*_router closures prevent the Annotated[...] alternative from resolving the
+# local dependency, so these specific framework calls are whitelisted.
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Header",
+    "fastapi.Query",
+    "fastapi.Path",
+    "fastapi.Body",
+    "fastapi.Cookie",
+    "fastapi.Form",
+    "fastapi.File",
+    "fastapi.Security",
+]
+
 [tool.mypy]
 python_version = "3.11"
 strict = true

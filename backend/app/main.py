@@ -14,7 +14,9 @@ import uuid
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from app.api.v1.applications import build_workflow_router
 from app.api.v1.audits import build_audit_router
+from app.core.auth import DemoActorProvider
 from app.core.config import Settings, get_settings
 from app.modules.intelligence.adapters.in_memory_audit_repository import InMemoryAuditRepository
 from app.modules.intelligence.adapters.sql.engine import build_engine
@@ -23,6 +25,16 @@ from app.modules.intelligence.adapters.sql.sqlalchemy_audit_repository import (
 )
 from app.modules.intelligence.application.audit_service import AuditService
 from app.modules.intelligence.application.ports import AuditRepository
+from app.modules.workflow.adapters.in_memory_application_repository import (
+    InMemoryApplicationRepository,
+    InMemoryIdempotencyStore,
+)
+from app.modules.workflow.adapters.sql.sqlalchemy_application_repository import (
+    SqlAlchemyApplicationRepository,
+    SqlAlchemyIdempotencyStore,
+)
+from app.modules.workflow.application.command_handler import WorkflowCommandHandler
+from app.modules.workflow.application.ports import ApplicationRepository, IdempotencyStore
 
 __version__ = "0.1.0"
 
@@ -38,6 +50,29 @@ def _default_repository(settings: Settings) -> AuditRepository:
     if settings.database_url:
         return SqlAlchemyAuditRepository(build_engine(settings.database_url))
     return InMemoryAuditRepository()
+
+
+def _build_workflow_handler(settings: Settings) -> WorkflowCommandHandler:
+    """Build the workflow command handler for the running environment.
+
+    Mirrors the audit repository selection: when ``IIMS_DATABASE_URL`` is set the
+    handler persists through the SQLAlchemy adapters (real compare-and-set), else it
+    uses the in-memory dev adapters. The engine is lazy and the schema is owned by
+    Alembic, so construction neither connects nor creates tables. Time is injected so
+    the domain never reads the system clock directly.
+    """
+    if settings.database_url:
+        engine = build_engine(settings.database_url)
+        repository: ApplicationRepository = SqlAlchemyApplicationRepository(engine)
+        idempotency: IdempotencyStore = SqlAlchemyIdempotencyStore(engine)
+    else:
+        repository = InMemoryApplicationRepository()
+        idempotency = InMemoryIdempotencyStore()
+    return WorkflowCommandHandler(
+        repository=repository,
+        idempotency=idempotency,
+        clock=lambda: datetime.datetime.now(datetime.UTC),
+    )
 
 
 class HealthResponse(BaseModel):
@@ -69,6 +104,12 @@ def create_app(audit_repository: AuditRepository | None = None) -> FastAPI:
         id_factory=lambda: uuid.uuid4().hex,
     )
     app.include_router(build_audit_router(audit_service))
+
+    # Compose the workflow (BC-03/BC-06) command slice. Identity is the DEMO provider
+    # (dev-only, no real login; Q-02 pending). The handler is reject-by-default and
+    # keeps the machine audit and the human decision structurally separate.
+    workflow_handler = _build_workflow_handler(settings)
+    app.include_router(build_workflow_router(workflow_handler, DemoActorProvider()))
 
     @app.get("/health", response_model=HealthResponse, tags=["system"])
     def health() -> HealthResponse:

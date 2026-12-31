@@ -7,6 +7,27 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 ## [Unreleased]
 
 ### Added
+- TASK-011 slice-c: workflow komut API endpoint'leri (`app/api/v1/applications.py`).
+  - Komut başına bir POST: `POST /api/v1/applications` (create),
+    `.../submit`, `.../validation/start`, `.../validation/finalize`,
+    `.../decision`. Hepsi reject-by-default komut handler'ından geçer;
+    hiçbir yeni domain mantığı eklenmedi, yalnızca HTTP yüzeyi.
+  - Kimlik dev-only `X-Demo-Actor: "<actor_id>:<ROLE>"` header'ından `DemoActorProvider`
+    ile çözülür. Gerçek login/secret/session YOK (Q-02 bekliyor); sahte permissive
+    stub değil, açık dev kapısı (audit API ile aynı dürüst not).
+  - Hata → HTTP eşlemesi: `AUTH_REQUIRED` 401, `FORBIDDEN` 403, `STALE_VERSION`/
+    `IDEMPOTENCY_CONFLICT`/`INVALID_TRANSITION`/guard kodları (örn. `MISSING_FIELDS`,
+    `ALREADY_EXISTS`) 409.
+  - **Safe-denial**: var olmayan veya başkasına ait kayda komut 404 **değil 403**
+    döner (audit API'nin aksine); kaynağın varlığı/sahibi sızdırılmaz (docs/04 §10).
+  - Okuma (GET) ucu bu dilimde bilinçle yok: komut-only.
+  - `create_app` in-memory (varsayılan) / SQLAlchemy (`IIMS_DATABASE_URL` set ise)
+    handler'ı kurar; audit repo seçim deseninin eşi.
+  - 15 HTTP sözleşme testi: tam yaşam döngüsü (DRAFT→APPROVED, versiyon 1→5,
+    review kaydı), idempotent replay (200), CAS stale (409), D4 scope reddi
+    (sahip olmayan/izinsiz 403), makine/insan ayrılığı (SYSTEM_ADMIN ve salt-okur
+    reviewer karar veremez), safe-denial. Toplam 342 pytest PASS + 1 SKIPPED;
+    mypy --strict temiz; gate tam mod PASS.
 - TASK-014: yerleşik daraltılabilir ray, standart kart boşluğu, çizgisiz yüzey
   ve palet seçenekleri.
   - **Ölçek hatası düzeltildi**: `--sp-5` ve `--sp-7` tanımlı değildi ama dokuz
