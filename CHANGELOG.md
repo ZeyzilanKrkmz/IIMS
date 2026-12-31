@@ -7,6 +7,22 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 ## [Unreleased]
 
 ### Added
+- TASK-020: readiness ucu `GET /ready` eklendi (docs/03 §13).
+  - `app/core/readiness.py`: saf `evaluate_readiness(engine)`; veritabanı için
+    gerçek `SELECT 1` koşar. Hata halinde yalnızca SQLAlchemy hata sınıfı
+    raporlanır (ör. `OperationalError`), ham mesaj değil - böylece DSN/şifre asla
+    yanıta sızmaz. Engine yoksa (in-memory dev adapter) durum açıkça `in-memory`
+    etiketlenir ve genel sonuç ready olur (dış bağımlılık yok).
+  - `app/main.py`: `GET /ready` 200 (ready) / 503 (not_ready) döndürür; liveness
+    (`/health`) DB düşse bile fail etmez. `create_app` artık tek paylaşılan engine
+    kurar (audit + workflow + readiness aynı pool). Durable worker ve AI/VLM runtime
+    readiness'i bilinçle kapsam dışı (ayrı yetenek).
+  - `app/modules/intelligence/adapters/sql/engine.py`: PostgreSQL DSN'lerine 5sn
+    `connect_timeout` (SQLite'a dokunmaz), böylece readiness probe'u dahil her
+    bağlantı açma çağrısı sınırlı.
+  - Doğrulandı: backend 347 passed + 2 skipped (5 yeni test), mypy --strict + ruff
+    temiz, `gate.py --quick` PASS=5. Gerçek koşu: throwaway PostgreSQL'de `/ready`
+    200/ok, erişilemez DB'de 503/not_ready, şifre yanıtta yok.
 - TASK-019: opt-in PostgreSQL smoke testi workflow deposunu da kapsayacak şekilde
   genişletildi ve gate'in db kontrolü dürüstleştirildi.
   - `backend/tests/integration/test_postgres_smoke.py`: migrate head sonrası audit

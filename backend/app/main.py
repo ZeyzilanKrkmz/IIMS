@@ -11,13 +11,15 @@ from __future__ import annotations
 import datetime
 import uuid
 
-from fastapi import FastAPI
+import sqlalchemy as sa
+from fastapi import FastAPI, Response
 from pydantic import BaseModel
 
 from app.api.v1.applications import build_workflow_router
 from app.api.v1.audits import build_audit_router
 from app.core.auth import DemoActorProvider
 from app.core.config import Settings, get_settings
+from app.core.readiness import evaluate_readiness
 from app.modules.intelligence.adapters.in_memory_audit_repository import InMemoryAuditRepository
 from app.modules.intelligence.adapters.sql.engine import build_engine
 from app.modules.intelligence.adapters.sql.sqlalchemy_audit_repository import (
@@ -39,30 +41,36 @@ from app.modules.workflow.application.ports import ApplicationRepository, Idempo
 __version__ = "0.1.0"
 
 
-def _default_repository(settings: Settings) -> AuditRepository:
-    """Pick the audit repository for the running environment.
+def _build_engine(settings: Settings) -> sa.Engine | None:
+    """Build the one SQLAlchemy engine for this app, or None for the dev adapter.
 
-    When ``IIMS_DATABASE_URL`` is set the app talks to that database through the
-    SQLAlchemy adapter; the engine is lazy, so construction never connects and a
-    down database surfaces only on first use. The schema is owned by Alembic, so
-    this does NOT create tables. Otherwise the in-memory dev adapter is used.
+    Built once and shared by the audit store, the workflow handler and the
+    readiness probe, so the app opens a single pool instead of one per concern.
+    When ``IIMS_DATABASE_URL`` is unset the app runs on the in-memory dev adapters
+    and there is no engine. The engine is lazy (construction never connects) and the
+    schema is owned by Alembic, so this never creates tables.
     """
     if settings.database_url:
-        return SqlAlchemyAuditRepository(build_engine(settings.database_url))
+        return build_engine(settings.database_url)
+    return None
+
+
+def _audit_repository(engine: sa.Engine | None) -> AuditRepository:
+    """Pick the audit repository: SQLAlchemy when an engine exists, else in-memory."""
+    if engine is not None:
+        return SqlAlchemyAuditRepository(engine)
     return InMemoryAuditRepository()
 
 
-def _build_workflow_handler(settings: Settings) -> WorkflowCommandHandler:
+def _build_workflow_handler(engine: sa.Engine | None) -> WorkflowCommandHandler:
     """Build the workflow command handler for the running environment.
 
-    Mirrors the audit repository selection: when ``IIMS_DATABASE_URL`` is set the
-    handler persists through the SQLAlchemy adapters (real compare-and-set), else it
-    uses the in-memory dev adapters. The engine is lazy and the schema is owned by
-    Alembic, so construction neither connects nor creates tables. Time is injected so
-    the domain never reads the system clock directly.
+    Mirrors the audit repository selection: with an engine the handler persists
+    through the SQLAlchemy adapters (real compare-and-set), else it uses the
+    in-memory dev adapters. Time is injected so the domain never reads the system
+    clock directly.
     """
-    if settings.database_url:
-        engine = build_engine(settings.database_url)
+    if engine is not None:
         repository: ApplicationRepository = SqlAlchemyApplicationRepository(engine)
         idempotency: IdempotencyStore = SqlAlchemyIdempotencyStore(engine)
     else:
@@ -84,6 +92,21 @@ class HealthResponse(BaseModel):
     environment: str
 
 
+class ReadinessCheckResponse(BaseModel):
+    """One dependency's readiness outcome in the readiness payload."""
+
+    name: str
+    status: str
+    detail: str
+
+
+class ReadinessResponse(BaseModel):
+    """Readiness payload: overall status plus one entry per checked dependency."""
+
+    status: str
+    checks: list[ReadinessCheckResponse]
+
+
 def create_app(audit_repository: AuditRepository | None = None) -> FastAPI:
     """Build and configure the FastAPI application.
 
@@ -95,11 +118,15 @@ def create_app(audit_repository: AuditRepository | None = None) -> FastAPI:
     settings = get_settings()
     app = FastAPI(title=settings.app_name, version=__version__)
 
+    # One engine per app, shared by every persistence concern and the readiness
+    # probe. None when no database is configured (in-memory dev adapters).
+    engine = _build_engine(settings)
+
     # Compose the audit slice. The default in-memory repository is a dev/test
     # adapter (ADR-003 defers PostgreSQL); time and identity are injected so the
     # domain never reads the system clock directly.
     audit_service = AuditService(
-        repository=audit_repository or _default_repository(settings),
+        repository=audit_repository or _audit_repository(engine),
         clock=lambda: datetime.datetime.now(datetime.UTC),
         id_factory=lambda: uuid.uuid4().hex,
     )
@@ -108,7 +135,7 @@ def create_app(audit_repository: AuditRepository | None = None) -> FastAPI:
     # Compose the workflow (BC-03/BC-06) command slice. Identity is the DEMO provider
     # (dev-only, no real login; Q-02 pending). The handler is reject-by-default and
     # keeps the machine audit and the human decision structurally separate.
-    workflow_handler = _build_workflow_handler(settings)
+    workflow_handler = _build_workflow_handler(engine)
     app.include_router(build_workflow_router(workflow_handler, DemoActorProvider()))
 
     @app.get("/health", response_model=HealthResponse, tags=["system"])
@@ -117,8 +144,9 @@ def create_app(audit_repository: AuditRepository | None = None) -> FastAPI:
 
         Why liveness-only: the bootstrap backend must start and respond before
         PostgreSQL or the worker exist. Readiness (database and required
-        dependencies) is a separate future endpoint per docs/03 section 13, so
-        this route never claims the whole system is ready.
+        dependencies) is the separate ``/ready`` endpoint per docs/03 section 13,
+        so this route never claims the whole system is ready and never fails just
+        because a dependency is down.
         """
         current = get_settings()
         return HealthResponse(
@@ -126,6 +154,27 @@ def create_app(audit_repository: AuditRepository | None = None) -> FastAPI:
             service=current.app_name,
             version=__version__,
             environment=current.environment,
+        )
+
+    @app.get("/ready", response_model=ReadinessResponse, tags=["system"])
+    def ready(response: Response) -> ReadinessResponse:
+        """Return readiness: a real probe of the configured dependencies.
+
+        Returns 200 when ready and 503 when not, the convention an orchestrator's
+        readiness probe expects. Today the only dependency is the database; the
+        durable worker and the AI/VLM runtime are a separate capability (docs/03
+        section 13) and are not asserted here. The database probe runs ``SELECT 1``
+        and reports failures by error class only, so the DSN never leaks.
+        """
+        report = evaluate_readiness(engine)
+        if not report.ready:
+            response.status_code = 503
+        return ReadinessResponse(
+            status=report.status,
+            checks=[
+                ReadinessCheckResponse(name=c.name, status=c.status, detail=c.detail)
+                for c in report.checks
+            ],
         )
 
     return app

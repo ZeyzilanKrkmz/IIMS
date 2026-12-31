@@ -10,7 +10,16 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 
+# Seconds to wait for a PostgreSQL TCP connect before giving up. Bounds any call
+# that opens a connection - including the readiness probe - so a hung or
+# unreachable host surfaces as a fast failure instead of blocking. psycopg honours
+# ``connect_timeout``; SQLite is file-local and takes no such argument.
+_PG_CONNECT_TIMEOUT_SECONDS = 5
+
 
 def build_engine(url: str) -> sa.Engine:
     """Create a SQLAlchemy engine for ``url`` (e.g. a PostgreSQL DSN)."""
-    return sa.create_engine(url, pool_pre_ping=True, future=True)
+    connect_args: dict[str, object] = {}
+    if url.startswith(("postgresql://", "postgresql+")):
+        connect_args["connect_timeout"] = _PG_CONNECT_TIMEOUT_SECONDS
+    return sa.create_engine(url, pool_pre_ping=True, future=True, connect_args=connect_args)
