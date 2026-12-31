@@ -35,6 +35,9 @@ describe("submitRevisionToCommission", () => {
     expect(result.ok).toBe(true);
     expect(result.message).toMatch(/SUBMITTED/);
     expect(result.message).toMatch(/sürüm 2/);
+    // Ekranin yansitabilmesi icin gercek durum da doner.
+    expect(result.state?.status).toBe("SUBMITTED");
+    expect(result.state?.version).toBe(2);
     // Submit, create'in döndürdüğü sürümle (1) çağrılır.
     expect(vi.mocked(submitApplication)).toHaveBeenCalledWith(
       "demo-app-bsv-2026-0147",
@@ -62,6 +65,8 @@ describe("submitRevisionToCommission", () => {
 
     expect(result.ok).toBe(false);
     expect(result.message).toMatch(/INVALID_TRANSITION/);
+    // Durum okunamadi: ekran mock'a dusmeli, sahte durum uydurulmamali.
+    expect(result.state).toBeNull();
   });
 
   it("ağ hatasında sunucuya bağlanılamadığını bildirir", async () => {

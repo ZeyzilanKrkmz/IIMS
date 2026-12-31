@@ -7,7 +7,8 @@ import { Button } from "@/components/Button";
 import { RouteLine } from "@/components/RouteLine";
 import { DocumentStack } from "@/components/DocumentStack";
 import { Upload } from "@/components/Upload";
-import { RouteSendButton } from "@/components/RouteSendButton";
+import { RouteSendButton, type SendResult } from "@/components/RouteSendButton";
+import { StatusBadge } from "@/components/StatusBadge";
 import { GradientText } from "@/components/GradientText";
 import { PosterWindow, PosterLabel } from "@/components/PosterWindow";
 import { Tilt3D } from "@/components/Tilt3D";
@@ -23,10 +24,18 @@ import { IconMorph } from "@/components/IconMorph";
 import { IconPending, IconCheck } from "@/components/icons";
 import { TILT_SPRING } from "@/lib/motion";
 import { useAuditLedger } from "@/lib/useAuditLedger";
-import { ApiError } from "@/lib/api";
+import { ApiError, type ApplicationState } from "@/lib/api";
 import { submitRevisionToCommission } from "@/lib/submitRevision";
+import { applicationStatus } from "@/lib/status";
 import { summarize, metaFor } from "@/mock/audit";
-import { STUDENT_ROUTE, STUDENT_DOCUMENTS, STUDENT_ACTIVITY, EK1_REVISIONS } from "@/mock/workflow";
+import {
+  STUDENT_ROUTE,
+  STUDENT_DOCUMENTS,
+  STUDENT_ACTIVITY,
+  EK1_REVISIONS,
+  type RouteStage,
+  type ActivityEntry,
+} from "@/mock/workflow";
 
 /** M26 kapsaminda bir stajin alabilecegi isgunu araligi (S1 penceresi). */
 const MIN_WORKDAYS = 1;
@@ -65,12 +74,50 @@ export function StudentOverview() {
   const [confirmed, setConfirmed] = useState(false);
   const [dismissed, setDismissed] = useState<string[]>([]);
 
+  // Gonderme sonrasi SUNUCUNUN bildirdigi gercek basvuru durumu. null iken ekran
+  // mock akisini gosterir; okuma ucu olmadigi icin sayfa yenilenince sifirlanir
+  // (oturum-ici yansitma, TASK-018). Hata halinde son bilinen durum korunur.
+  const [appState, setAppState] = useState<ApplicationState | null>(null);
+  const statusView = appState ? applicationStatus(appState.status) : null;
+
+  async function handleSendRevision(): Promise<SendResult> {
+    const outcome = await submitRevisionToCommission();
+    if (outcome.state) setAppState(outcome.state);
+    return { ok: outcome.ok, message: outcome.message };
+  }
+
+  // Rota: gercek durum bilindiginde "komisyon" asamasinin NOTU sunucu durumunu
+  // tasir. Asama DURUMU (done/active/..) repaint EDILMEZ: resmi gecis tanimi
+  // PROPOSED oldugundan uydurma ilerleme atanmaz (s.7.1).
+  const route: RouteStage[] = appState
+    ? STUDENT_ROUTE.map((s) =>
+        s.id === "commission"
+          ? {
+              ...s,
+              note: `Başvuru gönderildi — sunucu durumu: ${appState.status} (sürüm ${appState.version})`,
+            }
+          : s,
+      )
+    : STUDENT_ROUTE;
+
+  // Gercek gonderim, "Son hareketler"e gercek bir kayit dusurur (mock degil).
+  const liveActivity: ActivityEntry[] = appState
+    ? [
+        {
+          id: "live-submit",
+          at: "şimdi",
+          text: `Komisyona gönderildi — sunucu durumu: ${appState.status} (sürüm ${appState.version})`,
+          kind: "note",
+        },
+      ]
+    : [];
+
   const workdayError =
     Number.isNaN(workdays) || workdays < MIN_WORKDAYS || workdays > MAX_WORKDAYS
       ? `İş günü ${MIN_WORKDAYS}–${MAX_WORKDAYS} aralığında olmalı. Girilen değer bu aralıkta değil.`
       : null;
 
-  const activity = STUDENT_ACTIVITY.filter((a) => !dismissed.includes(a.id));
+  const activity = [...liveActivity, ...STUDENT_ACTIVITY].filter((a) => !dismissed.includes(a.id));
 
   function trackArt(event: ReactPointerEvent<HTMLDivElement>) {
     if (reduced) return;
@@ -154,7 +201,7 @@ export function StudentOverview() {
             <RouteSendButton
               label="Revizyonu komisyona gönder"
               idleHint="Gönderim gerçek workflow uç noktasına gider; sonucu sunucu belirler. Kimlik bu sürümde DEMO'dur, gerçek giriş yoktur."
-              onSend={submitRevisionToCommission}
+              onSend={handleSendRevision}
             />
           </BentoLayer>
         </BentoCard>
@@ -218,11 +265,19 @@ export function StudentOverview() {
                 <span className={styles.cardEyebrow}>Rota</span>
                 <h3 className={styles.cardTitle}>Staj sürecinde neredesiniz?</h3>
               </div>
-              {activeStage && <LiveDot state="live" label={`Etkin aşama: ${activeStage.label}`} />}
+              {statusView ? (
+                <StatusBadge
+                  tone={statusView.tone}
+                  glyph={statusView.glyph}
+                  label={`Başvuru durumu: ${statusView.label} · sürüm ${appState?.version}`}
+                />
+              ) : (
+                activeStage && <LiveDot state="live" label={`Etkin aşama: ${activeStage.label}`} />
+              )}
             </div>
           </BentoLayer>
           <BentoLayer depth={2}>
-            <RouteLine stages={STUDENT_ROUTE} ariaLabel="Staj süreci aşamaları" />
+            <RouteLine stages={route} ariaLabel="Staj süreci aşamaları" />
           </BentoLayer>
           <BentoLayer depth={1}>
             <p className={styles.countsNote}>

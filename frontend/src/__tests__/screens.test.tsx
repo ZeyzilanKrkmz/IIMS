@@ -157,6 +157,13 @@ describe("Öğrenci genel bakış", () => {
     // Sunucu DRAFT->SUBMITTED dondurdugu icin "Gönderildi"; mesaj sunucu durumunu tasir.
     expect(await screen.findByRole("button", { name: "Gönderildi" })).toBeInTheDocument();
     expect(screen.getByText(/durum: SUBMITTED/)).toBeInTheDocument();
+
+    // Durum ekranin geri kalanina YANSIR (TASK-018): rota kartinda gercek durum
+    // rozeti ve "Son hareketler"de gercek bir kayit.
+    expect(screen.getByText(/Başvuru durumu: Komisyona iletildi · sürüm 2/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Komisyona gönderildi — sunucu durumu: SUBMITTED \(sürüm 2\)/),
+    ).toBeInTheDocument();
     // Honesty: basarisizlik yolunun sahte onay gostermedigi submit-revision.test.ts'te.
   });
 

@@ -56,6 +56,36 @@ export function docStatus(state: DocState): StatusView {
   }
 }
 
+/*
+ * Workflow basvuru durumu (backend `ApplicationStatus`) -> gorsel durum.
+ *
+ * Etiket, SUNUCUNUN bildirdigi ham durumun okunabilir TR karsiligidir; resmi
+ * gecis tanimi (kim/hangi kosulda ilerletir) docs/00 s.3'te hala PROPOSED
+ * oldugu icin bu bir SUREC IDDIASI degildir, yalnizca mevcut durumun etiketidir.
+ * Bilinmeyen bir deger geldiginde ham kod gosterilir (uydurma etiket yok).
+ */
+export function applicationStatus(status: string): StatusView {
+  switch (status) {
+    case "DRAFT":
+      return { tone: "neutral", label: "Taslak", glyph: "•" };
+    case "SUBMITTED":
+      return { tone: "info", label: "Komisyona iletildi", glyph: "→" };
+    case "VALIDATING":
+      return { tone: "info", label: "Koordinatör doğrulamasında", glyph: "⟳" };
+    case "REVIEW_PENDING":
+      return { tone: "warning", label: "Komisyon incelemesinde", glyph: "!" };
+    case "REVISION_REQUIRED":
+      return { tone: "warning", label: "Revizyon isteniyor", glyph: "↩" };
+    case "APPROVED":
+      return { tone: "success", label: "Onaylandı", glyph: "✓" };
+    case "REJECTED":
+      return { tone: "error", label: "Reddedildi", glyph: "✕" };
+    default:
+      // ADMIN_PENDING/ACTIVE/.. ve beklenmeyen degerler: ham kodu goster.
+      return { tone: "neutral", label: status, glyph: "?" };
+  }
+}
+
 /** Mod etiketi: K deterministik, V gorsel model, H gorsel + yapi. */
 export function modeLabel(mode: "K" | "V" | "H"): string {
   if (mode === "K") return "K — deterministik";

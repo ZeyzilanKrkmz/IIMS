@@ -8,13 +8,23 @@
  * (INV-16: makine sonucu kapi degildir; karari komisyon verir).
  */
 import { ApiError, createApplication, submitApplication } from "@/lib/api";
+import type { ApplicationState } from "@/lib/api";
 import type { SendResult } from "@/components/RouteSendButton";
 
 const DEMO_APP_ID = "demo-app-bsv-2026-0147";
 const DEMO_ORG = "Örnek Teknoloji A.Ş. (sentetik)";
 const DEMO_INTERNSHIP_TYPE = "GÖNÜLLÜ";
 
-export async function submitRevisionToCommission(): Promise<SendResult> {
+/**
+ * Gonderme sonucu. `SendResult`e ek olarak SUNUCUNUN bildirdigi gercek basvuru
+ * durumunu tasir ki ekran bunu yansitabilsin. Durum okunamadiginda (ag/HTTP
+ * hatasi) `state` null kalir: ekran eski/mock duruma duser, sahte durum uydurmaz.
+ */
+export interface SubmitRevisionOutcome extends SendResult {
+  state: ApplicationState | null;
+}
+
+export async function submitRevisionToCommission(): Promise<SubmitRevisionOutcome> {
   try {
     // 1. Basvuruyu idempotent olustur (varsa mevcut durumu doner).
     const app = await createApplication({
@@ -27,6 +37,7 @@ export async function submitRevisionToCommission(): Promise<SendResult> {
     if (app.status !== "DRAFT") {
       return {
         ok: false,
+        state: app,
         message: `Zaten komisyona gönderilmiş (durum: ${app.status}). Bu sürümde başvuru sıfırlanmaz; yeni revizyon için komisyon kararı gerekir.`,
       };
     }
@@ -35,6 +46,7 @@ export async function submitRevisionToCommission(): Promise<SendResult> {
     const submitted = await submitApplication(DEMO_APP_ID, app.version, `submit-${DEMO_APP_ID}`);
     return {
       ok: true,
+      state: submitted,
       message: `Komisyona gönderildi (durum: ${submitted.status}, sürüm ${submitted.version}). Makine denetimi ayrı bir kayıttır; kabul/ret kararını komisyon verir.`,
     };
   } catch (error) {
@@ -42,9 +54,10 @@ export async function submitRevisionToCommission(): Promise<SendResult> {
       const code = error.reasonCode ?? String(error.status);
       return {
         ok: false,
+        state: null,
         message: `Gönderilemedi (${code}). Sunucu durumu korunur; sahte onay gösterilmez.`,
       };
     }
-    return { ok: false, message: "Gönderilemedi: sunucuya bağlanılamadı." };
+    return { ok: false, state: null, message: "Gönderilemedi: sunucuya bağlanılamadı." };
   }
 }

@@ -7,6 +7,22 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 ## [Unreleased]
 
 ### Added
+- TASK-018: gönderim sonrası gerçek workflow durumu öğrenci ekranına yansıtıldı
+  (oturum-içi).
+  - `frontend/src/lib/submitRevision.ts`: `SubmitRevisionOutcome` artık sunucunun
+    bildirdiği gerçek `ApplicationState`'i de taşır (hata halinde `state=null`).
+  - `frontend/src/lib/status.ts`: `applicationStatus()` 13 backend durumunu
+    tone+etiket+glyph'e çevirir; bilinmeyen değerde ham kodu gösterir. Resmi geçiş
+    tanımı PROPOSED olduğu için bu bir süreç iddiası değil, sunucu durumunun TR
+    etiketidir.
+  - `frontend/src/screens/StudentOverview.tsx`: gönderim sonrası rota kartında
+    gerçek durum rozeti ("Başvuru durumu: ... · sürüm N"), `commission` aşama
+    notu sunucu durumunu taşır (aşama durumu repaint edilmez), "Son hareketler"e
+    gerçek bir kayıt düşer. Hata halinde mock korunur.
+  - Testler: `submit-revision.test.ts` `state` dönüşünü, `screens.test.tsx`
+    gönderim testi rozet+hareket yansımasını, E2E rota rozetini doğrular.
+  - `npx playwright test` 4/4 PASS; `python scripts/gate.py` tam mod PASS=9;
+    65 vitest PASS.
 - TASK-017: "Revizyonu komisyona gönder" butonu gerçek workflow API'sine bağlandı.
   - `frontend/src/lib/api.ts`: `createApplication` / `submitApplication`; dev-only
     `X-Demo-Actor: demo-student:STUDENT` header'ı (gerçek login yok, Q-02).

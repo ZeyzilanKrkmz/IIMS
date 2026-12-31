@@ -22,4 +22,8 @@ test("revizyonu komisyona gonder butonu gercek workflow'a yazar", async ({ page 
 
   // Baglanti hatasi gorunmez: yazma yolu gercekten sunucuya ulasti.
   await expect(page.getByText(/sunucuya bağlanılamadı/)).toHaveCount(0);
+
+  // Durum ekranin geri kalanina yansir (TASK-018): rota kartinda gercek durum
+  // rozeti. Yeni gonderimde SUBMITTED, retry'de zaten gonderilmis bir ileri durum.
+  await expect(page.getByText(/Başvuru durumu:/)).toBeVisible();
 });
