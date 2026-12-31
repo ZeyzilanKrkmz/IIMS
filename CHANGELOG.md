@@ -7,6 +7,20 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 ## [Unreleased]
 
 ### Added
+- TASK-021: workflow okuma ucu `GET /api/v1/applications/{id}` (sahip-okuma).
+  - `app/modules/workflow/application/query_service.py`: `ApplicationQueryService`
+    (CQRS okuma tarafı); komut handler'ıyla **aynı repository'yi** paylaşır, böylece
+    bir okuma komutların yazdığını görür. Yetkilendirme komutlarla aynı D4 şeklinde:
+    kimlik + izin (`APPLICATION_READ_OWN`) + nesne scope (sahiplik).
+  - `app/modules/workflow/guards.py`: `check_read_access` - eksik/sahipsiz/izinsiz
+    hepsi aynı genel 403 reddi (varlık veya sahiplik ifşası yok), komut tarafındaki
+    safe-denial ile birebir.
+  - `app/api/v1/applications.py`: `GET /applications/{id}` (401 aktörsüz, 403 safe-
+    denial, 200 başarı); `app/main.py` `_build_workflow` handler + query service'i
+    tek repository ile kurar. Yalnızca sahip-okuma; reviewer/coordinator okuma ve
+    atama scope'u bilinçle ertelendi (uydurma resmi kural yok).
+  - Doğrulandı: backend 353 passed + 2 skipped (6 yeni test), mypy --strict + ruff
+    temiz, `gate.py --quick` PASS=5.
 - TASK-020: readiness ucu `GET /ready` eklendi (docs/03 §13).
   - `app/core/readiness.py`: saf `evaluate_readiness(engine)`; veritabanı için
     gerçek `SELECT 1` koşar. Hata halinde yalnızca SQLAlchemy hata sınıfı

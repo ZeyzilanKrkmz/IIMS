@@ -217,6 +217,58 @@ class WorkflowApiTest(unittest.TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(response.json()["detail"]["reason_code"], "FORBIDDEN")
 
+    # --- owner read (GET) -------------------------------------------------
+
+    def _read(self, application_id: str, *, actor: str | None = STUDENT):
+        headers = {} if actor is None else self._headers(actor)
+        return self.client.get(f"/api/v1/applications/{application_id}", headers=headers)
+
+    def test_owner_reads_own_application(self):
+        self._create("app-20", actor=STUDENT)
+        response = self._read("app-20", actor=STUDENT)
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["application_id"], "app-20")
+        self.assertEqual(body["owner_id"], "stu-1")
+        self.assertEqual(body["status"], "DRAFT")
+        self.assertEqual(body["version"], 1)
+
+    def test_read_reflects_a_committed_transition(self):
+        # The query service shares the command repository, so a read sees writes.
+        self._create("app-21", actor=STUDENT)
+        self._submit("app-21", 1, actor=STUDENT)
+        body = self._read("app-21", actor=STUDENT).json()
+        self.assertEqual(body["status"], "SUBMITTED")
+        self.assertEqual(body["version"], 2)
+
+    def test_read_by_non_owner_is_403(self):
+        self._create("app-22", actor=STUDENT)
+        response = self._read("app-22", actor=OTHER_STUDENT)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["detail"]["reason_code"], "FORBIDDEN")
+
+    def test_read_missing_application_is_403_not_404(self):
+        # Safe denial: a student holds read permission, so the request reaches the
+        # load step; a missing resource denies with 403, never 404.
+        response = self._read("ghost", actor=STUDENT)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["detail"]["reason_code"], "FORBIDDEN")
+
+    def test_read_without_actor_is_401(self):
+        response = self._read("app-20", actor=None)
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json()["detail"]["reason_code"], "AUTH_REQUIRED")
+
+    def test_read_by_role_without_read_permission_is_403(self):
+        # COORDINATOR and SYSTEM_ADMIN lack application.read_own: role alone never
+        # grants a read of a student's application (D4). Denied before ownership
+        # even matters, so it cannot probe existence either.
+        self._create("app-23", actor=STUDENT)
+        for actor in (COORDINATOR, SYSTEM_ADMIN):
+            response = self._read("app-23", actor=actor)
+            self.assertEqual(response.status_code, 403)
+            self.assertEqual(response.json()["detail"]["reason_code"], "FORBIDDEN")
+
 
 if __name__ == "__main__":
     unittest.main()

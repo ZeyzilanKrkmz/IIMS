@@ -37,6 +37,7 @@ from app.modules.workflow.adapters.sql.sqlalchemy_application_repository import 
 )
 from app.modules.workflow.application.command_handler import WorkflowCommandHandler
 from app.modules.workflow.application.ports import ApplicationRepository, IdempotencyStore
+from app.modules.workflow.application.query_service import ApplicationQueryService
 
 __version__ = "0.1.0"
 
@@ -62,12 +63,15 @@ def _audit_repository(engine: sa.Engine | None) -> AuditRepository:
     return InMemoryAuditRepository()
 
 
-def _build_workflow_handler(engine: sa.Engine | None) -> WorkflowCommandHandler:
-    """Build the workflow command handler for the running environment.
+def _build_workflow(
+    engine: sa.Engine | None,
+) -> tuple[WorkflowCommandHandler, ApplicationQueryService]:
+    """Build the workflow command handler and the read-side query service.
 
-    Mirrors the audit repository selection: with an engine the handler persists
-    through the SQLAlchemy adapters (real compare-and-set), else it uses the
-    in-memory dev adapters. Time is injected so the domain never reads the system
+    Mirrors the audit repository selection: with an engine both share the SQLAlchemy
+    adapters (real compare-and-set), else the in-memory dev adapters. The handler and
+    the query service share ONE repository instance so a read observes what the
+    commands have written. Time is injected so the domain never reads the system
     clock directly.
     """
     if engine is not None:
@@ -76,11 +80,12 @@ def _build_workflow_handler(engine: sa.Engine | None) -> WorkflowCommandHandler:
     else:
         repository = InMemoryApplicationRepository()
         idempotency = InMemoryIdempotencyStore()
-    return WorkflowCommandHandler(
+    handler = WorkflowCommandHandler(
         repository=repository,
         idempotency=idempotency,
         clock=lambda: datetime.datetime.now(datetime.UTC),
     )
+    return handler, ApplicationQueryService(repository)
 
 
 class HealthResponse(BaseModel):
@@ -135,8 +140,8 @@ def create_app(audit_repository: AuditRepository | None = None) -> FastAPI:
     # Compose the workflow (BC-03/BC-06) command slice. Identity is the DEMO provider
     # (dev-only, no real login; Q-02 pending). The handler is reject-by-default and
     # keeps the machine audit and the human decision structurally separate.
-    workflow_handler = _build_workflow_handler(engine)
-    app.include_router(build_workflow_router(workflow_handler, DemoActorProvider()))
+    workflow_handler, workflow_query = _build_workflow(engine)
+    app.include_router(build_workflow_router(workflow_handler, DemoActorProvider(), workflow_query))
 
     @app.get("/health", response_model=HealthResponse, tags=["system"])
     def health() -> HealthResponse:

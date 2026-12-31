@@ -43,6 +43,21 @@ def check_object_scope(actor: Actor, command: Command, app: Application) -> None
         raise AuthorizationError("not permitted for this resource")
 
 
+def check_read_access(actor: Actor, app: Application | None) -> None:
+    """Owner read (APPLICATION_READ_OWN): identity + permission + object scope.
+
+    The actor must hold the read-own permission AND own the application. A missing
+    (``None``) or non-owned application raises the same generic denial, so a read
+    never reveals whether an application exists or whose it is (docs/04 section 10),
+    exactly like the command-side safe denial. A read is side-effect free, so the
+    load happens before this check; an unauthorized role simply learns nothing.
+    """
+    if not actor.has_permission(Permission.APPLICATION_READ_OWN):
+        raise AuthorizationError(f"role {actor.role.value} lacks application.read_own")
+    if app is None or app.owner_id != actor.actor_id:
+        raise AuthorizationError("not permitted for this resource")
+
+
 def check_version(app: Application, expected_version: int) -> None:
     """G-02: the caller's expected version must match the stored aggregate."""
     if app.version != expected_version:
