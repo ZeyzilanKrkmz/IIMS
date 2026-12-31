@@ -24,6 +24,7 @@ import { IconPending, IconCheck } from "@/components/icons";
 import { TILT_SPRING } from "@/lib/motion";
 import { useAuditLedger } from "@/lib/useAuditLedger";
 import { ApiError } from "@/lib/api";
+import { submitRevisionToCommission } from "@/lib/submitRevision";
 import { summarize, metaFor } from "@/mock/audit";
 import { STUDENT_ROUTE, STUDENT_DOCUMENTS, STUDENT_ACTIVITY, EK1_REVISIONS } from "@/mock/workflow";
 
@@ -152,12 +153,8 @@ export function StudentOverview() {
           <BentoLayer depth={2} className={styles.nextActions}>
             <RouteSendButton
               label="Revizyonu komisyona gönder"
-              idleHint="Gönderim sonucu sunucudan gelir; bu sürümde uç nokta bağlı değildir."
-              onSend={async () => ({
-                ok: false,
-                message:
-                  "Gönderilemedi: bu sürümde başvuru gönderme uç noktası yok (backend bağlı değil). Hiçbir kayıt oluşturulmadı.",
-              })}
+              idleHint="Gönderim gerçek workflow uç noktasına gider; sonucu sunucu belirler. Kimlik bu sürümde DEMO'dur, gerçek giriş yoktur."
+              onSend={submitRevisionToCommission}
             />
           </BentoLayer>
         </BentoCard>

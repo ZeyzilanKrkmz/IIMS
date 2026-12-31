@@ -26,6 +26,25 @@ vi.mock("@/lib/api", async () => {
       rule_count: MOCK_LEDGER.results.length,
     })),
     getAuditResults: vi.fn(async () => MOCK_LEDGER),
+    // Workflow gonderme: DRAFT olustur -> SUBMITTED gonder (sunucu-surumlu basari).
+    createApplication: vi.fn(async () => ({
+      application_id: "demo-app-bsv-2026-0147",
+      owner_id: "demo-student",
+      status: "DRAFT",
+      version: 1,
+      internship_type: "GÖNÜLLÜ",
+      organization_name: "Örnek Teknoloji A.Ş. (sentetik)",
+      submitted_at: null,
+    })),
+    submitApplication: vi.fn(async () => ({
+      application_id: "demo-app-bsv-2026-0147",
+      owner_id: "demo-student",
+      status: "SUBMITTED",
+      version: 2,
+      internship_type: "GÖNÜLLÜ",
+      organization_name: "Örnek Teknoloji A.Ş. (sentetik)",
+      submitted_at: "2026-12-31T00:00:00Z",
+    })),
   };
 });
 
@@ -129,16 +148,16 @@ describe("Öğrenci genel bakış", () => {
     expect((await screen.findAllByText("Durum bilinmiyor")).length).toBeGreaterThan(0);
   });
 
-  it("gönderim sahte başarı göstermez, gerçek hatayı bildirir", async () => {
+  it("gönderim butonu gerçek workflow sonucunu gösterir (sunucu-sürümlü başarı)", async () => {
     const user = userEvent.setup();
     renderRouted(<StudentOverview />);
 
     await user.click(screen.getByRole("button", { name: /Revizyonu komisyona gönder/i }));
 
-    // Buton "Gönderildi" demez; gercek sonucu (hata) bildirir.
-    expect(await screen.findByRole("button", { name: "Gönderilemedi" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Gönderildi" })).not.toBeInTheDocument();
-    expect(screen.getByText(/Hiçbir kayıt oluşturulmadı/i)).toBeInTheDocument();
+    // Sunucu DRAFT->SUBMITTED dondurdugu icin "Gönderildi"; mesaj sunucu durumunu tasir.
+    expect(await screen.findByRole("button", { name: "Gönderildi" })).toBeInTheDocument();
+    expect(screen.getByText(/durum: SUBMITTED/)).toBeInTheDocument();
+    // Honesty: basarisizlik yolunun sahte onay gostermedigi submit-revision.test.ts'te.
   });
 
   it("belge destesi otomatik dönmez; kullanıcı kontrolüyle ilerler", async () => {

@@ -1,0 +1,50 @@
+/*
+ * "Revizyonu komisyona gonder" akisinin gercek workflow API'sine baglanmasi.
+ *
+ * Yasam dongusu: CreateApplication (DRAFT) -> SubmitApplication (SUBMITTED). Sonuc
+ * SUNUCUDAN gelir; sahte onay uretilmez (RouteSendButton durustluk sozlesmesi).
+ * Tek-basvuru modeli: sabit demo application_id; backend in-memory oldugundan
+ * yeniden baslayinca sifirlanir. Makine denetimi FAIL bulsa bile submit engellenmez
+ * (INV-16: makine sonucu kapi degildir; karari komisyon verir).
+ */
+import { ApiError, createApplication, submitApplication } from "@/lib/api";
+import type { SendResult } from "@/components/RouteSendButton";
+
+const DEMO_APP_ID = "demo-app-bsv-2026-0147";
+const DEMO_ORG = "Örnek Teknoloji A.Ş. (sentetik)";
+const DEMO_INTERNSHIP_TYPE = "GÖNÜLLÜ";
+
+export async function submitRevisionToCommission(): Promise<SendResult> {
+  try {
+    // 1. Basvuruyu idempotent olustur (varsa mevcut durumu doner).
+    const app = await createApplication({
+      idempotency_key: `create-${DEMO_APP_ID}`,
+      application_id: DEMO_APP_ID,
+      internship_type: DEMO_INTERNSHIP_TYPE,
+      organization_name: DEMO_ORG,
+    });
+
+    if (app.status !== "DRAFT") {
+      return {
+        ok: false,
+        message: `Zaten komisyona gönderilmiş (durum: ${app.status}). Bu sürümde başvuru sıfırlanmaz; yeni revizyon için komisyon kararı gerekir.`,
+      };
+    }
+
+    // 2. DRAFT -> SUBMITTED.
+    const submitted = await submitApplication(DEMO_APP_ID, app.version, `submit-${DEMO_APP_ID}`);
+    return {
+      ok: true,
+      message: `Komisyona gönderildi (durum: ${submitted.status}, sürüm ${submitted.version}). Makine denetimi ayrı bir kayıttır; kabul/ret kararını komisyon verir.`,
+    };
+  } catch (error) {
+    if (error instanceof ApiError) {
+      const code = error.reasonCode ?? String(error.status);
+      return {
+        ok: false,
+        message: `Gönderilemedi (${code}). Sunucu durumu korunur; sahte onay gösterilmez.`,
+      };
+    }
+    return { ok: false, message: "Gönderilemedi: sunucuya bağlanılamadı." };
+  }
+}

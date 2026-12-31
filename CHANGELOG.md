@@ -7,6 +7,20 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 ## [Unreleased]
 
 ### Added
+- TASK-017: "Revizyonu komisyona gönder" butonu gerçek workflow API'sine bağlandı.
+  - `frontend/src/lib/api.ts`: `createApplication` / `submitApplication`; dev-only
+    `X-Demo-Actor: demo-student:STUDENT` header'ı (gerçek login yok, Q-02).
+  - `frontend/src/lib/submitRevision.ts`: create→submit orkestrasyonu, tek-başvuru
+    (sabit demo id). Sonuç **sunucudan** gelir: başarı (SUBMITTED + sürüm),
+    "zaten gönderildi" veya hata; **sahte onay üretilmez**. Makine denetimi FAIL
+    bulsa da submit engellenmez (INV-16: makine sonucu kapı değildir, karar komisyonun).
+  - `StudentOverview`: sabit `ok:false` onSend yerine gerçek `submitRevisionToCommission`.
+  - `submit-revision.test.ts` (4 vitest): başarı + submit'in doğru sürümle çağrılması,
+    zaten-gönderildi, workflow hatası (reason_code), ağ hatası; `screens.test.tsx`
+    gönderim testi gerçek sunucu-sürümlü başarıyı doğrular. E2E `submit-revision.spec.ts`
+    gerçek backend'e yazar (DRAFT→SUBMITTED), bağlantı hatası olmaz.
+  - `npx playwright test` 4/4 PASS; `python scripts/gate.py` tam mod PASS=9;
+    65 vitest PASS.
 - TASK-016: Playwright uçtan uca (E2E) smoke testi + gate entegrasyonu.
   - `frontend/playwright.config.ts`: `webServer` hem backend'i (uvicorn `:8000`)
     hem frontend'i (Vite `:5173`) başlatır, hazır bekler ve kapatır; test kendi

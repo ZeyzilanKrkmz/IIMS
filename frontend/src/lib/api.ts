@@ -59,3 +59,53 @@ export function createAudit(requestKey: string, fixture: string): Promise<AuditR
 export function getAuditResults(runId: string): Promise<AuditResultsResponse> {
   return request<AuditResultsResponse>(`/api/v1/audits/${encodeURIComponent(runId)}/results`);
 }
+
+/*
+ * Workflow (basvuru yasam dongusu) komut ucu. DEV-ONLY kimlik: gercek login yok;
+ * kimlik duz bir DEMO header ile tasinir (backend DemoActorProvider). Prod'da
+ * acilmamalidir (Q-02 bekliyor). Sentetik; gercek PII yok.
+ */
+const DEMO_STUDENT_HEADER: Record<string, string> = { "X-Demo-Actor": "demo-student:STUDENT" };
+
+/** Basvuru aggregate durumu (backend ApplicationResponse'un kullanilan alt kumesi). */
+export interface ApplicationState {
+  application_id: string;
+  owner_id: string;
+  status: string;
+  version: number;
+  internship_type: string | null;
+  organization_name: string | null;
+  submitted_at: string | null;
+}
+
+export interface CreateApplicationBody {
+  idempotency_key: string;
+  application_id: string;
+  internship_type?: string;
+  organization_name?: string;
+}
+
+/** DRAFT basvuru olustur (idempotent: ayni idempotency_key mevcut sonucu doner). */
+export function createApplication(body: CreateApplicationBody): Promise<ApplicationState> {
+  return request<ApplicationState>("/api/v1/applications", {
+    method: "POST",
+    headers: DEMO_STUDENT_HEADER,
+    body: JSON.stringify(body),
+  });
+}
+
+/** DRAFT -> SUBMITTED (sahip). expectedVersion es-zamanli degisime karsi CAS'tir. */
+export function submitApplication(
+  applicationId: string,
+  expectedVersion: number,
+  idempotencyKey: string,
+): Promise<ApplicationState> {
+  return request<ApplicationState>(
+    `/api/v1/applications/${encodeURIComponent(applicationId)}/submit`,
+    {
+      method: "POST",
+      headers: DEMO_STUDENT_HEADER,
+      body: JSON.stringify({ idempotency_key: idempotencyKey, expected_version: expectedVersion }),
+    },
+  );
+}
