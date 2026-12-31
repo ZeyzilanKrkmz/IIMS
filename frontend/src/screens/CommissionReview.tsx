@@ -11,7 +11,9 @@ import { LiveDot } from "@/components/LiveDot";
 import { IconMorph } from "@/components/IconMorph";
 import { IconCopy, IconCheck } from "@/components/icons";
 import { ruleStatus, modeLabel } from "@/lib/status";
-import { MOCK_LEDGER, metaFor, summarize } from "@/mock/audit";
+import { useAuditLedger } from "@/lib/useAuditLedger";
+import { ApiError } from "@/lib/api";
+import { metaFor, summarize } from "@/mock/audit";
 import { COMMISSION_CONTEXT, EK1_REVISIONS } from "@/mock/workflow";
 import { SCHEMATIC_REGIONS, SCHEMATIC_PAGES, regionFor } from "@/mock/schematic";
 import type { RuleResultDTO } from "@/types/audit";
@@ -38,8 +40,12 @@ export function CommissionReview() {
   const [copied, setCopied] = useState(false);
 
   const revision = EK1_REVISIONS.find((r) => r.id === revisionId)!;
-  // Sadece bu revizyona ait audit kaydi kullanilir.
-  const ledger = revision.runId === MOCK_LEDGER.run_id ? MOCK_LEDGER : null;
+  // Gercek backend'den bu revizyonun fixture'i icin ledger. fixture null ise
+  // sorgu calismaz ve ledger undefined kalir (bu revizyon icin kayit yok).
+  const query = useAuditLedger(revision.fixture, `audit-${revision.id}`);
+  const ledger = query.data ?? null;
+  const loading = query.isLoading && revision.fixture !== null;
+  const fetchError = query.isError ? (query.error as ApiError) : null;
 
   const rows: RuleResultDTO[] = useMemo(() => {
     if (!ledger) return [];
@@ -113,7 +119,7 @@ export function CommissionReview() {
         />
       </Section>
 
-      {!ledger ? (
+      {revision.fixture === null ? (
         <Section eyebrow="Denetim" title="Madde sonuçları" id="results-empty">
           <EmptyState title="Bu revizyon için makine denetim kaydı yok">
             <p>
@@ -123,7 +129,30 @@ export function CommissionReview() {
             </p>
           </EmptyState>
         </Section>
-      ) : (
+      ) : loading ? (
+        <Section eyebrow="Denetim" title="Madde sonuçları" id="results-loading">
+          <EmptyState title="Makine denetimi sonucu yükleniyor">
+            <p>
+              <strong>{revision.label}</strong> için denetim ledger'ı sunucudan alınıyor. Sonuç
+              gelene kadar hiçbir madde durumu gösterilmez (boş alan “uygun” anlamına gelmez).
+            </p>
+          </EmptyState>
+        </Section>
+      ) : fetchError ? (
+        <Section eyebrow="Denetim" title="Madde sonuçları" id="results-error">
+          <EmptyState title="Sonuç alınamadı">
+            <p>
+              Sunucudan denetim sonucu alınamadı
+              {fetchError.reasonCode ? ` (${fetchError.reasonCode})` : ""}. Bu, maddelerin uygun
+              olduğu anlamına gelmez; yalnızca sonucun şu an okunamadığını gösterir. Backend'in
+              çalıştığından emin olup tekrar deneyin.
+            </p>
+            <Button variant="secondary" onClick={() => query.refetch()}>
+              Tekrar dene
+            </Button>
+          </EmptyState>
+        </Section>
+      ) : !ledger ? null : (
         <Section
           eyebrow="Denetim"
           title="Belge ve madde sonuçları"

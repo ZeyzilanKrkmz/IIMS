@@ -90,15 +90,25 @@ export interface RevisionEntry {
   label: string;
   uploadedAt: string;
   active: boolean;
-  /** Bu revizyona ait audit run kimligi; secim gosterilen kaydi belirler. */
-  runId: string | null;
+  /**
+   * Bu revizyonun gercek denetiminin uzerinde kostugu sentetik MOCK fixture adi
+   * (backend `MOCK_DOCUMENTS`). null ise bu revizyon icin saklanmis denetim kaydi
+   * yok: baska bir revizyonun sonucu GOSTERILMEZ, sonuc UYDURULMAZ (s.7.2).
+   */
+  fixture: string | null;
 }
 
 export const EK1_REVISIONS: RevisionEntry[] = [
-  { id: "rev2", label: "Revizyon 2", uploadedAt: "28.12.2026", active: true, runId: "run_demo_0001" },
+  {
+    id: "rev2",
+    label: "Revizyon 2",
+    uploadedAt: "28.12.2026",
+    active: true,
+    fixture: "missing-student-no",
+  },
   // rev1'in makine denetimi kaydi saklanmadi: sonucu UYDURMAK yerine "kayit yok"
   // olarak gosterilir (gosterilen revizyon ile sonuc ayni kayda ait olmali, s.7.2).
-  { id: "rev1", label: "Revizyon 1", uploadedAt: "19.12.2026", active: false, runId: null },
+  { id: "rev1", label: "Revizyon 1", uploadedAt: "19.12.2026", active: false, fixture: null },
 ];
 
 export interface ActivityEntry {

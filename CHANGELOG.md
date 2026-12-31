@@ -7,6 +7,25 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 ## [Unreleased]
 
 ### Added
+- TASK-015: frontend audit OKUMA yolu gerçek backend'e bağlandı.
+  - `frontend/src/lib/api.ts`: tiplenmiş `createAudit` / `getAuditResults` +
+    `ApiError`. Ağ veya HTTP hatasında **sahte veri dönmez**; backend
+    `reason_code`'u korunur.
+  - `frontend/src/lib/useAuditLedger.ts`: denetimi (idempotent) oluşturup
+    ledger'ı çeken TanStack Query hook'u; `fixture === null` ise sorgu çalışmaz
+    (o revizyon için kayıt yok, sonuç uydurulmaz).
+  - `vite.config.ts`: dev proxy `/api` → backend (varsayılan `:8000`); aynı
+    kaynak, CORS yok, **backend değişmez**.
+  - `CommissionReview` ve `StudentOverview` artık MOCK yerine canlı ledger'dan
+    beslenir; **yükleme / hata / boş** durumları eklendi. Öğrenci "sıradaki iş"
+    anlatısı veri-güdümlü (ilk FAIL maddesinden türetilir), sabit "Madde 4"
+    metni kaldırıldı.
+  - Backend kapalıyken ekran açık "sunucuya bağlanılamadı" durumu gösterir
+    (dürüst raporlama; sessiz mock fallback yok).
+  - `frontend/.env.example` + README quick start (backend + frontend birlikte).
+  - 61 vitest PASS (6 yeni). Gerçek (mock'suz) backend teyidi TestClient ile:
+    `missing-student-no` → 25 satır, M1 FAIL, 7 NOT_EVALUATED. Canlı
+    tarayıcı+uvicorn E2E henüz koşulmadı.
 - TASK-011 slice-c: workflow komut API endpoint'leri (`app/api/v1/applications.py`).
   - Komut başına bir POST: `POST /api/v1/applications` (create),
     `.../submit`, `.../validation/start`, `.../validation/finalize`,

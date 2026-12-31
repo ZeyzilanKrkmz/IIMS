@@ -1,0 +1,61 @@
+/*
+ * Backend audit API istemcisi (docs/03 s.10).
+ *
+ * Taban adres varsayilan olarak bostur: Vite dev proxy `/api` isteklerini
+ * backend'e tasir (ayni kaynak, CORS yok). `VITE_API_BASE_URL` ile mutlak bir
+ * adres verilebilir. DURUSTLUK: ag/sunucu hatasinda SAHTE veri donmez; cagiran
+ * acik bir hata durumu gosterir.
+ */
+import type { AuditResultsResponse, AuditRunHeader } from "@/types/audit";
+
+const BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
+
+/** Bir API cagrisinin basarisiz oldugunu tasir; backend reason_code'u korunur. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly reasonCode: string | null;
+
+  constructor(status: number, reasonCode: string | null, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.reasonCode = reasonCode;
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${BASE}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    });
+  } catch {
+    // Ag seviyesinde ulasilamadi (sunucu kapali, DNS, CORS). Sahte sonuc uretmeyiz.
+    throw new ApiError(0, "NETWORK", "Sunucuya bağlanılamadı.");
+  }
+  if (!response.ok) {
+    let reasonCode: string | null = null;
+    try {
+      const body = (await response.json()) as { detail?: { reason_code?: string } };
+      reasonCode = body?.detail?.reason_code ?? null;
+    } catch {
+      // Govde JSON degil; reason_code yok.
+    }
+    throw new ApiError(response.status, reasonCode, `İstek başarısız (HTTP ${response.status}).`);
+  }
+  return (await response.json()) as T;
+}
+
+/** Bir sentetik MOCK fixture icin denetim calistir (idempotent: ayni request_key tekrar). */
+export function createAudit(requestKey: string, fixture: string): Promise<AuditRunHeader> {
+  return request<AuditRunHeader>("/api/v1/audits", {
+    method: "POST",
+    body: JSON.stringify({ request_key: requestKey, fixture }),
+  });
+}
+
+/** Bir calistirmanin tam ledger'ini kanonik madde sirasinda getir. */
+export function getAuditResults(runId: string): Promise<AuditResultsResponse> {
+  return request<AuditResultsResponse>(`/api/v1/audits/${encodeURIComponent(runId)}/results`);
+}

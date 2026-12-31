@@ -7,11 +7,12 @@ değildir. Bu depo küçük ve çalışan bir dikey dilimle başlar; aşamalı b
 - Kaynak gerçek: güncel kullanıcı görevi ve onaylı S1/S2 gereksinimleri → kök
   `AGENTS.md` + `docs/AGENT_BEHAVIOR_AND_ENGINEERING_STANDARDS.md` → `docs/00-08`.
 - Durum: backend tarafında 18/18 deterministik (K) EK-1 kuralı, MOCK audit
-  pipeline ve thin audit API; frontend tarafında `frontend/` altında MOCK
-  veriyle çalışan "Kampüs Rotası" arayüzü (bkz. `frontend/README.md` ve
-  `docs/DESIGN.md`). Gerçek OCR/VLM (V/H modları), canlı PostgreSQL/worker,
-  kimlik doğrulama ve gerçek belge yükleme **henüz yoktur**
-  (bkz. `docs/IMPLEMENTATION-STATUS.md`).
+  pipeline + thin audit API ve workflow komut API'si; frontend tarafında
+  `frontend/` altında "Kampüs Rotası" arayüzü. **Audit okuma yolu artık gerçek
+  backend'e baglıdır** (öğrenci özeti ve komisyon madde sonuçları canlı denetim
+  ledger'ından gelir; Vite dev proxy `/api` → backend). Workflow gönderme,
+  gerçek OCR/VLM (V/H modları), canlı PostgreSQL/worker, kimlik doğrulama ve
+  gerçek belge yükleme **henüz yoktur** (bkz. `docs/IMPLEMENTATION-STATUS.md`).
 
 ## Depo yapısı (mevcut durum)
 
@@ -83,6 +84,27 @@ curl http://localhost:8000/health
 ```
 
 Etkileşimli API dokümanı: http://localhost:8000/docs
+
+### Frontend (gerçek audit okuma yolu ile)
+
+Frontend'in audit ekranları gerçek backend'e bağlıdır. İki süreci birlikte
+çalıştırın; Vite dev sunucusu `/api` isteklerini backend'e yönlendirir (aynı
+kaynak, CORS yok):
+
+```bash
+# 1. terminal: backend (yukarıdaki gibi, port 8000)
+cd backend && python -m uvicorn app.main:app --reload --port 8000
+
+# 2. terminal: frontend
+cd frontend
+npm install           # ilk sefer
+npm run dev           # http://localhost:5173
+```
+
+Backend kapalıyken ekranlar **sahte veri göstermez**: açık bir "sunucuya
+bağlanılamadı" durumu gösterilir. Backend başka bir adreste ise
+`frontend/.env.example` içindeki `VITE_BACKEND_ORIGIN` / `VITE_API_BASE_URL`
+değişkenleriyle değiştirin.
 
 ## Test
 

@@ -32,7 +32,7 @@ export function VersionStack({ revisions, selectedId, onSelect }: VersionStackPr
                 </span>
                 <span className={styles.right}>
                   {rev.active && <span className={styles.activeTag}>Güncel</span>}
-                  {rev.runId === null && <span className={styles.noRun}>denetim kaydı yok</span>}
+                  {rev.fixture === null && <span className={styles.noRun}>denetim kaydı yok</span>}
                 </span>
               </button>
             </li>

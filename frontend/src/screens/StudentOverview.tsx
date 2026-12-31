@@ -22,8 +22,10 @@ import { LiveDot } from "@/components/LiveDot";
 import { IconMorph } from "@/components/IconMorph";
 import { IconPending, IconCheck } from "@/components/icons";
 import { TILT_SPRING } from "@/lib/motion";
-import { MOCK_LEDGER, summarize } from "@/mock/audit";
-import { STUDENT_ROUTE, STUDENT_DOCUMENTS, STUDENT_ACTIVITY } from "@/mock/workflow";
+import { useAuditLedger } from "@/lib/useAuditLedger";
+import { ApiError } from "@/lib/api";
+import { summarize, metaFor } from "@/mock/audit";
+import { STUDENT_ROUTE, STUDENT_DOCUMENTS, STUDENT_ACTIVITY, EK1_REVISIONS } from "@/mock/workflow";
 
 /** M26 kapsaminda bir stajin alabilecegi isgunu araligi (S1 penceresi). */
 const MIN_WORKDAYS = 1;
@@ -39,7 +41,15 @@ const MAX_WORKDAYS = 60;
  */
 export function StudentOverview() {
   const navigate = useNavigate();
-  const summary = summarize(MOCK_LEDGER);
+  // Aktif revizyonun gercek denetimi (backend). fixture null ise sorgu calismaz.
+  const activeRevision = EK1_REVISIONS.find((r) => r.active) ?? EK1_REVISIONS[0];
+  const audit = useAuditLedger(activeRevision.fixture, `audit-${activeRevision.id}`);
+  const ledger = audit.data ?? null;
+  const summary = ledger ? summarize(ledger) : null;
+  const auditLoading = audit.isLoading && activeRevision.fixture !== null;
+  const auditError = audit.isError ? (audit.error as ApiError) : null;
+  const firstFail = ledger?.results.find((r) => r.decision === "FAIL") ?? null;
+  const firstFailMeta = firstFail ? metaFor(firstFail.rule_code) : null;
   const activeStage = STUDENT_ROUTE.find((s) => s.state === "active");
 
   // Afis illustrasyonunun katman parallax'i icin yumusatilmis imlec konumu.
@@ -73,12 +83,14 @@ export function StudentOverview() {
     rawY.set(0);
   }
 
-  const counts = [
-    { key: "pass", value: summary.pass, label: "Uygun", cls: styles.countPass },
-    { key: "fail", value: summary.fail, label: "Uygun değil", cls: styles.countFail },
-    { key: "review", value: summary.review, label: "İnceleme gerekli", cls: styles.countReview },
-    { key: "na", value: summary.notEvaluated, label: "Değerlendirilmedi", cls: styles.countNa },
-  ];
+  const counts = summary
+    ? [
+        { key: "pass", value: summary.pass, label: "Uygun", cls: styles.countPass },
+        { key: "fail", value: summary.fail, label: "Uygun değil", cls: styles.countFail },
+        { key: "review", value: summary.review, label: "İnceleme gerekli", cls: styles.countReview },
+        { key: "na", value: summary.notEvaluated, label: "Değerlendirilmedi", cls: styles.countNa },
+      ]
+    : [];
 
   return (
     <>
@@ -89,9 +101,13 @@ export function StudentOverview() {
             Rotanızda <GradientText>bir düzeltme</GradientText> var.
           </h2>
           <p className={styles.heroLead}>
-            EK-1 formunuzun 2. revizyonu için makine denetimi çalıştı. 25 maddenin{" "}
-            {summary.evaluatedK}’i değerlendirildi; {summary.notEvaluated} madde görsel motor hazır
-            olmadığı için değerlendirilmedi. Makine sonucu komisyon kararı değildir.
+            {auditLoading
+              ? "EK-1 revizyonunuzun makine denetimi sonucu sunucudan yükleniyor."
+              : auditError
+                ? "Makine denetimi sonucu şu an alınamadı. Bu, maddelerin uygun olduğu anlamına gelmez; yalnızca sonuç okunamadı."
+                : summary
+                  ? `EK-1 formunuzun son revizyonu için makine denetimi çalıştı. ${summary.total} maddenin ${summary.evaluatedK}’i değerlendirildi; ${summary.notEvaluated} madde görsel motor hazır olmadığı için değerlendirilmedi. Makine sonucu komisyon kararı değildir.`
+                  : "Bu revizyon için saklanmış bir makine denetimi kaydı yok."}
           </p>
         </div>
         <Tilt3D max={9} lift={26} sheen={false} sceneClassName={styles.heroArtScene}>
@@ -115,14 +131,22 @@ export function StudentOverview() {
           <BentoLayer depth={1}>
             <span className={styles.cardEyebrowInk}>Tek ve en önemli adım</span>
             <h3 className={styles.nextTitle}>
-              EK-1’deki e-posta alanını düzeltip yeni revizyon yükleyin
+              {firstFailMeta
+                ? `EK-1’de “${firstFailMeta.title}” alanını düzeltip yeni revizyon yükleyin`
+                : "EK-1 revizyonunuzu gözden geçirip gerekiyorsa yeni sürüm yükleyin"}
             </h3>
           </BentoLayer>
           <BentoLayer depth={1}>
             <p className={styles.nextBody}>
-              Madde 4 (öğrenci e-posta ve cep telefonu) “uygun değil” sonucu aldı: e-posta geçerli
-              biçimde değil. Madde 18 ise insan incelemesi bekliyor. Düzeltme sonrası denetim yeni
-              revizyon üzerinde yeniden çalışır.
+              {auditLoading
+                ? "Makine denetimi sonucu yükleniyor; düzeltme gereken madde belirlenince burada görünecek."
+                : auditError
+                  ? "Makine denetimi sonucu alınamadığı için düzeltme önerisi gösterilemiyor. Sonuç okunamadı; maddeler uygun sayılmaz."
+                  : firstFail && firstFailMeta
+                    ? `Madde ${firstFailMeta.matter_no} (${firstFailMeta.title}) “uygun değil” sonucu aldı: ${
+                        firstFail.safe_explanation ?? "ayrıntı için bulgulara bakın"
+                      } Düzeltme sonrası denetim yeni revizyon üzerinde yeniden çalışır.`
+                    : "Makine denetimi bu revizyonda değerlendirilen maddelerde hata bulmadı. Görsel (V) ve yapı (H) maddeleri henüz değerlendirilmez; komisyon kararı makine sonucundan ayrıdır."}
             </p>
           </BentoLayer>
           <BentoLayer depth={2} className={styles.nextActions}>
@@ -151,23 +175,38 @@ export function StudentOverview() {
           </BentoLayer>
 
           <BentoLayer depth={2}>
-            <div className={styles.counts}>
-              {counts.map((c) => (
-                <div key={c.key} className={`${styles.count} ${c.cls}`}>
-                  <span className={styles.countValue}>
-                    <Odometer value={c.value} ariaLabel={c.label} />
-                  </span>
-                  <span className={styles.countLabel}>{c.label}</span>
-                </div>
-              ))}
-            </div>
+            {auditLoading ? (
+              <p className={styles.countsNote} role="status">
+                Sonuç yükleniyor; sayılar sunucudan geldiğinde görünecek.
+              </p>
+            ) : auditError ? (
+              <p className={styles.countsNote} role="alert">
+                Sonuç alınamadı{auditError.reasonCode ? ` (${auditError.reasonCode})` : ""}; sayılar
+                gösterilemiyor. Boş alan “uygun” anlamına gelmez.
+              </p>
+            ) : summary ? (
+              <div className={styles.counts}>
+                {counts.map((c) => (
+                  <div key={c.key} className={`${styles.count} ${c.cls}`}>
+                    <span className={styles.countValue}>
+                      <Odometer value={c.value} ariaLabel={c.label} />
+                    </span>
+                    <span className={styles.countLabel}>{c.label}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className={styles.countsNote}>Bu revizyon için denetim kaydı yok.</p>
+            )}
           </BentoLayer>
 
           <BentoLayer depth={1}>
-            <p className={styles.countsNote}>
-              Toplam {summary.total} aktif madde. “Değerlendirilmedi”, maddenin geçtiği anlamına
-              gelmez: görsel (V) ve yapı (H) maddeleri için motor henüz yok.
-            </p>
+            {summary && (
+              <p className={styles.countsNote}>
+                Toplam {summary.total} aktif madde. “Değerlendirilmedi”, maddenin geçtiği anlamına
+                gelmez: görsel (V) ve yapı (H) maddeleri için motor henüz yok.
+              </p>
+            )}
             <Button variant="secondary" onClick={() => navigate("/commission")}>
               Madde madde bulgulara bak
             </Button>

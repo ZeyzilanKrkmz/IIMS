@@ -3,12 +3,23 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath, URL } from "node:url";
 
-// Kampus Rotasi SPA. Tum veri mock/demo; backend baglantisi yok (dev-only).
+// Kampus Rotasi SPA. Audit OKUMA yolu gercek backend'e baglidir (dev proxy);
+// workflow gonderme ve V/H gorsel motoru hala yok.
 export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
+    },
+  },
+  // `/api` istekleri backend'e tasinir: ayni kaynak, CORS gerekmez, backend
+  // degismez. Hedef `VITE_BACKEND_ORIGIN` ile degistirilebilir (varsayilan 8000).
+  server: {
+    proxy: {
+      "/api": {
+        target: process.env.VITE_BACKEND_ORIGIN ?? "http://localhost:8000",
+        changeOrigin: true,
+      },
     },
   },
   test: {

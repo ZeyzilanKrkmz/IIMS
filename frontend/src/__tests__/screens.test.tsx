@@ -1,14 +1,41 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
+import { MOCK_LEDGER } from "@/mock/audit";
 import { CommissionReview } from "@/screens/CommissionReview";
 import { AdminOverview } from "@/screens/AdminOverview";
 import { StudentOverview } from "@/screens/StudentOverview";
 
+// Audit okuma yolu artik gercek API istemcisi uzerinden calisir. Testte o istemci
+// mock'lanir ve deterministik MOCK_LEDGER dondurulur: ekran sozlesmesi (durumlar,
+// filtre, ayrim) sabit veriyle sinanir, gercek ag cagrisi yapilmaz.
+vi.mock("@/lib/api", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/api")>("@/lib/api");
+  return {
+    ...actual,
+    createAudit: vi.fn(async () => ({
+      run_id: "run_test_0001",
+      request_key: "audit-rev2",
+      status: "PARTIAL" as const,
+      created_at: "2026-12-31T00:00:00Z",
+      rule_pack_version: MOCK_LEDGER.rule_pack_version,
+      source: "MOCK",
+      rule_count: MOCK_LEDGER.results.length,
+    })),
+    getAuditResults: vi.fn(async () => MOCK_LEDGER),
+  };
+});
+
 function renderRouted(ui: ReactElement) {
-  return render(<MemoryRouter>{ui}</MemoryRouter>);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  );
 }
 
 describe("Komisyon belge inceleme", () => {
@@ -16,23 +43,23 @@ describe("Komisyon belge inceleme", () => {
     const user = userEvent.setup();
     renderRouted(<CommissionReview />);
 
-    // Baslangicta guncel revizyonun (rev 2) sonuclari gorunur.
-    expect(screen.getByText(/Belge ve madde sonuçları/i)).toBeInTheDocument();
+    // Guncel revizyonun (rev 2) sonuclari sunucudan gelince gorunur.
+    expect(await screen.findByText(/Belge ve madde sonuçları/i)).toBeInTheDocument();
 
     // Denetim kaydi olmayan revizyona gecilince sonuclar GIZLENIR.
     await user.click(screen.getByRole("button", { name: /Revizyon 1/i }));
-    expect(screen.getByText(/makine denetim kaydı yok/i)).toBeInTheDocument();
+    expect(await screen.findByText(/makine denetim kaydı yok/i)).toBeInTheDocument();
     expect(screen.queryByText(/Belge ve madde sonuçları/i)).not.toBeInTheDocument();
   });
 
-  it("gerçek PDF olmadığını açıkça belirtir", () => {
+  it("gerçek PDF olmadığını açıkça belirtir", async () => {
     renderRouted(<CommissionReview />);
-    expect(screen.getByText(/şematik alan haritasıdır/i)).toBeInTheDocument();
+    expect(await screen.findByText(/şematik alan haritasıdır/i)).toBeInTheDocument();
   });
 
-  it("AI bulgusu ile komisyon ortak kararını ayrı alanlarda sunar", () => {
+  it("AI bulgusu ile komisyon ortak kararını ayrı alanlarda sunar", async () => {
     renderRouted(<CommissionReview />);
-    expect(screen.getByText("AI denetim bulgusu")).toBeInTheDocument();
+    expect(await screen.findByText("AI denetim bulgusu")).toBeInTheDocument();
     expect(screen.getByText("Komisyon ortak kararı")).toBeInTheDocument();
     // Resmi karar verilemez: kaydetme devre disi.
     expect(screen.getByRole("button", { name: /Ortak kararı kaydet/i })).toBeDisabled();
@@ -42,6 +69,8 @@ describe("Komisyon belge inceleme", () => {
     const user = userEvent.setup();
     renderRouted(<CommissionReview />);
 
+    // Once sonuclar yuklenmeli.
+    await screen.findByRole("list", { name: "Madde sonuçları" });
     await user.click(screen.getByRole("button", { name: "Uygun değil" }));
     const list = screen.getByRole("list", { name: "Madde sonuçları" });
     // Yalnizca 1 FAIL maddesi var (M4).
@@ -94,9 +123,10 @@ describe("Yönetici genel bakış", () => {
 });
 
 describe("Öğrenci genel bakış", () => {
-  it("bilinmeyen aşamalara sahte ilerleme atamaz", () => {
+  it("bilinmeyen aşamalara sahte ilerleme atamaz", async () => {
     renderRouted(<StudentOverview />);
-    expect(screen.getAllByText("Durum bilinmiyor").length).toBeGreaterThan(0);
+    // findAll hem senkron var olani bulur hem de bekleyen sorguyu bosaltir.
+    expect((await screen.findAllByText("Durum bilinmiyor")).length).toBeGreaterThan(0);
   });
 
   it("gönderim sahte başarı göstermez, gerçek hatayı bildirir", async () => {
@@ -115,8 +145,14 @@ describe("Öğrenci genel bakış", () => {
     const user = userEvent.setup();
     renderRouted(<StudentOverview />);
 
-    expect(screen.getByText(/1 \/ 4 — EK-1/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 \/ 4 — EK-1/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Sonraki belge" }));
     expect(screen.getByText(/2 \/ 4 — EK-1A/)).toBeInTheDocument();
+  });
+
+  it("makine denetimi sayıları gerçek ledger'dan gelir", async () => {
+    renderRouted(<StudentOverview />);
+    // MOCK_LEDGER: 25 madde, 18 K degerlendirildi. Ozet metni sunucu sonucundan turetilir.
+    expect(await screen.findByText(/25 maddenin 18/)).toBeInTheDocument();
   });
 });
