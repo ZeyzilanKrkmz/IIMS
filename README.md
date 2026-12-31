@@ -113,6 +113,14 @@ cd backend
 python -m pytest -q
 ```
 
+Uçtan uca (E2E) smoke (Playwright): backend + Vite'ı kendisi başlatır.
+
+```bash
+cd frontend
+npx playwright install chromium   # ilk sefer (tarayıcı binary'si)
+npm run test:e2e
+```
+
 ## Kalite kapısı (gate)
 
 Kanonik komut:

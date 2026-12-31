@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from "vite";
+import { configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath, URL } from "node:url";
 
@@ -27,5 +28,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     css: true,
+    // Playwright E2E (e2e/) vitest ile DEGIL, `npm run test:e2e` ile kosar.
+    exclude: [...configDefaults.exclude, "e2e/**"],
   },
 });

@@ -7,6 +7,20 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 ## [Unreleased]
 
 ### Added
+- TASK-016: Playwright uçtan uca (E2E) smoke testi + gate entegrasyonu.
+  - `frontend/playwright.config.ts`: `webServer` hem backend'i (uvicorn `:8000`)
+    hem frontend'i (Vite `:5173`) başlatır, hazır bekler ve kapatır; test kendi
+    kendine yeterli ve tekrarlanabilir.
+  - `frontend/e2e/audit-read-path.spec.ts` (3 test): öğrenci ekranı canlı
+    özet + veri-güdümlü FAIL başlığı; komisyon ekranı 32 haneli gerçek run_id +
+    "Uygun değil" filtresi → 1 madde; `page.route` ile API iptal edilince
+    **dürüst "sonucu şu an alınamadı" hatası, sahte veri yok**.
+  - `npm run test:e2e`; `vite.config.ts` vitest'ten `e2e/**` hariç tutuldu;
+    `@playwright/test` dev bağımlılığı; `.gitignore` Playwright artefaktları.
+  - `scripts/gate.py` tam moduna `frontend-e2e` eklendi; Playwright veya tarayıcı
+    kurulu değilse dürüstçe `NOT_CONFIGURED` (fresh clone gate'i kırmaz).
+  - `npx playwright test` 3/3 PASS (chromium headless, gerçekten koşuldu);
+    `python scripts/gate.py` tam mod PASS=9.
 - TASK-015: frontend audit OKUMA yolu gerçek backend'e bağlandı.
   - `frontend/src/lib/api.ts`: tiplenmiş `createAudit` / `getAuditResults` +
     `ApiError`. Ağ veya HTTP hatasında **sahte veri dönmez**; backend

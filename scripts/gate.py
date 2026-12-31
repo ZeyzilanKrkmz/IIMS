@@ -242,6 +242,38 @@ def check_frontend_build() -> CheckResult:
     return _run_npm("frontend-build (vite)", ["run", "build"], "build succeeded")
 
 
+def check_frontend_e2e() -> CheckResult:
+    """Run the Playwright end-to-end smoke (real backend + Vite via webServer).
+
+    NOT_CONFIGURED (not FAIL) when Playwright or its browser is absent, so a fresh
+    clone without `npx playwright install` is reported honestly instead of failing
+    the gate. The Playwright config starts and tears down both servers itself.
+    """
+    name = "frontend-e2e (playwright)"
+    pre = _frontend_precondition(name)
+    if pre is not None:
+        return pre
+    if not (FRONTEND_DIR / "node_modules" / "@playwright" / "test").exists():
+        return CheckResult(
+            name,
+            Status.NOT_CONFIGURED,
+            "playwright not installed; run `npm install` then `npx playwright install chromium`",
+        )
+    npm = "npm.cmd" if sys.platform == "win32" else "npm"
+    code, out = _run([npm, "run", "test:e2e"], cwd=FRONTEND_DIR)
+    if code == 127:
+        return CheckResult(name, Status.NOT_CONFIGURED, out)
+    low = out.lower()
+    if "executable doesn't exist" in low or "playwright install" in low:
+        return CheckResult(
+            name,
+            Status.NOT_CONFIGURED,
+            "playwright browser missing; run `npx playwright install chromium` in frontend/",
+        )
+    status = Status.PASS if code == 0 else Status.FAIL
+    return CheckResult(name, status, _tail(out) if code != 0 else "e2e smoke passed")
+
+
 def check_db_migrations() -> CheckResult:
     """Database migration integration placeholder (no DB yet)."""
     name = "db-migrations"
@@ -264,6 +296,7 @@ def run_checks(quick: bool) -> list[CheckResult]:
         results.append(check_frontend_typecheck())
         results.append(check_frontend_tests())
         results.append(check_frontend_build())
+        results.append(check_frontend_e2e())
         results.append(check_db_migrations())
     return results
 
