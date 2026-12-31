@@ -19,8 +19,11 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     demiyor; gerçeği bildiriyor (alembic migration sayısı; offline backend-tests ile
     SQLite'ta doğrulandığı; PG smoke'un opt-in olduğu).
   - Offline doğrulandı: smoke doğru atlanır (backend 342 passed + 2 skipped),
-    `python scripts/gate.py` tam mod PASS=9. GERÇEK PostgreSQL'e karşı henüz
-    koşulmadı (throwaway DSN sağlanınca koşulacak).
+    `python scripts/gate.py` tam mod PASS=9.
+  - **Gerçek PostgreSQL'e karşı KOŞULDU (2026-12-31)**: throwaway `postgres:16-alpine`
+    (WSL docker, `localhost:55432`) üzerinde `IIMS_TEST_DATABASE_URL` ile iki smoke
+    testi de **2 passed** (audit round-trip + workflow spine CAS/idempotent/stale);
+    PostgreSQL 16.15; container sonrasında silindi.
 - TASK-018: gönderim sonrası gerçek workflow durumu öğrenci ekranına yansıtıldı
   (oturum-içi).
   - `frontend/src/lib/submitRevision.ts`: `SubmitRevisionOutcome` artık sunucunun
