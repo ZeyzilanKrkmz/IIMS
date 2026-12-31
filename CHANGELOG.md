@@ -7,6 +7,20 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 ## [Unreleased]
 
 ### Added
+- TASK-019: opt-in PostgreSQL smoke testi workflow deposunu da kapsayacak şekilde
+  genişletildi ve gate'in db kontrolü dürüstleştirildi.
+  - `backend/tests/integration/test_postgres_smoke.py`: migrate head sonrası audit
+    round-trip'ine ek olarak workflow create→submit (gerçek
+    `UPDATE ... WHERE version=?` compare-and-set, idempotent replay, stale-version
+    reddi) migrated şema üzerinde round-trip eder, sonra downgrade base ile temizler.
+    PostgreSQL olmayan URL'i reddeder (SQLite'ı asla düşürmez); `IIMS_TEST_DATABASE_URL`
+    yoksa atlanır.
+  - `scripts/gate.py`: `db-migrations` kontrolü artık yanıltıcı "no migrations/ yet"
+    demiyor; gerçeği bildiriyor (alembic migration sayısı; offline backend-tests ile
+    SQLite'ta doğrulandığı; PG smoke'un opt-in olduğu).
+  - Offline doğrulandı: smoke doğru atlanır (backend 342 passed + 2 skipped),
+    `python scripts/gate.py` tam mod PASS=9. GERÇEK PostgreSQL'e karşı henüz
+    koşulmadı (throwaway DSN sağlanınca koşulacak).
 - TASK-018: gönderim sonrası gerçek workflow durumu öğrenci ekranına yansıtıldı
   (oturum-içi).
   - `frontend/src/lib/submitRevision.ts`: `SubmitRevisionOutcome` artık sunucunun

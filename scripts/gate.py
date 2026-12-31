@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import os
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -275,12 +276,33 @@ def check_frontend_e2e() -> CheckResult:
 
 
 def check_db_migrations() -> CheckResult:
-    """Database migration integration placeholder (no DB yet)."""
+    """Report migration and PostgreSQL-smoke status honestly.
+
+    This check runs no database of its own. The Alembic migration round-trip is
+    exercised offline by backend-tests on SQLite, and the opt-in PostgreSQL smoke
+    (tests/integration/test_postgres_smoke.py) unskips and is run by backend-tests
+    when IIMS_TEST_DATABASE_URL points at a throwaway PostgreSQL DSN. So this check
+    only surfaces which of those is in effect; it never claims a run it did not do.
+    """
     name = "db-migrations"
-    migrations = BACKEND_DIR / "migrations"
-    if not migrations.exists():
-        return CheckResult(name, Status.NOT_CONFIGURED, "no migrations/ yet (PostgreSQL is a later task)")
-    return CheckResult(name, Status.NOT_CONFIGURED, "migrations present but gate wiring pending")
+    versions = BACKEND_DIR / "alembic" / "versions"
+    migration_files = sorted(versions.glob("[0-9]*.py")) if versions.is_dir() else []
+    if not migration_files:
+        return CheckResult(name, Status.NOT_CONFIGURED, "no alembic migrations found")
+    count = len(migration_files)
+    if os.getenv("IIMS_TEST_DATABASE_URL"):
+        return CheckResult(
+            name,
+            Status.NOT_CONFIGURED,
+            f"{count} alembic migration(s); PostgreSQL smoke ENABLED and run by "
+            "backend-tests (IIMS_TEST_DATABASE_URL set)",
+        )
+    return CheckResult(
+        name,
+        Status.NOT_CONFIGURED,
+        f"{count} alembic migration(s); round-trip covered offline by backend-tests "
+        "(SQLite). Set IIMS_TEST_DATABASE_URL for the opt-in PostgreSQL smoke",
+    )
 
 
 def run_checks(quick: bool) -> list[CheckResult]:
