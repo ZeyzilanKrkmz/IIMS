@@ -7,6 +7,21 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 ## [Unreleased]
 
 ### Added
+- TASK-022: öğrenci ekranı açılışta başvuru durumunu backend'den **geri okur**
+  (TASK-018'in ertelenen "B yolu"); artık sayfa yenilense de durum sıfırlanmaz.
+  - `frontend/src/lib/api.ts`: `getApplication(applicationId)` - sahip-okuma
+    (`GET /api/v1/applications/{id}`, DEMO aktör header'ı).
+  - `frontend/src/lib/useApplicationState.ts`: TanStack Query hook'u. Backend
+    safe-denial `403`'ü **hata değil** "durum yok" (null) olarak çözer -> ekran mock
+    akışına düşer; ağ/5xx gibi diğer hatalar gerçek hata olarak yüzeye çıkar (sahte
+    durum uydurulmaz). `staleTime: Infinity` + tek açılış okuması.
+  - `frontend/src/screens/StudentOverview.tsx`: durum artık oturum-içi `useState`
+    yerine bu sorgudan gelir (tek gerçek kaynak). Gönderim sonrası sunucunun
+    döndürdüğü gerçek durum `setQueryData` ile aynı cache anahtarına yazılır (ek istek
+    yok). `DEMO_APP_ID` `submitRevision.ts`'ten paylaşılır (okuma ve yazma aynı kimlik).
+  - Doğrulandı: frontend 70 vitest PASS (+5; 3 hook + 2 ekran), tsc + build temiz,
+    Playwright 5/5 PASS (yeni `status-readback.spec.ts`: gönder -> yenile -> durum
+    gerçek backend'den geri okunur). `gate.py` tam mod: PASS=9 / 1 NOT_CONFIGURED.
 - TASK-021: workflow okuma ucu `GET /api/v1/applications/{id}` (sahip-okuma).
   - `app/modules/workflow/application/query_service.py`: `ApplicationQueryService`
     (CQRS okuma tarafı); komut handler'ıyla **aynı repository'yi** paylaşır, böylece

@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { MOCK_LEDGER } from "@/mock/audit";
+import { getApplication } from "@/lib/api";
 import { CommissionReview } from "@/screens/CommissionReview";
 import { AdminOverview } from "@/screens/AdminOverview";
 import { StudentOverview } from "@/screens/StudentOverview";
@@ -45,6 +46,11 @@ vi.mock("@/lib/api", async () => {
       organization_name: "Örnek Teknoloji A.Ş. (sentetik)",
       submitted_at: "2026-12-31T00:00:00Z",
     })),
+    // Acilista geri-okuma: varsayilan olarak bu demo ogrenci icin henuz gorunur bir
+    // basvuru YOK (backend safe-denial 403). Boylece ekran acilista mock akisini gosterir.
+    getApplication: vi.fn(async () => {
+      throw new actual.ApiError(403, "FORBIDDEN", "yok");
+    }),
   };
 });
 
@@ -165,6 +171,32 @@ describe("Öğrenci genel bakış", () => {
       screen.getByText(/Komisyona gönderildi — sunucu durumu: SUBMITTED \(sürüm 2\)/),
     ).toBeInTheDocument();
     // Honesty: basarisizlik yolunun sahte onay gostermedigi submit-revision.test.ts'te.
+  });
+
+  it("açılışta sunucudaki başvuru durumunu geri okur ve yansıtır (TASK-022)", async () => {
+    // Bu testte backend'de zaten SUBMITTED bir basvuru var: acilista GET onu geri okur,
+    // hic tiklama olmadan durum rozeti ekrana yansir (yenilemede sifirlanmaz davranisi).
+    vi.mocked(getApplication).mockResolvedValueOnce({
+      application_id: "demo-app-bsv-2026-0147",
+      owner_id: "demo-student",
+      status: "SUBMITTED",
+      version: 2,
+      internship_type: "GÖNÜLLÜ",
+      organization_name: "Örnek Teknoloji A.Ş. (sentetik)",
+      submitted_at: "2026-12-31T00:00:00Z",
+    });
+    renderRouted(<StudentOverview />);
+
+    expect(
+      await screen.findByText(/Başvuru durumu: Komisyona iletildi · sürüm 2/),
+    ).toBeInTheDocument();
+  });
+
+  it("açılışta başvuru yoksa (403 safe-denial) durum rozeti göstermez, mock akışına düşer", async () => {
+    // Varsayilan mock getApplication -> 403. Rozet yok; etkin asama LiveDot'u gorunur.
+    renderRouted(<StudentOverview />);
+    expect(await screen.findByText(/Etkin aşama:/)).toBeInTheDocument();
+    expect(screen.queryByText(/Başvuru durumu:/)).not.toBeInTheDocument();
   });
 
   it("belge destesi otomatik dönmez; kullanıcı kontrolüyle ilerler", async () => {

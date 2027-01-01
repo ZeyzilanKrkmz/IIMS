@@ -94,6 +94,19 @@ export function createApplication(body: CreateApplicationBody): Promise<Applicat
   });
 }
 
+/**
+ * Sahip-okuma: bu aktorun kendi basvurusunu getir (GET /applications/{id}).
+ *
+ * SAFE DENIAL (backend): eksik/sahipsiz basvuru - ve okuma izni olmayan rol - hepsi
+ * 403 doner, 404 DEGIL. Yani bir 403, basvurunun var olup olmadigini ele vermez;
+ * cagiran katman bunu "durum yok" olarak yorumlar (bkz. useApplicationState).
+ */
+export function getApplication(applicationId: string): Promise<ApplicationState> {
+  return request<ApplicationState>(`/api/v1/applications/${encodeURIComponent(applicationId)}`, {
+    headers: DEMO_STUDENT_HEADER,
+  });
+}
+
 /** DRAFT -> SUBMITTED (sahip). expectedVersion es-zamanli degisime karsi CAS'tir. */
 export function submitApplication(
   applicationId: string,

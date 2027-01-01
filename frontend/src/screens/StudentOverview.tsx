@@ -1,5 +1,6 @@
 import { useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { useMotionValue, useSpring, useReducedMotion } from "motion/react";
 import styles from "./StudentOverview.module.css";
 import { EmptyState } from "@/components/Section";
@@ -24,8 +25,9 @@ import { IconMorph } from "@/components/IconMorph";
 import { IconPending, IconCheck } from "@/components/icons";
 import { TILT_SPRING } from "@/lib/motion";
 import { useAuditLedger } from "@/lib/useAuditLedger";
-import { ApiError, type ApplicationState } from "@/lib/api";
-import { submitRevisionToCommission } from "@/lib/submitRevision";
+import { useApplicationState, applicationQueryKey } from "@/lib/useApplicationState";
+import { ApiError } from "@/lib/api";
+import { submitRevisionToCommission, DEMO_APP_ID } from "@/lib/submitRevision";
 import { applicationStatus } from "@/lib/status";
 import { summarize, metaFor } from "@/mock/audit";
 import {
@@ -74,15 +76,22 @@ export function StudentOverview() {
   const [confirmed, setConfirmed] = useState(false);
   const [dismissed, setDismissed] = useState<string[]>([]);
 
-  // Gonderme sonrasi SUNUCUNUN bildirdigi gercek basvuru durumu. null iken ekran
-  // mock akisini gosterir; okuma ucu olmadigi icin sayfa yenilenince sifirlanir
-  // (oturum-ici yansitma, TASK-018). Hata halinde son bilinen durum korunur.
-  const [appState, setAppState] = useState<ApplicationState | null>(null);
+  // Basvuru durumu artik acilista backend'den geri okunur (TASK-022). Tek gercek
+  // kaynak bu sorgudur: 403 safe-denial -> null (henuz gorunur basvuru yok) -> ekran
+  // mock akisini gosterir. Boylece sayfa yenilense de sunucuda duran durum geri gelir
+  // (backend in-memory oldugu icin yalnizca sunucu yeniden baslayana kadar).
+  const queryClient = useQueryClient();
+  const appQuery = useApplicationState(DEMO_APP_ID);
+  const appState = appQuery.data ?? null;
   const statusView = appState ? applicationStatus(appState.status) : null;
 
   async function handleSendRevision(): Promise<SendResult> {
     const outcome = await submitRevisionToCommission();
-    if (outcome.state) setAppState(outcome.state);
+    // Sunucunun dondurdugu gercek durumu ayni cache anahtarina yaz (ek istek yok;
+    // sahte onay degil, gonderim yanitinin kendisi). staleTime Infinity bunu korur.
+    if (outcome.state) {
+      queryClient.setQueryData(applicationQueryKey(DEMO_APP_ID), outcome.state);
+    }
     return { ok: outcome.ok, message: outcome.message };
   }
 

@@ -11,7 +11,11 @@ import { ApiError, createApplication, submitApplication } from "@/lib/api";
 import type { ApplicationState } from "@/lib/api";
 import type { SendResult } from "@/components/RouteSendButton";
 
-const DEMO_APP_ID = "demo-app-bsv-2026-0147";
+/**
+ * Sabit demo basvuru kimligi. Acilista geri-okuma (useApplicationState) ile gonderim
+ * akisi AYNI kimligi ve AYNI DEMO aktoru kullanmali ki okuma, yazilani gorsun.
+ */
+export const DEMO_APP_ID = "demo-app-bsv-2026-0147";
 const DEMO_ORG = "Örnek Teknoloji A.Ş. (sentetik)";
 const DEMO_INTERNSHIP_TYPE = "GÖNÜLLÜ";
 
