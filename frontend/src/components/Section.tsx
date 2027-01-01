@@ -16,7 +16,7 @@ export function Section({ eyebrow, title, aside, children, id }: SectionProps) {
   return (
     <section className={styles.section} aria-labelledby={headingId} id={id}>
       <div className={styles.head}>
-        <span className={styles.eyebrow}>{eyebrow}</span>
+        <span className={`${styles.eyebrow} hud-mark`}>{eyebrow}</span>
         <h2 className={styles.title} id={headingId}>
           {title}
         </h2>
@@ -37,7 +37,7 @@ export interface EmptyStateProps {
 
 export function EmptyState({ title, children, action }: EmptyStateProps) {
   return (
-    <div className={styles.empty}>
+    <div className={`${styles.empty} hud-corners`}>
       <p className={styles.emptyTitle}>{title}</p>
       <div className={styles.emptyBody}>{children}</div>
       {action && <div className={styles.emptyAction}>{action}</div>}

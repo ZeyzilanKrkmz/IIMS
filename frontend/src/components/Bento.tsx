@@ -148,7 +148,14 @@ export function BentoCard({
           <GlassPanel
             ink={ink}
             strong={strong}
-            className={[styles.surface, popOut ? styles.popOut : ""].filter(Boolean).join(" ")}
+            /*
+             * hud-corners: styles/hud.css - dekoratif kose ayraclari. Yalnizca
+             * KOYU kartlarda; acik kartlarda zaten kenarlik var ve her karta
+             * koymak gurultu olurdu.
+             */
+            className={[styles.surface, popOut ? styles.popOut : "", ink ? "hud-corners" : ""]
+              .filter(Boolean)
+              .join(" ")}
           >
             {children}
           </GlassPanel>

@@ -200,7 +200,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <DemoBanner />
 
         {/* Ust bar: cam yuzey */}
-        <GlassPanel strong as="header" className={styles.header}>
+        <GlassPanel strong as="header" className={`${styles.header} hud-corners`}>
           <div className={styles.titleBlock}>
             <span className={styles.eyebrow}>{current?.eyebrow ?? "Kampüs Rotası"}</span>
             <h1 className={styles.title}>{current?.title ?? "Kampüs Rotası"}</h1>

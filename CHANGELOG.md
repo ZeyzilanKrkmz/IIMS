@@ -579,6 +579,32 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     aksan katmanı olarak eklendi.
 
 ### Changed
+- **Sistem geneli HUD teması** (kullanıcı isteği): açılış sahnesi ve karşılama
+  ekranındaki "teknik çizim / nişangah" dili tüm panellere seyreltilmiş olarak
+  yayıldı. Ekran ekran yama yerine **paylaşılan bileşenlerden** dağıtıldı.
+  - `frontend/src/styles/hud.css`: **yeni** ortak katman, `base.css`'ten
+    yüklenir. `--hud-line` / `--hud-arm` / `--hud-inset` değişkenleri ve
+    `.hud-corners` (köşe ayraçları), `.hud-ticks`, `.hud-mark` (etiket
+    işareti), `.hud-readout` / `.hud-key` / `.hud-value`, `.hud-nums`,
+    `.hud-on-ink` sınıfları. Köşe ayraçları **fazladan DOM olmadan**, tek bir
+    örtü sözde-öğesi üzerinde sekiz `linear-gradient` ile çizilir.
+  - `Section` (her paneldeki bölüm başlığı): etiketin önünde ayar işareti,
+    başlık çizgisinin iki ucunda ölçü işareti; boş durum kutusuna köşe
+    ayraçları.
+  - `AppShell`: üst bara köşe ayraçları — üç panelin tamamında görünür.
+  - `Bento`: **koyu** kartlara köşe ayraçları (açık kartlara değil; hepsine
+    koymak gürültü olurdu). `Glass`/`Card` koyu yüzeylerinde çizgi neon tarafa
+    geçer.
+  - Öğrenci ve yönetici panellerindeki 14 kart etiketi ortak `.hud-mark`
+    işaretini aldı; `/giris` ekranı karşılama ekranıyla aynı nişangah
+    çerçevesini aldı.
+  - **Hepsi dekoratiftir**: hiçbir veri, ölçüm, durum veya karar bu katmandan
+    okunmaz; kaldırıldığında ekranlarda eksik bilgi kalmaz (AGENTS.md).
+    `.hud-readout` yalnızca biçim verir, içerik üretmez.
+  - Çizgi görünürlüğü HUD açık/kapalı iki render'ın **piksel farkı** alınarak
+    ölçüldü (1125 piksel): çekirdek (p90) açık yüzeyde **3.13**, koyu yüzeyde
+    **3.39**; düşük değerler 1px çizginin kenar yumuşatma saçağı. Dekoratif
+    oldukları için 1.4.11 eşiği (3.0) zorunlu değil, yine de üstünde.
 - **Düzeltme: `AppShell.module.css`'te tanımsız `var(--fs-body-sm)`** (kullanıcı
   isteği; daha önce kapsam dışı bırakılmıştı). Ölçekte böyle bir token yok
   (`display-lg`, `heading-lg/md/sm`, `body-lg`, `body-md`, `label` — DESIGN

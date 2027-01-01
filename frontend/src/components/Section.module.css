@@ -19,6 +19,7 @@
   margin-bottom: var(--sp-6);
 }
 
+/* Onundeki ayar isareti ortak `.hud-mark` sinifindan gelir (styles/hud.css). */
 .eyebrow {
   font-family: var(--font-display);
   font-size: 11px;
@@ -35,12 +36,36 @@
   letter-spacing: -0.01em;
 }
 
+/*
+ * Ince teknik cizgi, iki ucunda ayar isaretiyle: teknik cizim olcu cizgisi
+ * gibi okunur. Cizginin kendisi 1px oldugu icin isaretler sozde-ogelerle
+ * disari tasar.
+ */
 .rule {
+  position: relative;
   flex: 1;
   min-width: 40px;
   height: 1px;
   background: var(--border-strong);
   align-self: center;
+}
+
+.rule::before,
+.rule::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  width: 1px;
+  height: 7px;
+  background: var(--hud-line);
+}
+
+.rule::before {
+  left: 0;
+}
+
+.rule::after {
+  right: 0;
 }
 
 .aside {
@@ -56,6 +81,8 @@
 
 /* Boş durum */
 .empty {
+  /* hud-corners ortusu icin: kose ayraclari bu kutuya gore konumlanir. */
+  position: relative;
   display: grid;
   gap: var(--sp-2);
   padding: var(--sp-8);

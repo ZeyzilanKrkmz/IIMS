@@ -46,6 +46,8 @@
   font-weight: var(--fw-extrabold);
   letter-spacing: 0.16em;
   text-transform: uppercase;
+  /* Koyu yuzey: ortak .hud-mark isareti neon tarafa gecer (styles/hud.css). */
+  --hud-line: color-mix(in srgb, var(--brand-acid) 62%, transparent);
   color: var(--brand-acid);
 }
 

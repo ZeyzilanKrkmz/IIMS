@@ -210,7 +210,7 @@ export function StudentOverview() {
         {/* ---------- Siradaki is ---------- */}
         <BentoCard width={7} tall ink strong ariaLabel="Sıradaki iş">
           <BentoLayer depth={1}>
-            <span className={styles.cardEyebrowInk}>Tek ve en önemli adım</span>
+            <span className={`${styles.cardEyebrowInk} hud-mark`}>Tek ve en önemli adım</span>
             <h3 className={styles.nextTitle}>
               {firstFailMeta
                 ? `EK-1’de “${firstFailMeta.title}” alanını düzeltip yeni revizyon yükleyin`
@@ -267,7 +267,7 @@ export function StudentOverview() {
           <BentoLayer depth={1}>
             <div className={styles.cardHead}>
               <div>
-                <span className={styles.cardEyebrow}>Makine denetimi</span>
+                <span className={`${styles.cardEyebrow} hud-mark`}>Makine denetimi</span>
                 <h3 className={styles.cardTitle}>EK-1 madde özeti</h3>
               </div>
               <LiveDot state="busy" label="revizyon 2" />
@@ -318,7 +318,7 @@ export function StudentOverview() {
           <BentoLayer depth={1}>
             <div className={styles.cardHead}>
               <div>
-                <span className={styles.cardEyebrow}>Rota</span>
+                <span className={`${styles.cardEyebrow} hud-mark`}>Rota</span>
                 <h3 className={styles.cardTitle}>Staj sürecinde neredesiniz?</h3>
               </div>
               {statusView ? (
@@ -358,7 +358,7 @@ export function StudentOverview() {
         {/* ---------- Belgeler ---------- */}
         <BentoCard width={7} strong ariaLabel="Belgelerim">
           <BentoLayer depth={1}>
-            <span className={styles.cardEyebrow}>Belgeler</span>
+            <span className={`${styles.cardEyebrow} hud-mark`}>Belgeler</span>
             <h3 className={styles.cardTitle}>Belgelerim ne durumda?</h3>
           </BentoLayer>
           <BentoLayer depth={1}>
@@ -374,7 +374,7 @@ export function StudentOverview() {
         {/* ---------- Eksik belge ---------- */}
         <BentoCard width={5} strong ariaLabel="Sigorta bildirimi">
           <BentoLayer depth={1}>
-            <span className={styles.cardEyebrow}>Eksik belge</span>
+            <span className={`${styles.cardEyebrow} hud-mark`}>Eksik belge</span>
             <h3 className={styles.cardTitle}>Sigorta bildirimi</h3>
           </BentoLayer>
           <BentoLayer depth={1}>
@@ -390,7 +390,7 @@ export function StudentOverview() {
           <BentoLayer depth={1}>
             <div className={styles.cardHead}>
               <div>
-                <span className={styles.cardEyebrow}>Ön kontrol</span>
+                <span className={`${styles.cardEyebrow} hud-mark`}>Ön kontrol</span>
                 <h3 className={styles.cardTitle}>İş günü sayınız</h3>
               </div>
               <IconMorph
@@ -438,7 +438,7 @@ export function StudentOverview() {
         {/* ---------- Son hareketler ---------- */}
         <BentoCard width={7} strong ariaLabel="Son hareketler">
           <BentoLayer depth={1}>
-            <span className={styles.cardEyebrow}>Geçmiş</span>
+            <span className={`${styles.cardEyebrow} hud-mark`}>Geçmiş</span>
             <h3 className={styles.cardTitle}>Son hareketler</h3>
           </BentoLayer>
 

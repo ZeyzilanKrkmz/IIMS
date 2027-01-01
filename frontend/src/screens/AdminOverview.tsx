@@ -105,7 +105,7 @@ export function AdminOverview() {
           <BentoLayer depth={1}>
             <div className={styles.heroTop}>
               <div>
-                <span className={styles.cardEyebrowInk}>Dönem seyri</span>
+                <span className={`${styles.cardEyebrowInk} hud-mark`}>Dönem seyri</span>
                 <h2 className={`${styles.cardTitle} ${styles.onInkTitle}`}>
                   {activeSerie.label}
                 </h2>
@@ -159,7 +159,7 @@ export function AdminOverview() {
         <BentoCard width={4} strong ariaLabel="İnsan kararı bekleyen">
           <BentoLayer depth={1}>
             <div className={styles.statHead}>
-              <span className={styles.cardEyebrow}>İnsan kararı</span>
+              <span className={`${styles.cardEyebrow} hud-mark`}>İnsan kararı</span>
               <LiveDot state="busy" label="beklemede" />
             </div>
           </BentoLayer>
@@ -179,7 +179,7 @@ export function AdminOverview() {
         {/* ---------- Komisyon ---------- */}
         <BentoCard width={4} strong ariaLabel="Komisyon">
           <BentoLayer depth={1}>
-            <span className={styles.cardEyebrow}>Komisyon</span>
+            <span className={`${styles.cardEyebrow} hud-mark`}>Komisyon</span>
             <h2 className={styles.cardTitle}>İnceleme ekibi</h2>
           </BentoLayer>
           <BentoLayer depth={2}>
@@ -196,7 +196,7 @@ export function AdminOverview() {
         {/* ---------- Kural paketi yelpazesi ---------- */}
         <BentoCard width={4} strong ariaLabel="Kural paketi">
           <BentoLayer depth={1}>
-            <span className={styles.cardEyebrow}>Kural paketi</span>
+            <span className={`${styles.cardEyebrow} hud-mark`}>Kural paketi</span>
             <h2 className={styles.cardTitle}>25 aktif madde</h2>
           </BentoLayer>
           <BentoLayer depth={2}>
@@ -243,7 +243,7 @@ export function AdminOverview() {
         {/* ---------- Dagilim ---------- */}
         <BentoCard width={8} strong ariaLabel="Dönem ve kategori kırılımı">
           <BentoLayer depth={1}>
-            <span className={styles.cardEyebrow}>Dağılım</span>
+            <span className={`${styles.cardEyebrow} hud-mark`}>Dağılım</span>
             <h2 className={styles.cardTitle}>Dönem × kategori kırılımı</h2>
             <p className={styles.contractWarning}>
               <strong>Sözleşme uyarısı:</strong> dönem × kategori raporlama sözleşmesi henüz
@@ -264,7 +264,7 @@ export function AdminOverview() {
         {/* ---------- Basvuru tablosu ---------- */}
         <BentoCard width={12} strong ariaLabel="Başvurular">
           <BentoLayer depth={1}>
-            <span className={styles.cardEyebrow}>Başvurular</span>
+            <span className={`${styles.cardEyebrow} hud-mark`}>Başvurular</span>
             <h2 className={styles.cardTitle}>Başvuru tablosu</h2>
           </BentoLayer>
 
@@ -353,7 +353,7 @@ export function AdminOverview() {
         {/* ---------- Yonetim islemleri ---------- */}
         <BentoCard width={12} strong ariaLabel="Yapılandırma işlemleri">
           <BentoLayer depth={1}>
-            <span className={styles.cardEyebrow}>Yönetim</span>
+            <span className={`${styles.cardEyebrow} hud-mark`}>Yönetim</span>
             <h2 className={styles.cardTitle}>Yapılandırma işlemleri</h2>
           </BentoLayer>
 

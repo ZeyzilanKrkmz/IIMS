@@ -21,7 +21,14 @@
  * Acid yalnizca koyu zeminde kullanilir (DESIGN s.4.1.1) ve tek basina durum
  * anlami tasimaz.
  */
+/*
+ * hud-corners ortusu (styles/hud.css) bu kutuya gore konumlanir: karsilama
+ * ekraniyla ayni nisangah cercevesi. Tam ekran oldugu icin ayraclar kenardan
+ * daha ileri kacar.
+ */
 .page {
+  --hud-inset: clamp(var(--sp-2), 1.6vmin, var(--sp-4));
+  --hud-arm: 26px;
   position: relative;
   min-height: 100dvh;
   background: var(--surface-ink-2);

@@ -25,6 +25,8 @@
   border-color: var(--glass-ink-border);
   box-shadow: var(--glass-ink-inset), var(--shadow-ink);
   color: var(--text-on-ink);
+  /* HUD cizgisi koyu yuzeyde neon tarafa gecer (styles/hud.css). */
+  --hud-line: color-mix(in srgb, var(--brand-acid) 62%, transparent);
 }
 
 .ink.strong {

@@ -40,7 +40,7 @@ const ROLES = [
  */
 export function RoleSelect() {
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} hud-corners hud-on-ink`}>
       <div className={styles.grid} aria-hidden="true" />
 
       <main className={styles.body}>
