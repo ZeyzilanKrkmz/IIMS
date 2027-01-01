@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { MOCK_LEDGER } from "@/mock/audit";
-import { getApplication } from "@/lib/api";
+import { ApiError, getApplication } from "@/lib/api";
 import { CommissionReview } from "@/screens/CommissionReview";
 import { AdminOverview } from "@/screens/AdminOverview";
 import { StudentOverview } from "@/screens/StudentOverview";
@@ -192,11 +192,28 @@ describe("Öğrenci genel bakış", () => {
     ).toBeInTheDocument();
   });
 
-  it("açılışta başvuru yoksa (403 safe-denial) durum rozeti göstermez, mock akışına düşer", async () => {
+  it("açılışta başvuru yoksa (403 safe-denial) durum rozeti/uyarı göstermez, mock akışına düşer", async () => {
     // Varsayilan mock getApplication -> 403. Rozet yok; etkin asama LiveDot'u gorunur.
+    // 403 "durum yok"tur, HATA DEGIL: okuma-hatasi uyarisi CIKMAMALI.
     renderRouted(<StudentOverview />);
     expect(await screen.findByText(/Etkin aşama:/)).toBeInTheDocument();
     expect(screen.queryByText(/Başvuru durumu:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/sunucudan şu an okunamadı/)).not.toBeInTheDocument();
+  });
+
+  it("açılışta durum 403 DIŞI hatayla okunamazsa dürüst, ayrı bir uyarı gösterir", async () => {
+    // Ag/5xx gercek hatadir (403 gibi "durum yok" degil): ekran mock akisina duser ama
+    // durumun okunamadigini ACIKCA soyler. Uyari, maddelerin uygun oldugunu iddia ETMEZ.
+    vi.mocked(getApplication).mockRejectedValueOnce(
+      new ApiError(0, "NETWORK", "Sunucuya bağlanılamadı."),
+    );
+    renderRouted(<StudentOverview />);
+
+    expect(
+      await screen.findByText(/Başvuru durumu sunucudan şu an okunamadı \(NETWORK\)/),
+    ).toBeInTheDocument();
+    // Durum rozeti (basari) gosterilmez; onaylandi/ilerledi iddiasi yok.
+    expect(screen.queryByText(/Başvuru durumu: /)).not.toBeInTheDocument();
   });
 
   it("belge destesi otomatik dönmez; kullanıcı kontrolüyle ilerler", async () => {

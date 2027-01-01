@@ -19,7 +19,12 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     yerine bu sorgudan gelir (tek gerçek kaynak). Gönderim sonrası sunucunun
     döndürdüğü gerçek durum `setQueryData` ile aynı cache anahtarına yazılır (ek istek
     yok). `DEMO_APP_ID` `submitRevision.ts`'ten paylaşılır (okuma ve yazma aynı kimlik).
-  - Doğrulandı: frontend 70 vitest PASS (+5; 3 hook + 2 ekran), tsc + build temiz,
+  - `StudentOverview`: açılış geri-okuması **403 dışı** bir hatayla düşerse (ağ/5xx)
+    artık sessizce geçiştirilmez; rota kartında hata tonlu `StatusBadge` + `role="alert"`
+    dürüst bir uyarı gösterilir ("Başvuru durumu sunucudan şu an okunamadı ... gösterilen
+    akış güncel durumu yansıtmayabilir"). Uyarı, başvurunun ilerlediğini/onaylandığını
+    veya maddelerin uygun olduğunu **iddia etmez**. `403` (durum yok) bu uyarıyı tetiklemez.
+  - Doğrulandı: frontend 71 vitest PASS (+6; 3 hook + 3 ekran), tsc + build temiz,
     Playwright 5/5 PASS (yeni `status-readback.spec.ts`: gönder -> yenile -> durum
     gerçek backend'den geri okunur). `gate.py` tam mod: PASS=9 / 1 NOT_CONFIGURED.
 - TASK-021: workflow okuma ucu `GET /api/v1/applications/{id}` (sahip-okuma).

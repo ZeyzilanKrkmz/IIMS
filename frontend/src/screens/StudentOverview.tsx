@@ -84,6 +84,11 @@ export function StudentOverview() {
   const appQuery = useApplicationState(DEMO_APP_ID);
   const appState = appQuery.data ?? null;
   const statusView = appState ? applicationStatus(appState.status) : null;
+  // Acilista durum geri-okumasi 403 DISI bir hatayla dusduyse (ag/5xx), bunu sessizce
+  // gecistirmeyiz: ekran mock akisina duser ama kullaniciya durumun okunamadigini acikca
+  // soyleriz. 403 safe-denial hook'ta null'a cozuldugu icin BURAYA HATA OLARAK GELMEZ
+  // ("durum yok" bir hata degildir), dolayisiyla uyari yalnizca gercek okuma hatasinda cikar.
+  const appReadError = appQuery.isError ? (appQuery.error as ApiError) : null;
 
   async function handleSendRevision(): Promise<SendResult> {
     const outcome = await submitRevisionToCommission();
@@ -280,11 +285,23 @@ export function StudentOverview() {
                   glyph={statusView.glyph}
                   label={`Başvuru durumu: ${statusView.label} · sürüm ${appState?.version}`}
                 />
+              ) : appReadError ? (
+                <StatusBadge tone="error" glyph="⚠" label="Başvuru durumu okunamadı" />
               ) : (
                 activeStage && <LiveDot state="live" label={`Etkin aşama: ${activeStage.label}`} />
               )}
             </div>
           </BentoLayer>
+          {appReadError && (
+            <BentoLayer depth={1}>
+              <p className={styles.countsNote} role="alert">
+                Başvuru durumu sunucudan şu an okunamadı
+                {appReadError.reasonCode ? ` (${appReadError.reasonCode})` : ""}. Aşağıda
+                gösterilen süreç akışı sunucudaki güncel durumu yansıtmayabilir; bu, başvurunun
+                ilerlediği ya da onaylandığı anlamına gelmez.
+              </p>
+            </BentoLayer>
+          )}
           <BentoLayer depth={2}>
             <RouteLine stages={route} ariaLabel="Staj süreci aşamaları" />
           </BentoLayer>
