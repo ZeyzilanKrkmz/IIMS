@@ -17,6 +17,17 @@ export interface PosterWindowProps {
    * ekran okuyucuya guvenilir sekilde ulasmaz; bu yuzden ayrica yazilir.
    */
   ariaLabel: string;
+  /**
+   * Cerceveye sigdirma bicimi.
+   *
+   * `slice` (varsayilan): gorsel cerceveyi DOLDURUR, tasan kisim kirpilir -
+   * afisteki "kenardan tasan harf" karakteri budur.
+   * `meet`: gorselin TAMAMI sigar, artan yer alan rengiyle dolar. Cercevenin
+   * en-boy orani sahneninkinden (900x560) cok farkliysa gerekir: dar ve uzun
+   * bir telefon ekraninda `slice` harflerin yalnizca ortasini birakiyor ve
+   * kelime okunmaz oluyordu.
+   */
+  fit?: "slice" | "meet";
   /** Sahne paralaksi icin yumusatilmis imlec konumu (-0.5 .. 0.5). */
   px?: MotionValue<number>;
   py?: MotionValue<number>;
@@ -43,6 +54,7 @@ export function PosterWindow({
   topLabel,
   bottomLabel,
   ariaLabel,
+  fit = "slice",
   px,
   py,
   className,
@@ -80,7 +92,7 @@ export function PosterWindow({
       <svg
         className={styles.svg}
         viewBox={`0 0 ${VB_W} ${VB_H}`}
-        preserveAspectRatio="xMidYMid slice"
+        preserveAspectRatio={`xMidYMid ${fit}`}
         aria-hidden="true"
         focusable="false"
       >

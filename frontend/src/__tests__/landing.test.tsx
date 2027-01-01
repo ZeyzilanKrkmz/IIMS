@@ -1,27 +1,122 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { Landing } from "@/screens/Landing";
+import { RoleSelect } from "@/screens/RoleSelect";
 import { BrandLoader } from "@/components/BrandLoader";
 import { PosterWindow, PosterLabel } from "@/components/PosterWindow";
 
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
- * Giris sayfasi, afis gorseli ve yukleme ekraninin SOZLESMESI.
+ * Karsilama ekrani, gorunum secimi, afis gorseli ve yukleme ekraninin
+ * SOZLESMESI.
  *
  * Bu testler "guzel gorunuyor mu" diye bakmaz; olculemez. Olctugu sey su:
  * gorsel katman, DURUSTLUK ve ERISILEBILIRLIK kurallarini bozuyor mu?
  */
 
-describe("Giris sayfasi", () => {
-  it("tek basligi vardir ve uc gorunume baglanir", () => {
+/** jsdom'da canvas yok: 2B baglam null doner, sahne cizim yapmadan durur. */
+function stubCanvas() {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+}
+
+function setReducedMotion(reduce: boolean) {
+  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+    matches: query.includes("prefers-reduced-motion") ? reduce : false,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
+}
+
+describe("Karsilama ekrani", () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+    setReducedMotion(false);
+    stubCanvas();
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("tek basligi vardir", () => {
     render(
       <MemoryRouter>
         <Landing />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("afisten baska icerik tasimaz: rol kartlari ve uzun demo metni burada degildir", () => {
+    render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    );
+
+    // Rol secimi bu ekranda DEGIL; `/giris` ekranindadir.
+    expect(screen.queryByRole("navigation", { name: /Görünüm seçimi/i })).toBeNull();
+    expect(screen.queryByText(/yetki sınırı değildir/i)).toBeNull();
+    // Tek gezinme noktasi: gorunum secimine gecis.
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute("href", "/giris");
+  });
+
+  it("afisin kose etiketi DEMO ve sentetik veri uyarisini tasir", () => {
+    render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    );
+    // Karsilama ekraninda bile "bu bir demo" isareti gorunur kalir.
+    expect(screen.getByText("DEMO")).toBeInTheDocument();
+    expect(screen.getByText(/sentetik veri/i)).toBeInTheDocument();
+  });
+
+  it("acilis sahnesi ATLANABILIR ve atlandiginda afis kullanilabilir kalir", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    );
+
+    const skip = screen.getByRole("button", { name: /geç/i });
+    // Sahne oynarken giris bagi sekme sirasinda DEGIL (gorunmeyen odak olmaz).
+    expect(screen.getByRole("link")).toHaveAttribute("tabindex", "-1");
+
+    await user.click(skip);
+    await waitFor(() => expect(screen.queryByRole("button", { name: /geç/i })).toBeNull());
+    expect(screen.getByRole("link")).not.toHaveAttribute("tabindex");
+  });
+
+  it("hareket azaltildiginda acilis sahnesi HIC calismaz", () => {
+    setReducedMotion(true);
+    render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    );
+    // Dekoratif sahne hic basmaz; icerik eksilmez.
+    expect(screen.queryByRole("button", { name: /geç/i })).toBeNull();
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/giris");
+  });
+});
+
+describe("Gorunum secimi ekrani", () => {
+  it("tek basligi vardir ve uc gorunume baglanir", () => {
+    render(
+      <MemoryRouter>
+        <RoleSelect />
       </MemoryRouter>,
     );
 
@@ -39,7 +134,7 @@ describe("Giris sayfasi", () => {
   it("rol seciminin YETKI OLMADIGINI acikca yazar", () => {
     render(
       <MemoryRouter>
-        <Landing />
+        <RoleSelect />
       </MemoryRouter>,
     );
 
@@ -48,6 +143,15 @@ describe("Giris sayfasi", () => {
     expect(screen.getAllByText(/sentetik/i).length).toBeGreaterThan(0);
     // Makine sonucu resmi kararin yerine gecmez.
     expect(screen.getByText(/komisyon kararının yerine geçmez/i)).toBeInTheDocument();
+  });
+
+  it("karsilama ekranina donus yolu vardir", () => {
+    render(
+      <MemoryRouter>
+        <RoleSelect />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: /Karşılama ekranı/i })).toHaveAttribute("href", "/");
   });
 });
 

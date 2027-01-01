@@ -1,385 +1,116 @@
 /*
- * Landing - uygulamanin KARSILAMA sayfasi.
+ * Landing - KARSILAMA ekrani (`/`).
  *
- * Afis mantigi artik sayfanin TAMAMINA uygulanir: tek bir kesintisiz koyu
- * murekkep alan, icinden kesilmis dev harf pencereleri, kose etiketleri ve
- * ayni alanin uzerinde duran metin + rol girisleri. Onceki surumde afis
- * yalnizca ust banttti; altinda ayri bir acik zemin basliyor ve sayfa iki
- * kopuk blok gibi duruyordu.
+ * Ekranda afisten baska hicbir sey yoktur: tum gorunumu kaplayan koyu murekkep
+ * alan, icinden kesilmis BAUN harf pencereleri, kose etiketleri ve tek bir
+ * giris bagi. Baslik, demo uyarisi ve rol kartlari `/giris` ekranina tasindi
+ * (RoleSelect).
  *
- * DURUSTLUK: burasi bir tanitim sayfasi degil, bir DEMO girisidir. Hicbir rol
- * karti yetki vermez; bu ekranda da yazilidir.
- *
- * KONTRAST - tarayicida hesaplanan gercek degerler (goz karari degil):
- *   h1 / zemin ................ 17.28
- *   spot metni / zemin ........  9.84
- *   uyari govdesi / uyari yuzeyi  8.75
- *   uyari "Bu bir demodur." ...  7.22  (kehribar)
- *   uyari icindeki diger strong  15.37
- *   kart eyebrow (acid) / kart .  9.84
- *   kart basligi / kart ....... 14.84
- *   kart notu / kart ..........  8.45
- *   kart kenari / zemin .......  3.33  (metin disi esik 3.0)
- *   uyari sol kenari / zemin ..  8.12  (metin disi esik 3.0)
- * Hepsi AA esigini gecer. Acid yalnizca koyu zeminde kullanilir
- * (DESIGN s.4.1.1) ve tek basina durum anlami tasimaz.
- */
-
-/*
- * Karsilama ekrani EKRANA SIGAR: afis + metin + rol girisleri tek ekranda
- * durur, kaydirma gerekmez. Yukseklik dar oldugunda afis kuculur, icerik
- * degil. Cok kisa ekranlarda ya da kullanici yazi boyutunu buyuttugunde sayfa
- * kaydirilabilir olur - icerik kirpilmaz.
+ * Afis `preserveAspectRatio="xMidYMid slice"` ile cizildigi icin her en-boy
+ * oraninda cerceveyi doldurur; kirpma olur, bosluk olmaz.
  */
 .page {
   position: relative;
-  min-height: 100dvh;
+  /* Mobil tarayici cubuklari icin: dvh varsa onu, yoksa vh'i kullanir. */
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
   background: var(--surface-ink-2);
   color: var(--text-on-ink);
-  display: grid;
-  /*
-   * Afis bandi kendi olcusunu alir; KALAN alani metin + rol girisleri doldurur
-   * ve o alanda dikey olarak ortalanir. Onceki duzende bant 1fr satirindaydi
-   * ama kendi max-height'i ile sinirliydi; aradaki fark olu bosluk olarak
-   * kaliyordu.
-   */
-  grid-template-rows: auto minmax(0, 1fr);
-  overflow: hidden;
 }
 
-/*
- * Teknik cizim katmani: ince rota cizgileri. Yalnizca dekoratif; cok dusuk
- * opaklikta tutulur ki metin kontrasti olculen degerlerde kalsin.
- */
-.grid {
+.poster {
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(
-      to right,
-      color-mix(in srgb, var(--brand-acid) 7%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--brand-acid) 5%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: 96px 96px;
-  mask-image: radial-gradient(120% 90% at 50% 100%, #000 10%, transparent 72%);
-}
-
-/* --- Afis bandi --- */
-
-.hero {
-  position: relative;
-  /* Ekran yuksekligiyle olceklenir, bu sinirlarin disina cikmaz */
-  height: clamp(180px, 44dvh, 460px);
+  border-radius: 0;
 }
 
 /*
- * Afis cercevesinin kendi neon kenar cizgisi burada KAPATILIR: bant artik
- * sayfadan ayri bir kutu degil, ayni alanin ust yarisidir.
+ * Afisin kendi ince neon cercevesi tam ekranda gereksiz: ekran kenarina
+ * yapisik bir cizgi olarak goruluyor.
  */
 .poster::after {
   display: none;
 }
 
-/* Bandin alt kenari zemine karisir; ikisi arasinda gorunur bir dikis kalmaz */
-.heroFade {
+/* --- Tek giris noktasi --- */
+
+.enter {
   position: absolute;
-  inset: auto 0 0 0;
-  height: clamp(48px, 9dvh, 104px);
+  left: 0;
+  right: 0;
+  bottom: clamp(var(--sp-6), 6dvh, var(--sp-16));
+  display: flex;
+  justify-content: center;
   pointer-events: none;
-  background: linear-gradient(to bottom, transparent, var(--surface-ink-2) 92%);
-}
-
-/* --- Metin + rol girisleri: ayni afisin alt yarisi --- */
-
-.body {
-  position: relative;
-  width: min(1180px, 100%);
-  margin: 0 auto;
-  padding: var(--sp-5) var(--sp-5) var(--sp-6);
-  display: grid;
-  gap: clamp(var(--sp-5), 3.4dvh, var(--sp-8));
-  /* Bantin altinda kalan alanda ortalanir: afis tek kompozisyon olarak durur */
-  align-content: center;
 }
 
 /*
- * Baslik bloğu ile demo uyarisi genis ekranda YAN YANA durur: afisin editoryal
- * ritmi korunur ve her sey tek ekranda kalir. Dar ekranda alt alta iner.
+ * Kontrast (koyu afis alani #15191c uzerinde, hesaplanmis):
+ *   metin  --text-on-ink  -> 16.0
+ *   kenar  acid %60       -> 3.0 ustu (metin disi esik)
+ * Harf pencerelerinin uzerine denk geldiginde okunur kalmasi icin dolgu opak
+ * tutulur: ince cam uzerine kritik metin konmaz (DESIGN s.9.18).
  */
-.lede {
-  display: grid;
-  gap: var(--gap-card);
-  align-items: start;
-}
-
-@media (min-width: 1000px) {
-  .lede {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    gap: var(--sp-8);
-  }
-}
-
-.intro {
-  display: grid;
-  gap: var(--sp-3);
-  max-width: 68ch;
-}
-
-.title {
-  font-family: var(--font-display);
-  /* Ekrana sigmasi icin baslik da ekranla birlikte olceklenir */
-  font-size: clamp(1.5rem, 2.6vw + 0.6rem, var(--fs-heading-lg));
-  font-weight: var(--fw-extrabold);
-  line-height: var(--lh-tight);
-  letter-spacing: -0.02em;
-  color: var(--text-on-ink);
-  margin: 0;
-  text-wrap: balance;
-}
-
-/* Basligin solunda ince neon rota isareti (DESIGN s.2: rota / dugum dili) */
-.title::before {
-  content: "";
-  display: block;
-  width: 44px;
-  height: 3px;
-  margin-bottom: var(--sp-3);
-  background: var(--brand-acid);
-  box-shadow: var(--glow-acid);
-}
-
-.lead {
-  /*
-   * Onceki surumde burada var(--fs-body-sm) ve var(--lh-relaxed) vardi; ikisi
-   * de tokens.css'te TANIMLI DEGIL. Tanimsiz degisken clamp()'i gecersiz
-   * kiliyor ve iki bildirim birden sessizce dusuyordu. Tanimli token'lara
-   * cevrildi (ayni hata AppShell.module.css 412/460'ta da duruyor).
-   */
-  font-size: clamp(var(--fs-body-md), 0.5vw + 0.8rem, var(--fs-body-lg));
-  line-height: var(--lh-normal);
-  color: var(--text-on-ink-muted);
-  margin: 0;
-}
-
-/*
- * Demo uyarisi. Koyu zeminde semantik uyari rengi dogrudan kullanilamaz
- * (--sem-warning koyu bir kehribar; murekkep uzerinde okunmaz), bu yuzden
- * metin rengi --text-on-ink ile karistirilip acilir. Olculen oran 8.1.
- */
-.notice {
-  --notice-amber: color-mix(in srgb, var(--sem-warning) 55%, var(--text-on-ink));
-  font-size: var(--fs-label);
-  line-height: 1.55;
-  color: var(--text-on-ink-muted);
-  padding: var(--sp-3) var(--sp-4);
-  border: 1px solid color-mix(in srgb, var(--notice-amber) 32%, transparent);
-  border-left: 3px solid var(--notice-amber);
-  background: color-mix(in srgb, var(--sem-warning) 14%, transparent);
-  border-radius: var(--radius-sm);
-  max-width: 68ch;
-  margin: 0;
-}
-
-.notice strong {
-  color: var(--text-on-ink);
-  font-weight: var(--fw-semibold);
-}
-
-/*
- * Ozgulluk notu: yalin `.noticeLead` (0,1,0) yukaridaki `.notice strong`
- * (0,1,1) tarafindan eziliyordu ve kehribar renk uygulanmiyordu.
- */
-.notice strong.noticeLead {
-  color: var(--notice-amber);
-  font-weight: var(--fw-bold);
-}
-
-/* --- Rol girisleri --- */
-
-.roles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--gap-card);
-}
-
-/*
- * Kartlar koyu alanin uzerinde hafif bir katman olarak durur: yeni renk
- * getirmez, zemin + beyaz karisimindan turer (DESIGN s.6 katmanli yuzey).
- */
-.role {
-  position: relative;
-  display: grid;
+.enterLink {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
   gap: var(--sp-2);
-  align-content: start;
-  text-align: left;
-  padding: var(--sp-4);
-  padding-right: var(--sp-8);
-  border-radius: var(--radius-bento);
-  background: color-mix(in srgb, var(--text-on-ink) 7%, transparent);
-  /*
-   * Kenar cizgisi WCAG 1.4.11 (metin disi, 3:1) esigini GECER: %38 karisim
-   * koyu zemin uzerinde olculen 3.3 oran verir. Daha silik bir cizgi denendi
-   * (%14 -> 1.44) ve kart siniri zeminde kayboluyordu.
-   */
-  border: 1px solid color-mix(in srgb, var(--text-on-ink) 38%, transparent);
-  color: inherit;
+  padding: var(--sp-3) var(--sp-6);
+  font-family: var(--font-display);
+  font-size: var(--fs-body-md);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.02em;
+  color: var(--text-on-ink);
   text-decoration: none;
-  overflow: hidden;
+  background: color-mix(in srgb, var(--surface-ink-2) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand-acid) 60%, transparent);
+  border-radius: var(--radius-capsule);
+  box-shadow: var(--shadow-ink);
   transition:
     transform var(--motion-base) var(--ease-standard),
     background-color var(--motion-base) var(--ease-standard),
     border-color var(--motion-base) var(--ease-standard);
 }
 
-/* Kartin ust kenarinda, etkilesimde acilan ince neon cizgi */
-.role::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 2px;
-  background: var(--brand-acid);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform var(--motion-base) var(--ease-standard);
-}
-
-.role:hover,
-.role:focus-visible {
-  /*
-   * base.css'teki genel `a:hover { text-decoration: underline }` kartta
-   * gereksiz: hover zaten kenar rengi, ust cizgi, ok ve kaldirma ile
-   * bildiriliyor; alti cizili kart basligi ve notu dagitiyordu.
-   */
+.enterLink:hover,
+.enterLink:focus-visible {
+  /* base.css'teki genel `a:hover` alt cizgisi bu kapsulde gereksiz. */
   text-decoration: none;
-  transform: translateY(-3px);
-  background: color-mix(in srgb, var(--text-on-ink) 10%, transparent);
-  border-color: color-mix(in srgb, var(--brand-acid) 55%, transparent);
+  transform: translateY(-2px);
+  background: color-mix(in srgb, var(--brand-acid) 16%, var(--surface-ink-2));
+  border-color: var(--brand-acid);
 }
 
-.role:hover::before,
-.role:focus-visible::before {
-  transform: scaleX(1);
+.enterLink:focus-visible {
+  outline: 3px solid var(--brand-acid);
+  outline-offset: 3px;
+  border-radius: var(--radius-capsule);
 }
 
 /*
- * Odak halkasi koyu zeminde ACID ile cizilir: --focus-ring (mavi) bu zeminde
- * 3:1 esigini gecemiyor, acid 11.5 ile rahatca geciyor.
+ * Dar ekran: giris kapsulu sag alttaki "DEMO" etiketinin uzerine biniyordu.
+ * Yukari alinir; etiket kendi kosesinde kalir.
  */
-.role:focus-visible {
-  outline: 3px solid var(--brand-acid);
-  outline-offset: 3px;
-  /*
-   * base.css'teki genel `:focus-visible` kurali border-radius'u --radius-sm'e
-   * dusuruyordu: odaklanan kartin koseleri digerlerinden daha keskin
-   * goruntuleniyordu. Kartin kendi yaricapi geri verilir.
-   */
-  border-radius: var(--radius-bento);
-}
+@media (max-width: 640px) {
+  .enter {
+    bottom: 104px;
+  }
 
-.roleEyebrow {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  font-family: var(--font-display);
-  font-size: 10px;
-  font-weight: var(--fw-extrabold);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--brand-acid);
-}
-
-/* Rota dugumu: yalnizca grafik: bilgi tasimaz, yanindaki metin her zaman var */
-.roleDot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-capsule);
-  background: var(--brand-acid);
-  box-shadow: var(--glow-acid);
-  flex: none;
-}
-
-.roleTitle {
-  font-family: var(--font-display);
-  font-size: var(--fs-heading-sm);
-  font-weight: var(--fw-bold);
-  color: var(--text-on-ink);
-}
-
-.roleNote {
-  font-size: var(--fs-label);
-  color: var(--text-on-ink-muted);
-  line-height: 1.5;
-}
-
-.roleArrow {
-  position: absolute;
-  top: var(--sp-4);
-  right: var(--sp-4);
-  font-size: 16px;
-  line-height: 1;
-  color: var(--brand-acid);
-  opacity: 0.55;
-  transition:
-    transform var(--motion-base) var(--ease-standard),
-    opacity var(--motion-base) var(--ease-standard);
-}
-
-.role:hover .roleArrow,
-.role:focus-visible .roleArrow {
-  opacity: 1;
-  transform: translateX(3px);
+  .enterLink {
+    padding: var(--sp-3) var(--sp-5);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .role,
-  .role::before,
-  .roleArrow {
+  .enterLink {
     transition: none;
   }
 
-  .role:hover,
-  .role:focus-visible {
+  .enterLink:hover,
+  .enterLink:focus-visible {
     transform: none;
-  }
-
-  .role:hover .roleArrow,
-  .role:focus-visible .roleArrow {
-    transform: none;
-  }
-}
-
-/*
- * Kisa ekran: afis daha da kuculur. 560px'in altinda sayfa dogal akisina
- * birakilir - zorla sigdirmak icerigi kirpar.
- */
-@media (max-height: 760px) {
-  .hero {
-    height: clamp(170px, 36dvh, 300px);
-  }
-
-  .body {
-    padding-block: var(--sp-4) var(--sp-5);
-  }
-}
-
-@media (max-height: 560px) {
-  .page {
-    min-height: 0;
-    grid-template-rows: auto auto;
-    overflow: visible;
-  }
-
-  .hero {
-    height: 220px;
-  }
-
-  .body {
-    align-content: start;
   }
 }

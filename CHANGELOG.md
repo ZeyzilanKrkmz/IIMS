@@ -579,6 +579,37 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     aksan katmanı olarak eklendi.
 
 ### Changed
+- **Karşılama ekranı (`/`) yalnızca afişe indirildi ve önüne bir açılış sahnesi
+  eklendi** (kullanıcı isteği). Ekranda afişten başka hiçbir şey yok: tüm
+  görünümü kaplayan koyu mürekkep alan, içinden kesilmiş BAUN harf pencereleri,
+  köşe etiketleri ve tek bir giriş bağı.
+  - `frontend/src/screens/RoleSelect.tsx` (+ `.module.css`): **yeni ekran**,
+    `/giris`. Başlık, demo uyarısı ve üç rol kartı buraya taşındı — metinler
+    birebir korundu, hiçbir cümle kısaltılmadı. Demo uyarısının tam metni rol
+    seçilmeden ÖNCE okunur (AGENTS.md dürüstlük sınırı). Karşılama ekranına
+    dönüş bağı var.
+  - `frontend/src/components/ApproachScene.tsx` (+ `.module.css`): **yeni
+    bileşen**, canvas üzerinde evren → güneş sistemi → Dünya → Türkiye → BAÜN
+    yaklaşma sahnesi (~6,8 sn). Sahne **tamamen dekoratiftir**: hiçbir bilgi,
+    ölçüm veya karar taşımaz. `prefers-reduced-motion: reduce` seçiliyse HİÇ
+    çalışmaz; her an görünür bir "Geç" düğmesi ve Esc ile atlanır; sekme başına
+    bir kez oynar (`sessionStorage`).
+  - `frontend/src/lib/geo.ts`: **yeni**, sahnenin kaba vektörel coğrafyası
+    (kıta konturları, Türkiye silueti, Balıkesir noktası) ve ortografik
+    izdüşüm. Gerçek fotoğraf/uydu görüntüsü veya dış varlık kullanılmadı
+    (AGENTS.md veri sınırı). Veri **dekoratiftir**, kartografik doğruluk veya
+    resmî sınır iddiası taşımaz. Yakın planda kaba kıta konturları söndürülür
+    ki yanlış kıyı çizgisi gibi okunmasın.
+  - `frontend/src/components/PosterWindow.tsx`: yeni `fit` prop'u
+    (`slice` varsayılan | `meet`). Dar ve uzun ekranda `slice`, "BAUN"un
+    yalnızca ortasını bırakıp kelimeyi okunmaz hale getiriyordu; karşılama
+    ekranı en-boy oranına göre seçim yapar. Diğer kullanımlar değişmedi.
+  - `frontend/src/App.tsx`: `/giris` rotası eklendi.
+  - Testler: `landing.test.tsx` iki ekrana bölündü (karşılama + görünüm
+    seçimi); sahnenin atlanabilirliği ve hareket azaltmada hiç çalışmaması
+    test edildi. `geo.test.ts` eklendi (izdüşüm matematiği, kapalı konturlar,
+    zamanlama yardımcıları). Toplam 72 → **89 test**, hepsi PASS; tsc ve
+    build temiz.
 - **Giriş sayfası (`/`) karşılama ekranı olarak yeniden tasarlandı.** Afiş
   kompozisyonu artık yalnızca üst bant değil, sayfanın tamamıdır: tek ve
   kesintisiz koyu mürekkep alan (`--surface-ink-2`), içinden kesilmiş BAUN harf

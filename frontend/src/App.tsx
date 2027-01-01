@@ -4,6 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { BrandLoader } from "@/components/BrandLoader";
 import { EmptyState } from "@/components/Section";
 import { Landing } from "@/screens/Landing";
+import { RoleSelect } from "@/screens/RoleSelect";
 
 /*
  * Rol ekranlari AYRI PAKETLERE bolunur (code splitting). Bu, BrandLoader'a
@@ -23,14 +24,17 @@ const AdminOverview = lazy(() =>
 /**
  * Rota tablosu (docs/03 s.5 karari: React Router).
  *
- * Giris sayfasi uygulama kabugunun DISINDADIR: afis kompozisyonu tam genislik
- * ister ve o noktada henuz bir rol secilmemistir. Rol gorunumleri ayri
- * route'lardir; bu bir YETKI siniri degildir (auth yok).
+ * Karsilama (`/`) ve gorunum secimi (`/giris`) uygulama kabugunun DISINDADIR:
+ * afis kompozisyonu tam genislik ister ve o noktada henuz bir rol
+ * secilmemistir. Karsilama ekrani yalnizca afistir; baslik, demo uyarisi ve
+ * rol kartlari `/giris` ekranindadir. Rol gorunumleri ayri route'lardir; bu
+ * bir YETKI siniri degildir (auth yok).
  */
 export function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
+      <Route path="/giris" element={<RoleSelect />} />
       <Route
         path="*"
         element={

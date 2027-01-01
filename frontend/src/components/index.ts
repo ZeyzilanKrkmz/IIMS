@@ -78,6 +78,7 @@ export { SplineChart } from "./SplineChart";
 // Afis katmani
 export { PosterWindow, PosterLabel } from "./PosterWindow";
 export { BrandLoader } from "./BrandLoader";
+export { ApproachScene } from "./ApproachScene";
 
 // Destekleyiciler
 export { CampusPoster, CampusScene } from "./CampusPoster";
@@ -92,3 +93,4 @@ export type { CardSwapProps } from "./CardSwap";
 export type { Tilt3DProps } from "./Tilt3D";
 export type { PosterWindowProps } from "./PosterWindow";
 export type { BrandLoaderProps } from "./BrandLoader";
+export type { ApproachSceneProps } from "./ApproachScene";

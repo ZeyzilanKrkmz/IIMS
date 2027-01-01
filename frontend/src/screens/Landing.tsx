@@ -1,104 +1,116 @@
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import styles from "./Landing.module.css";
+import { ApproachScene } from "@/components/ApproachScene";
 import { PosterWindow, PosterLabel } from "@/components/PosterWindow";
-import { RULE_PACK_VERSION } from "@/mock/audit";
 
-/*
- * Rol girisleri. Bunlar YETKI DEGIL, yalnizca gorunum secimidir; kimlik
- * dogrulama ve yetkilendirme bu surumde yoktur (AGENTS.md: insan karari ve
- * makine sonucu ayridir, yetkisiz gecis yapilmaz).
- */
-const ROLES = [
-  {
-    to: "/student",
-    eyebrow: "Öğrenci",
-    title: "Staj rotam",
-    note: "EK-1 revizyonlarınız, madde sonuçları ve sıradaki tek adım.",
-  },
-  {
-    to: "/commission",
-    eyebrow: "Komisyon",
-    title: "Belge inceleme",
-    note: "Madde madde makine bulgusu ve bundan ayrı duran komisyon kararı.",
-  },
-  {
-    to: "/admin",
-    eyebrow: "Yönetici",
-    title: "Genel bakış",
-    note: "Başvuru listesi, dönem kırılımı ve yapılandırma işlemleri.",
-  },
-];
+/** Acilis sahnesi sekme basina bir kez oynar. */
+const INTRO_KEY = "iims:intro-v1";
 
 /**
- * Giris sayfasi (docs/DESIGN.md s.2 afis karakteri).
+ * Sahne oynatilsin mi?
  *
- * KARSILAMA EKRANI: sayfanin TAMAMI afis kompozisyonudur. Onceki surumde afis
- * yalnizca ust bantti ve altinda ayri bir acik zemin basliyordu; iki ayri blok
- * gibi duruyordu. Artik koyu murekkep alan kesintisiz devam eder, harf
- * pencereleri bu alanin icinden kesilir ve metin/rol girisleri ayni afisin
- * alt yarisidir.
+ * HAYIR olan iki durum: kullanici hareketi azaltmayi secmisse (sahne tamamen
+ * dekoratif oldugu icin hic calismaz) ve bu sekmede zaten gosterildiyse.
+ * Ikisinde de sayfada eksik kalan bir sey olmaz; sahne hicbir bilgi tasimaz.
+ */
+function shouldPlayIntro(): boolean {
+  if (typeof window === "undefined") return false;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+  try {
+    return window.sessionStorage.getItem(INTRO_KEY) !== "1";
+  } catch {
+    // Depolama kapaliysa (gizli sekme/politika) sahne yine oynar, sorun degil.
+    return true;
+  }
+}
+
+/*
+ * Afis sahnesinin kendi en-boy orani 900x560 (~1.607). Ekran bundan genisse
+ * `slice` ile doldurulur (harfler kenardan tasar - afis karakteri); dar ve
+ * uzunsa `meet` ile tamami sigdirilir. Telefonda `slice` "BAUN"un yalnizca
+ * ortasini birakiyor, kelime okunmaz oluyordu.
+ */
+const WIDE = "(min-aspect-ratio: 900/560)";
+
+function useWideViewport(): boolean {
+  const [wide, setWide] = useState(
+    () => typeof window !== "undefined" && (window.matchMedia?.(WIDE).matches ?? true),
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia?.(WIDE);
+    if (!mq) return;
+    const onChange = (e: MediaQueryListEvent) => setWide(e.matches);
+    setWide(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  return wide;
+}
+
+function markIntroSeen() {
+  try {
+    window.sessionStorage.setItem(INTRO_KEY, "1");
+  } catch {
+    /* depolama yoksa yok sayilir */
+  }
+}
+
+/**
+ * Karsilama ekrani (`/`).
  *
- * Icerik degismedi: baslik, demo uyarisi ve uc rol girisi aynen durur. Tanitim
- * iddiasi icermez; sistemin bu surumde NE YAPMADIGI da acikca yazilidir.
+ * YALNIZCA AFIS: tum ekrani kaplayan koyu murekkep alan, icinden kesilmis BAUN
+ * harf pencereleri ve kose etiketleri. Baslik, demo aciklamasi ve rol kartlari
+ * bu ekranda DEGIL, `/giris` ekranindadir (kullanici istegi).
+ *
+ * Onunde, ilk acilista bir kez, evrenden Balikesir'e yaklasan dekoratif bir
+ * sahne oynar (ApproachScene). Sahne atlanabilir, hareket azaltmada hic
+ * calismaz ve hicbir bilgi tasimaz.
+ *
+ * DURUSTLUK: afisin sag alt etiketi "DEMO - sentetik veri - karar vermez"
+ * yazar; uyarinin TAM metni ise rol secilmeden once `/giris` ekraninda durur.
  */
 export function Landing() {
+  const [intro, setIntro] = useState(shouldPlayIntro);
+  const wide = useWideViewport();
+
+  const endIntro = useCallback(() => {
+    markIntroSeen();
+    setIntro(false);
+  }, []);
+
   return (
     <div className={styles.page}>
       {/*
-        Teknik cizim katmani (DESIGN s.2: rota cizgileri / teknik cizim).
-        Tamamen dekoratif: hicbir durum bilgisi bu cizgilere baglanmaz.
+        Gorsel bir baslik yok (ekranda afisten baska sey olmayacak), ama belge
+        yapisi basliksiz kalmasin: ekran okuyucu icin gizli h1.
       */}
-      <div className={styles.grid} aria-hidden="true" />
+      <h1 className="sr-only">Akıllı Staj Süreç Yönetim Sistemi — karşılama ekranı</h1>
 
-      <header className={styles.hero}>
-        <PosterWindow
-          letters="BAUN"
-          tone="ink"
-          ariaLabel="BAUN — Akıllı Staj Süreç Yönetim Sistemi"
-          topLabel={<PosterLabel title="Akıllı Staj" note="Süreç Yönetim Sistemi" />}
-          bottomLabel={<PosterLabel title="DEMO" note="sentetik veri · karar vermez" />}
-          className={styles.poster}
-        />
-        {/* Afisin alt kenari zemine karisir: bant ile metin tek alan kalir. */}
-        <div className={styles.heroFade} aria-hidden="true" />
-      </header>
+      <PosterWindow
+        letters="BAUN"
+        tone="ink"
+        ariaLabel="BAUN — Akıllı Staj Süreç Yönetim Sistemi"
+        topLabel={<PosterLabel title="Akıllı Staj" note="Süreç Yönetim Sistemi" />}
+        bottomLabel={<PosterLabel title="DEMO" note="sentetik veri · karar vermez" />}
+        fit={wide ? "slice" : "meet"}
+        className={styles.poster}
+      />
 
-      <main className={styles.body}>
-        <div className={styles.lede}>
-          <div className={styles.intro}>
-            <h1 className={styles.title}>EK-1 denetimi, kanıtıyla birlikte.</h1>
-            <p className={styles.lead}>
-              Staj başvurunuzdaki EK-1 formu, {RULE_PACK_VERSION} kural paketindeki 25 aktif madde
-              için denetlenir. Her sonuç hangi maddeye, hangi revizyona ve hangi çalıştırmaya ait
-              olduğunu taşır.
-            </p>
-          </div>
+      {/*
+        Tek giris noktasi. Sahne oynarken sekme sirasindan cikarilir (ustte
+        gorunmeyen bir baglantiya odak gitmesin); ekran okuyucudan GIZLENMEZ,
+        cunku sahne dekoratiftir ve kimseyi bekletmemelidir.
+      */}
+      <div className={styles.enter}>
+        <Link to="/giris" className={styles.enterLink} tabIndex={intro ? -1 : undefined}>
+          Görünüm seçimine geç <span aria-hidden="true">→</span>
+        </Link>
+      </div>
 
-          <p className={styles.notice}>
-            <strong className={styles.noticeLead}>Bu bir demodur.</strong> Tüm veriler sentetiktir;
-            gerçek öğrenci, firma, PDF veya komisyon kararı yoktur. Kimlik doğrulama ve
-            yetkilendirme bu sürümde yok — aşağıdaki seçim bir{" "}
-            <strong>görünüm tercihidir, yetki sınırı değildir</strong>. Makine sonucu resmî komisyon
-            kararının yerine geçmez.
-          </p>
-        </div>
-
-        <nav className={styles.roles} aria-label="Görünüm seçimi">
-          {ROLES.map((r) => (
-            <Link key={r.to} to={r.to} className={styles.role}>
-              <span className={styles.roleEyebrow}>
-                <span className={styles.roleDot} aria-hidden="true" />
-                {r.eyebrow}
-              </span>
-              <span className={styles.roleTitle}>{r.title}</span>
-              <span className={styles.roleNote}>{r.note}</span>
-              <span className={styles.roleArrow} aria-hidden="true">
-                →
-              </span>
-            </Link>
-          ))}
-        </nav>
-      </main>
+      {intro && <ApproachScene onDone={endIntro} />}
     </div>
   );
 }
