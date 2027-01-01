@@ -7,6 +7,34 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 ## [Unreleased]
 
 ### Added
+- TASK-024 / ADR-0006: **Q-02 yetkilendirme kapsamı** - reviewer/coordinator
+  **atanmış-okuma** iskelesi (Katman 1, hepsi DEMO işaretli). Kurucu kararı:
+  Q-02.a = A (açık atama), Q-02.b = mevcut karar davranışı korunur; Q-02.c/d
+  ertelendi (DEMO header kalır).
+  - `app/core/auth.py`: yeni `APPLICATION_READ_ASSIGNED` izni - bir aktörün
+    **atandığı** başvuruyu okuması (sahip-okumadan ayrı). `COORDINATOR` ve iki
+    komisyon rolüne verildi; öğrenci almaz (yalnız sahip-okuma), `SYSTEM_ADMIN`
+    hiç okuma izni almaz.
+  - `app/modules/workflow/application/ports.py`: `AssignmentProvider` port'u -
+    atama aggregate'e gömülmez, ayrı ilişki; gerçek politika-destekli sağlayıcı
+    aynı şekli sonradan doldurur (Katman 2).
+  - `app/modules/workflow/adapters/demo_assignment_provider.py`:
+    `DemoAssignmentProvider` - süreç-içi, sentetik, dev-only açık atamalar
+    (`DemoActorProvider` deseni). Resmî atama politikası İDDİA ETMEZ.
+  - `guards.check_read_access`: artık **sahip VEYA (atanmış-okuma izni + geçerli
+    atama)**; eksik/sahipsiz/atanmamış/izinsiz hepsi aynı genel `FORBIDDEN` 403
+    (404 değil) - varlık/sahiplik/atama sızmaz. `assigned` çağıran tarafça çözülür,
+    varsayılan `False` (reject-by-default).
+  - `ApplicationQueryService`: atamayı sağlayıcıdan çözer; atama yalnızca var olan
+    başvuru için sorgulanır (yok olan başvuru sağlayıcıyı hiç yoklamaz).
+  - `app/main.py`: `create_app(assignment_provider=...)` enjekte edilebilir
+    (audit_repository ile simetrik); varsayılan DEMO sağlayıcı **boş** - rol tek
+    başına hiçbir başvuruyu okuyamaz. Atama SQL kalıcılığı/migration ve atama
+    oluşturma ucu Katman 2'ye bırakıldı (bilinçli kapsam).
+  - Doğrulandı: backend 369 passed + 2 skipped (+16 test: guard owner/assigned
+    birim, query service atama-çözümü, izin haritası, atanmış-okuma API 200 ve
+    yanlış-atama/yanlış-aktör 403), mypy --strict temiz (92 dosya), ruff temiz.
+    `gate.py` tam mod: PASS=9 / 1 NOT_CONFIGURED.
 - TASK-023: öğrenci **başvuru formu** - gönderimde `internship_type` ve
   `organization_name` artık sabit DEMO değil, öğrenci girer (backend G-05 guard
   bu alanları zaten zorunlu kılar).

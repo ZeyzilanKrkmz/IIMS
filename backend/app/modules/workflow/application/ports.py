@@ -43,3 +43,15 @@ class IdempotencyStore(Protocol):
     def get(self, key: str) -> IdempotencyRecord | None: ...
 
     def put(self, record: IdempotencyRecord) -> None: ...
+
+
+class AssignmentProvider(Protocol):
+    """Resolves whether an actor is assigned to an application (Q-02, ADR-0006).
+
+    Assignment is a relationship kept OUTSIDE the application aggregate, so the read
+    path can consult it without the immutable aggregate carrying mutable assignment
+    state. A real, policy-backed provider will satisfy the same shape later without
+    changing the query service (the DEMO adapter is dev-only).
+    """
+
+    def is_assigned(self, actor_id: str, application_id: str) -> bool: ...

@@ -2,7 +2,7 @@
 
 | Alan | Değer |
 |---|---|
-| Durum | PROPOSED (kurucu/yetki otoritesi karari BEKLIYOR - bu bir taslaktir, resmi politika degildir) |
+| Durum | Katman 1 ACCEPTED (2027-01-01, teknik iskele uygulandi, DEMO). Katman 2 (resmi politika) PROPOSED - kurucu/yetki otoritesi karari BEKLIYOR. |
 | Tarih | 2027-01-01 |
 | Karar sahibi | Resmi rol/atama/karar mekanizmasi: KURUCU. Teknik iskele (Katman 1): kullanici onayi ile. |
 | İlgili kaynaklar | docs/04 §2 (rol/permission + erisim matrisi, satir "Atanmis"), §4 (G-01/G-08/G-09), §6 (TR-07/08); docs/02 §3 (BC-01/06), access "Yalniz sahibi/atanan komisyon"; ADR-0005 (workflow/auth omurgasi); sozlesme D4; `.worklogs/devils-advocate.md` |
@@ -23,6 +23,14 @@ docs/04 erisim matrisi (satir "Belge/AI sonucu goruntule") resmi tasarimda **"At
 - **Q-02.b - Komisyon karar mekanizmasi (G-08):** Onay/ret tek uye karariyla mi, ortak (corum/oylama) kararla mi, yoksa baskan onayiyla mi gecerli? Tek `COMMISSION_DECISION_AUTHORITY` yeterli mi?
 - **Q-02.c - Idari rol:** `ADMINISTRATIVE_OFFICER` kapsami ve sigorta/idari asama yetkileri (docs/04, T/Q-02/Q-09).
 - **Q-02.d - Gercek kimlik dogrulama:** SSO/oturum/parola modeli. Teknik bir secim ama hangi kimlik saglayicisinin yetkili kabul edilecegi kurum kararina baglidir.
+
+## Karar (2027-01-01, kullanici=kurucu rolu onayi)
+
+- **Q-02.a = A (acik atama).** Katman 1 iskelesi acik atama iliskisini destekler; bir aktor belirli basvurulara atanir. En dar erisim, sonradan genisletilebilir.
+- **Q-02.b = mevcut davranis korunur.** Karar mekanizmasi secilmedi; UI "resmi karar verilemez" kalir, makine sonucu otomatik onaya donmez (INV-16). Ek oylama/corum modeli eklenmedi.
+- **Q-02.c (idari rol) ve Q-02.d (gercek kimlik/SSO): ERTELENDI.** Katman 1 kapsami disi; DEMO `X-Demo-Actor` header kullanilmaya devam eder.
+
+**Uygulanan (Katman 1, hepsi DEMO isaretli):** `APPLICATION_READ_ASSIGNED` izni (koordinator + iki komisyon rolune verildi, sahip-okuma izninden ayri); `AssignmentProvider` port'u + `DemoAssignmentProvider` (surec-ici, sentetik, enjekte edilebilir); `check_read_access` = sahip VEYA (atanmis-okuma izni + gecerli atama), tek genel safe-denial; `ApplicationQueryService` atamayi saglayicidan cozer; `create_app(assignment_provider=...)` enjekte edilebilir, varsayilan saglayici bos (rol tek basina hicbir basvuruyu okuyamaz). Atama kaliciligi (SQL tablo/migration) ve atama olusturma ucu Katman 2'ye birakildi.
 
 ## Onerilen karar - iki katmanli ayrim
 

@@ -27,6 +27,7 @@ from app.modules.intelligence.adapters.sql.sqlalchemy_audit_repository import (
 )
 from app.modules.intelligence.application.audit_service import AuditService
 from app.modules.intelligence.application.ports import AuditRepository
+from app.modules.workflow.adapters.demo_assignment_provider import DemoAssignmentProvider
 from app.modules.workflow.adapters.in_memory_application_repository import (
     InMemoryApplicationRepository,
     InMemoryIdempotencyStore,
@@ -36,7 +37,11 @@ from app.modules.workflow.adapters.sql.sqlalchemy_application_repository import 
     SqlAlchemyIdempotencyStore,
 )
 from app.modules.workflow.application.command_handler import WorkflowCommandHandler
-from app.modules.workflow.application.ports import ApplicationRepository, IdempotencyStore
+from app.modules.workflow.application.ports import (
+    ApplicationRepository,
+    AssignmentProvider,
+    IdempotencyStore,
+)
 from app.modules.workflow.application.query_service import ApplicationQueryService
 
 __version__ = "0.1.0"
@@ -65,6 +70,7 @@ def _audit_repository(engine: sa.Engine | None) -> AuditRepository:
 
 def _build_workflow(
     engine: sa.Engine | None,
+    assignments: AssignmentProvider,
 ) -> tuple[WorkflowCommandHandler, ApplicationQueryService]:
     """Build the workflow command handler and the read-side query service.
 
@@ -72,7 +78,9 @@ def _build_workflow(
     adapters (real compare-and-set), else the in-memory dev adapters. The handler and
     the query service share ONE repository instance so a read observes what the
     commands have written. Time is injected so the domain never reads the system
-    clock directly.
+    clock directly. The assignment provider (Q-02, ADR-0006) is DEMO and is not SQL
+    backed this slice: assignment persistence is a Layer 2 concern, so the read path
+    carries the mechanism while the official policy stays pending.
     """
     if engine is not None:
         repository: ApplicationRepository = SqlAlchemyApplicationRepository(engine)
@@ -85,7 +93,7 @@ def _build_workflow(
         idempotency=idempotency,
         clock=lambda: datetime.datetime.now(datetime.UTC),
     )
-    return handler, ApplicationQueryService(repository)
+    return handler, ApplicationQueryService(repository, assignments)
 
 
 class HealthResponse(BaseModel):
@@ -112,13 +120,19 @@ class ReadinessResponse(BaseModel):
     checks: list[ReadinessCheckResponse]
 
 
-def create_app(audit_repository: AuditRepository | None = None) -> FastAPI:
+def create_app(
+    audit_repository: AuditRepository | None = None,
+    assignment_provider: AssignmentProvider | None = None,
+) -> FastAPI:
     """Build and configure the FastAPI application.
 
     Using a factory keeps construction explicit and testable: tests build an
     isolated app instance instead of importing shared global state. The audit
     repository is injectable so the same app runs over the in-memory adapter
-    (default) or a SQLAlchemy-backed one, without the API layer changing.
+    (default) or a SQLAlchemy-backed one, without the API layer changing. The
+    assignment provider (Q-02, ADR-0006) is injectable the same way so a test can
+    pre-seed synthetic assignments; the default DEMO provider starts empty, so no
+    coordinator or commission actor can read any application until one is assigned.
     """
     settings = get_settings()
     app = FastAPI(title=settings.app_name, version=__version__)
@@ -140,7 +154,9 @@ def create_app(audit_repository: AuditRepository | None = None) -> FastAPI:
     # Compose the workflow (BC-03/BC-06) command slice. Identity is the DEMO provider
     # (dev-only, no real login; Q-02 pending). The handler is reject-by-default and
     # keeps the machine audit and the human decision structurally separate.
-    workflow_handler, workflow_query = _build_workflow(engine)
+    workflow_handler, workflow_query = _build_workflow(
+        engine, assignment_provider or DemoAssignmentProvider()
+    )
     app.include_router(build_workflow_router(workflow_handler, DemoActorProvider(), workflow_query))
 
     @app.get("/health", response_model=HealthResponse, tags=["system"])

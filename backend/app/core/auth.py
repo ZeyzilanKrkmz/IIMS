@@ -34,6 +34,10 @@ class Permission(StrEnum):
     APPLICATION_CREATE = "application.create"
     APPLICATION_SUBMIT_OWN = "application.submit_own"
     APPLICATION_READ_OWN = "application.read_own"
+    # Read one application aggregate you are assigned to (Q-02 Option A, ADR-0006).
+    # Distinct from REVIEW_READ_ASSIGNED (a reserved review-queue capability): this
+    # gates the single owner-or-assigned GET, not a review listing. DEMO/proposed.
+    APPLICATION_READ_ASSIGNED = "application.read_assigned"
     VALIDATION_RUN = "validation.run"
     REVIEW_READ_ASSIGNED = "review.read_assigned"
     REVIEW_DECIDE = "review.decide"
@@ -50,10 +54,18 @@ _ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
             Permission.APPLICATION_READ_OWN,
         }
     ),
-    Role.COORDINATOR: frozenset({Permission.VALIDATION_RUN}),
-    Role.COMMISSION_REVIEWER: frozenset({Permission.REVIEW_READ_ASSIGNED}),
+    # COORDINATOR runs validation, which needs to read the application it validates;
+    # it may read an application ASSIGNED to it (Q-02 Option A), never by role alone.
+    Role.COORDINATOR: frozenset({Permission.VALIDATION_RUN, Permission.APPLICATION_READ_ASSIGNED}),
+    Role.COMMISSION_REVIEWER: frozenset(
+        {Permission.REVIEW_READ_ASSIGNED, Permission.APPLICATION_READ_ASSIGNED}
+    ),
     Role.COMMISSION_DECISION_AUTHORITY: frozenset(
-        {Permission.REVIEW_READ_ASSIGNED, Permission.REVIEW_DECIDE}
+        {
+            Permission.REVIEW_READ_ASSIGNED,
+            Permission.REVIEW_DECIDE,
+            Permission.APPLICATION_READ_ASSIGNED,
+        }
     ),
     Role.SYSTEM_ADMIN: frozenset(),
 }

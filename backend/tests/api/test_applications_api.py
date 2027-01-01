@@ -14,6 +14,7 @@ import unittest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.modules.workflow.adapters.demo_assignment_provider import DemoAssignmentProvider
 
 STUDENT = "stu-1:STUDENT"
 OTHER_STUDENT = "stu-2:STUDENT"
@@ -259,15 +260,74 @@ class WorkflowApiTest(unittest.TestCase):
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.json()["detail"]["reason_code"], "AUTH_REQUIRED")
 
-    def test_read_by_role_without_read_permission_is_403(self):
-        # COORDINATOR and SYSTEM_ADMIN lack application.read_own: role alone never
-        # grants a read of a student's application (D4). Denied before ownership
-        # even matters, so it cannot probe existence either.
+    def test_read_by_role_without_assignment_is_403(self):
+        # COORDINATOR holds assigned-read but has NO assignment here; SYSTEM_ADMIN
+        # holds no read permission at all. Role alone never grants a read of a
+        # student's application (D4, Q-02 Option A). The default DEMO assignment
+        # provider is empty, so both are denied - and cannot probe existence either.
         self._create("app-23", actor=STUDENT)
         for actor in (COORDINATOR, SYSTEM_ADMIN):
             response = self._read("app-23", actor=actor)
             self.assertEqual(response.status_code, 403)
             self.assertEqual(response.json()["detail"]["reason_code"], "FORBIDDEN")
+
+
+class AssignedReadApiTest(unittest.TestCase):
+    """Assigned read over HTTP (Q-02 Option A, ADR-0006): a seeded DEMO assignment.
+
+    The assignment provider is injected into ``create_app`` so the test can record a
+    synthetic assignment; everything else runs over the default in-memory adapters.
+    """
+
+    def setUp(self) -> None:
+        self.assignments = DemoAssignmentProvider()
+        self.client = TestClient(create_app(assignment_provider=self.assignments))
+
+    def _headers(self, actor: str) -> dict[str, str]:
+        return {"X-Demo-Actor": actor}
+
+    def _create_owned(self, application_id: str) -> None:
+        body = {
+            "idempotency_key": f"create-{application_id}",
+            "application_id": application_id,
+            "internship_type": "VOLUNTARY",
+            "organization_name": "Synthetic Org",
+        }
+        response = self.client.post(
+            "/api/v1/applications", json=body, headers=self._headers(STUDENT)
+        )
+        self.assertEqual(response.status_code, 201)
+
+    def test_assigned_coordinator_reads_application(self):
+        self._create_owned("app-30")
+        self.assignments.assign("coord-1", "app-30")
+        response = self.client.get(
+            "/api/v1/applications/app-30", headers=self._headers(COORDINATOR)
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["application_id"], "app-30")
+        self.assertEqual(body["owner_id"], "stu-1")
+
+    def test_assigned_commission_authority_reads_application(self):
+        self._create_owned("app-31")
+        self.assignments.assign("auth-1", "app-31")
+        response = self.client.get(
+            "/api/v1/applications/app-31", headers=self._headers(DECISION_AUTHORITY)
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_assignment_to_another_application_does_not_grant_this_one(self):
+        # Safe denial holds per-application: an assignment to app-32 is no read of
+        # app-33, and still a 403 (never 404), so it cannot probe which exist.
+        self._create_owned("app-32")
+        self._create_owned("app-33")
+        self.assignments.assign("coord-1", "app-32")
+        response = self.client.get(
+            "/api/v1/applications/app-33", headers=self._headers(COORDINATOR)
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["detail"]["reason_code"], "FORBIDDEN")
 
 
 if __name__ == "__main__":
