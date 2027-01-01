@@ -617,7 +617,8 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     dönüş bağı var.
   - `frontend/src/components/ApproachScene.tsx` (+ `.module.css`): **yeni
     bileşen**, canvas üzerinde evren → güneş sistemi → Dünya → Türkiye → BAÜN
-    yaklaşma sahnesi (~6,8 sn). Sahne **tamamen dekoratiftir**: hiçbir bilgi,
+    yaklaşma sahnesi (süre için yukarıdaki maddeye bakın). Sahne **tamamen
+    dekoratiftir**: hiçbir bilgi,
     ölçüm veya karar taşımaz. `prefers-reduced-motion: reduce` seçiliyse HİÇ
     çalışmaz; her an görünür bir "Geç" düğmesi ve Esc ile atlanır; sekme başına
     bir kez oynar (`sessionStorage`).
