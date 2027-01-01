@@ -409,7 +409,14 @@
 .wordmark {
   font-family: var(--font-display);
   font-weight: var(--fw-bold);
-  font-size: var(--fs-body-sm);
+  /*
+   * NOT: burada once var(--fs-body-sm) vardi. Boyle bir token YOK (olcek:
+   * display-lg, heading-lg/md/sm, body-lg, body-md, label - DESIGN s.5), bu
+   * yuzden bildirim sessizce dusuyor ve marka yazisi govdeden miras aliyordu
+   * (15.6px). Rayin geri kalan kromu (daralt/genislet satiri, ipucu balonu)
+   * zaten --fs-label; marka yazisi da ayni satira oturur.
+   */
+  font-size: var(--fs-label);
   white-space: nowrap;
   color: var(--text-on-ink);
 }
@@ -457,7 +464,12 @@
 /* Genis modda durak etiketi metin olarak gorunur */
 .stationLabel {
   white-space: nowrap;
-  font-size: var(--fs-body-sm);
+  /*
+   * Ayni tanimsiz token (bkz. .wordmark). Dogru boyut belli: ray
+   * DARALTILDIGINDA ayni metni gosteren ipucu balonu --fs-label +
+   * --fw-semibold kullaniyor, yani acik ve kapali ray ayni olcuye oturur.
+   */
+  font-size: var(--fs-label);
   font-weight: var(--fw-semibold);
 }
 

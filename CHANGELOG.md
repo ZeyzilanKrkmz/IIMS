@@ -579,6 +579,19 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     aksan katmanı olarak eklendi.
 
 ### Changed
+- **Düzeltme: `AppShell.module.css`'te tanımsız `var(--fs-body-sm)`** (kullanıcı
+  isteği; daha önce kapsam dışı bırakılmıştı). Ölçekte böyle bir token yok
+  (`display-lg`, `heading-lg/md/sm`, `body-lg`, `body-md`, `label` — DESIGN
+  s.5), bu yüzden `.wordmark` (412) ve `.stationLabel` (460) bildirimleri
+  sessizce düşüyor, ikisi de gövdeden miras alıp **15,6px** çiziliyordu.
+  - Doğru boyut ölçülerek saptandı: ray DARALTILDIĞINDA aynı durak metnini
+    gösteren ipucu balonu zaten `--fs-label` + `--fw-semibold` kullanıyor;
+    daralt/genişlet satırı da `--fs-label`. İkisi de `--fs-label`'a alındı, ray
+    açıkken ve kapalıyken aynı ölçüye oturuyor.
+  - **Görünür değişiklik:** rayda "Kampüs Rotası" ve durak adları 15,6px →
+    **13px**. Kontrast ölçüldü (13px normal metin, AA eşiği 4.5): marka yazısı
+    16.01, pasif durak 9.11, aktif durak (koyu mürekkep / asit hap) 10.72.
+  - Tüm stil dosyaları tarandı; **başka tanımsız değişken kalmadı**.
 - **Karşılama ekranına da HUD katmanı eklendi** (kullanıcı isteği): açılış
   sahnesi sönünce kadraj değişmiyormuş gibi olsun diye nişangah dili afiş
   ekranında da sürüyor.
