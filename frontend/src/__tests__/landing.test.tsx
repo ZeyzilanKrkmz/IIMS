@@ -9,6 +9,7 @@ import { Landing } from "@/screens/Landing";
 import { RoleSelect } from "@/screens/RoleSelect";
 import { BrandLoader } from "@/components/BrandLoader";
 import { PosterWindow, PosterLabel } from "@/components/PosterWindow";
+import { RULE_PACK_VERSION } from "@/mock/audit";
 
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -53,6 +54,20 @@ describe("Karsilama ekrani", () => {
       </MemoryRouter>,
     );
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("HUD okumasi GERCEK kural paketi surumunu yazar ve yeni bag/baslik eklemez", () => {
+    render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    );
+    // Uydurma olcum ya da sistem durumu degil: gercek sabit.
+    expect(screen.getByText(RULE_PACK_VERSION)).toBeInTheDocument();
+    expect(screen.getByText(/kural paketi/i)).toBeInTheDocument();
+    // HUD dekoratiftir: ekranda hala TEK giris bagi ve TEK baslik olmali.
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
   });
 
   it("afisten baska icerik tasimaz: rol kartlari ve uzun demo metni burada degildir", () => {

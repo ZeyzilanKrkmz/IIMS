@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import styles from "./Landing.module.css";
 import { ApproachScene } from "@/components/ApproachScene";
 import { PosterWindow, PosterLabel } from "@/components/PosterWindow";
+import { RULE_PACK_VERSION } from "@/mock/audit";
+import { BALIKESIR } from "@/lib/geo";
 
 /** Acilis sahnesi sekme basina bir kez oynar. */
 const INTRO_KEY = "iims:intro-v1";
@@ -98,6 +100,43 @@ export function Landing() {
         fit={wide ? "slice" : "meet"}
         className={styles.poster}
       />
+
+      {/*
+        HUD cercevesi: acilis sahnesinin nisangah dili burada da surer, boylece
+        sahne bittiginde kadraj degismiyormus gibi olur. Tamamen dekoratif.
+      */}
+      <div className={styles.frame} aria-hidden="true">
+        <i className={`${styles.corner} ${styles.tl}`} />
+        <i className={`${styles.corner} ${styles.tr}`} />
+        <i className={`${styles.corner} ${styles.bl}`} />
+        <i className={`${styles.corner} ${styles.br}`} />
+        <i className={`${styles.tick} ${styles.tickTop}`} />
+        <i className={`${styles.tick} ${styles.tickBottom}`} />
+        <i className={`${styles.tick} ${styles.tickLeft}`} />
+        <i className={`${styles.tick} ${styles.tickRight}`} />
+      </div>
+
+      {/*
+        Sag ust okuma GERCEK bir degerdir: calisan kural paketinin surumu
+        (`RULE_PACK_VERSION`). Uydurma olcum ya da sistem durumu yazilmaz, bu
+        yuzden ekran okuyucudan da gizlenmez.
+      */}
+      <p className={styles.hudTopRight}>
+        <span className={styles.hudKey}>Kural paketi</span>
+        <span className={styles.hudValue}>{RULE_PACK_VERSION}</span>
+      </p>
+
+      {/*
+        Sol alt okuma sahnenin son fazina baglanir (Balikesir = "uc dugum").
+        Koordinat projenin kendi kaba, dekoratif verisinden gelir (lib/geo.ts);
+        konum servisi ya da olcum DEGILDIR, bu yuzden aria-hidden.
+      */}
+      <p className={styles.hudBottomLeft} aria-hidden="true">
+        <span className={styles.hudValue}>Balıkesir · uç düğüm</span>
+        <span className={styles.hudKey}>
+          {BALIKESIR[0].toFixed(2)}° D · {BALIKESIR[1].toFixed(2)}° K
+        </span>
+      </p>
 
       {/*
         Tek giris noktasi. Sahne oynarken sekme sirasindan cikarilir (ustte

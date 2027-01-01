@@ -579,6 +579,26 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     aksan katmanı olarak eklendi.
 
 ### Changed
+- **Karşılama ekranına da HUD katmanı eklendi** (kullanıcı isteği): açılış
+  sahnesi sönünce kadraj değişmiyormuş gibi olsun diye nişangah dili afiş
+  ekranında da sürüyor.
+  - `frontend/src/screens/Landing.tsx` (+ `.module.css`): ekran kenarında soluk
+    teknik çerçeve, dört köşe ayracı, kenar ortalarında ayar işaretleri; sağ
+    üstte **kural paketi sürümü**, sol altta Balıkesir okuması. Afişin kendi
+    etiketleri sol üst ve sağ altta olduğu için çakışma yok.
+  - Sağ üstteki değer **gerçek** (`RULE_PACK_VERSION`), bu yüzden ekran
+    okuyucudan gizlenmez; çerçeve ve koordinat okuması dekoratif olduğu için
+    `aria-hidden`. Uydurma ölçüm veya sistem durumu gösterilmez (AGENTS.md).
+  - Kontrast en kötü durum için hesaplandı (okuma kutusu %86 opak, arkasında
+    afişin açık harf yüzeyi): en düşük **6.94**, AA eşiği 4.5'in üstünde.
+  - Yeni test: HUD gerçek sürümü yazıyor ve ekranda hâlâ tek bağ, tek başlık
+    var (89 → 90 test).
+- **Düzeltme:** `Landing.module.css`'te `var(--sp-10)` kullanılıyordu; ölçekte
+  yok (1-8, 12, 16). Tanımsız değişken `clamp()`'i geçersiz kıldığı için
+  `top/right/bottom/left` bildirimleri sessizce düşüyor ve iki HUD okuması da
+  sol üste yığılıyordu. `--sp-12` ile düzeltildi. **Aynı sınıf hata
+  `AppShell.module.css` 412 ve 460. satırlarda duruyor** (`--fs-body-sm`
+  tanımsız) — kapsam dışı bırakıldı.
 - **Açılış sahnesi zenginleştirildi: katman geçişlerine sinematik + bilgisayar
   mühendisliği motifleri** (kullanıcı isteği). Süre 6,8 sn → **8,5 sn**
   (kullanıcı isteği): aynı tempoda okunacak şey fazlaydı. Sahne yine her an
