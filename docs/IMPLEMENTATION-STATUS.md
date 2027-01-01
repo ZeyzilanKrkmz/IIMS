@@ -120,6 +120,12 @@ repoya alındı).
 
 - Q-05 hedef donanım, Q-07 stack/model onayı, Q-01/Q-02 resmi belge ve iş akışı.
   Ayrıntı: `docs/01-SCOPE-AND-REQUIREMENTS.md §11`.
+- Q-02 (yetkilendirme kapsamı: atanmış okuma + komisyon karar mekanizması):
+  karar taslağı `docs/adr/ADR-0006-q02-authorization-scope.md` (PROPOSED, kurucu
+  kararı bekliyor). Kurucu karar gerektiren resmî sorular (kim atar, tek/ortak/başkan
+  kararı, idari rol, gerçek kimlik) ile şimdi kurulabilecek DEMO teknik iskele
+  (atama port'u + genişletilmiş `check_read_access`) ayrılmış. Komisyon/yönetici okuma
+  bu karara bağlı kilitli.
 - Q-08 veri politikası: bu dönem **Strateji D** (sentetik-önce + izinli gerçek
   sonra) olarak karara bağlandı - `docs/adr/ADR-0002-data-strategy.md`. Sentetik
   (A) bloke değil; gerçek/anonim veri (B/C) hoca + kurum yazılı izni gelene kadar
