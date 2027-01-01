@@ -143,3 +143,55 @@ export function ease(p: number): number {
 export function mix(a: number, b: number, p: number): number {
   return a + (b - a) * p;
 }
+
+/** Birim kure uzerinde [lon, lat] -> 3B vektor. */
+export function toVec(lon: number, lat: number): [number, number, number] {
+  const la = lon * DEG;
+  const ph = lat * DEG;
+  const c = Math.cos(ph);
+  return [c * Math.cos(la), c * Math.sin(la), Math.sin(ph)];
+}
+
+/** 3B birim vektor -> [lon, lat]. */
+export function toLonLat(v: readonly [number, number, number]): [number, number] {
+  return [Math.atan2(v[1], v[0]) / DEG, Math.asin(Math.max(-1, Math.min(1, v[2]))) / DEG];
+}
+
+/**
+ * Iki cografi nokta arasinda BUYUK DAIRE uzerinde ara nokta (slerp).
+ *
+ * Duz dogrusal karisim kureyi keser ve yayi icerden gecirir; sahnedeki ag
+ * yaylari bu yuzden slerp ile ornenir.
+ */
+export function slerpLonLat(
+  a: readonly [number, number],
+  b: readonly [number, number],
+  t: number,
+): [number, number] {
+  const va = toVec(a[0], a[1]);
+  const vb = toVec(b[0], b[1]);
+  let dot = va[0] * vb[0] + va[1] * vb[1] + va[2] * vb[2];
+  dot = Math.max(-1, Math.min(1, dot));
+  const om = Math.acos(dot);
+  if (om < 1e-6) return [a[0], a[1]];
+  const s = Math.sin(om);
+  const ka = Math.sin((1 - t) * om) / s;
+  const kb = Math.sin(t * om) / s;
+  return toLonLat([
+    va[0] * ka + vb[0] * kb,
+    va[1] * ka + vb[1] * kb,
+    va[2] * ka + vb[2] * kb,
+  ]);
+}
+
+/**
+ * Pencere fonksiyonu: [a,b] arasinda 0->1 yukselir, [b,c] arasinda 1 kalir,
+ * [c,d] arasinda 1->0 iner. Katmanlarin birbirine karismasi (cross-dissolve)
+ * bununla kurulur.
+ */
+export function window4(t: number, a: number, b: number, c: number, d: number): number {
+  if (t <= a || t >= d) return 0;
+  if (t < b) return ease(progress(t, a, b));
+  if (t <= c) return 1;
+  return 1 - ease(progress(t, c, d));
+}

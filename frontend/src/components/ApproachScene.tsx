@@ -1,42 +1,68 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./ApproachScene.module.css";
-import { BALIKESIR, LANDMASSES, TURKEY, ease, mix, progress, project } from "@/lib/geo";
+import {
+  BALIKESIR,
+  LANDMASSES,
+  TURKEY,
+  ease,
+  mix,
+  progress,
+  project,
+  slerpLonLat,
+  window4,
+} from "@/lib/geo";
 
 /**
  * Acilis sahnesi: evren -> gunes sistemi -> dunya -> Turkiye -> BAUN.
  *
- * NE DEGILDIR: gercek bir harita, uydu goruntusu ya da konum servisi degildir.
- * Tamamen dekoratif, projenin kendi kaba vektorel konturlarindan (src/lib/geo.ts)
- * canvas uzerine cizilen bir gecistir. Hicbir is kurali, olcum veya karar bu
- * sahneden turetilmez; sahne atlanirsa HICBIR bilgi kaybolmaz.
+ * Katmanlar bilgisayar muhendisligi diliyle anlatilir (adres uzayi,
+ * cizelgeleyici, dugum agi, alt ag, uc dugum) ve uzerine teknik cizim / HUD
+ * katmani binar: kose ayraclari, tarama cizgisi, olcu cizgileri, gercek kamera
+ * okumasi.
+ *
+ * NE DEGILDIR: gercek bir harita, uydu goruntusu, konum servisi ya da sistem
+ * olcumu degildir. Tamamen dekoratif, projenin kendi kaba vektorel
+ * konturlarindan (src/lib/geo.ts) canvas uzerine cizilen bir gecistir.
+ * HUD'daki sayilar SAHNENIN KENDI kamera degerleridir (boylam/enlem/olcek) ve
+ * Turkiye konturunun gercek kose sayisidir; uydurma olcum veya sistem durumu
+ * gosterilmez. Hicbir is kurali, olcum veya karar bu sahneden turetilmez;
+ * sahne atlanirsa HICBIR bilgi kaybolmaz.
  *
  * ERISILEBILIRLIK:
  * - `prefers-reduced-motion: reduce` secili kullanicida sahne HIC calismaz
- *   (bilesen cagiran tarafta hic takilmaz, bkz. Landing).
- * - Canvas ve yazilar `aria-hidden`: altta duran afis ekran okuyucuya zaten
- *   acik, sahne onu tekrar etmez.
+ *   (cagiran taraf hic takmaz, bkz. Landing).
+ * - Canvas ve HUD yazilari `aria-hidden`: altta duran afis ekran okuyucuya
+ *   zaten acik, sahne onu tekrar etmez.
  * - Her an gorunur ve odaklanabilir bir "Geç" dugmesi vardir; Esc de atlar.
  */
 
 /** Sahnenin toplam suresi (ms). Atlanabilir oldugu icin kisa tutulur. */
 const DURATION = 6800;
 
-/** Faz sinirlari (normalize zaman). */
-const P = {
-  universe: [0.0, 0.17],
-  system: [0.17, 0.4],
-  earth: [0.4, 0.63],
-  turkey: [0.63, 0.87],
-  baun: [0.87, 1.0],
-} as const;
+interface Phase {
+  /** Normalize baslangic zamani. */
+  at: number;
+  title: string;
+  note: string;
+  /** HUD'daki bilgisayar muhendisligi karsiligi. */
+  term: string;
+}
 
-const CAPTIONS: readonly { at: number; title: string; note: string }[] = [
-  { at: 0.0, title: "Evren", note: "bir yer arıyoruz" },
-  { at: 0.17, title: "Güneş sistemi", note: "üçüncü yörünge" },
-  { at: 0.4, title: "Dünya", note: "yaklaşılıyor" },
-  { at: 0.63, title: "Türkiye", note: "Anadolu" },
-  { at: 0.87, title: "Balıkesir", note: "BAÜN" },
+const PHASES: readonly Phase[] = [
+  { at: 0.0, title: "Evren", note: "boş adres uzayı", term: "ADRES UZAYI" },
+  { at: 0.17, title: "Güneş sistemi", note: "üçüncü yörünge · sonsuz döngü", term: "ÇİZELGELEYİCİ" },
+  { at: 0.4, title: "Dünya", note: "düğüm ağı · paket yolu", term: "DÜĞÜM AĞI" },
+  { at: 0.63, title: "Türkiye", note: `alt ağ · ${TURKEY.length - 1} köşeli kaba kontur`, term: "ALT AĞ" },
+  { at: 0.87, title: "Balıkesir", note: "BAÜN · uç düğüm", term: "UÇ DÜĞÜM" },
 ];
+
+const ACID = "#34e39b";
+const CYAN = "#5eead4";
+
+/** Alt/ust sinirla kirpma. */
+function clamp(v: number, lo: number, hi: number): number {
+  return v < lo ? lo : v > hi ? hi : v;
+}
 
 /** Sabit yildiz alani icin tohumlu rastgelelik: her acilista ayni gokyuzu. */
 function seeded(seed: number): () => number {
@@ -54,8 +80,7 @@ interface Star {
   tint: number;
 }
 
-function makeStars(count: number): Star[] {
-  const rnd = seeded(20261230);
+function makeStars(count: number, rnd: () => number): Star[] {
   const out: Star[] = [];
   for (let i = 0; i < count; i += 1) {
     // Merkeze cok yakin dogan yildizlar itmede cirkin sicriyor: halka icinde dogar.
@@ -66,7 +91,62 @@ function makeStars(count: number): Star[] {
   return out;
 }
 
-const STARS = makeStars(520);
+/** Takimyildiz = cizge: dugumler + kenarlar. Evren katmaninin CS motifi. */
+interface Cluster {
+  nodes: { sx: number; sy: number }[];
+  edges: [number, number][];
+  z: number;
+  label: string;
+}
+
+function makeClusters(rnd: () => number): Cluster[] {
+  const labels = ["G = (V, E)", "O(log n)", "depth-first", "heap", "π", "0xFF"];
+  const out: Cluster[] = [];
+  for (let i = 0; i < 6; i += 1) {
+    const a = rnd() * Math.PI * 2;
+    const r = 0.45 + rnd() * 0.85;
+    const cxn = Math.cos(a) * r;
+    const cyn = Math.sin(a) * r;
+    const n = 4 + Math.floor(rnd() * 3);
+    const nodes: { sx: number; sy: number }[] = [];
+    for (let k = 0; k < n; k += 1) {
+      nodes.push({ sx: cxn + (rnd() - 0.5) * 0.3, sy: cyn + (rnd() - 0.5) * 0.3 });
+    }
+    // Her dugum kendinden onceki rastgele bir dugume baglanir: bagli bir agac.
+    const edges: [number, number][] = [];
+    for (let k = 1; k < n; k += 1) edges.push([k, Math.floor(rnd() * k)]);
+    out.push({ nodes, edges, z: 0.3 + rnd() * 0.6, label: labels[i] });
+  }
+  return out;
+}
+
+/** Evrende suzulen ikili basamak tozu. */
+interface Glyph {
+  sx: number;
+  sy: number;
+  z: number;
+  ch: string;
+}
+
+function makeGlyphs(count: number, rnd: () => number): Glyph[] {
+  const out: Glyph[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const a = rnd() * Math.PI * 2;
+    const r = 0.25 + rnd() * 1.1;
+    out.push({
+      sx: Math.cos(a) * r,
+      sy: Math.sin(a) * r,
+      z: 0.12 + rnd() * 0.8,
+      ch: rnd() > 0.5 ? "1" : "0",
+    });
+  }
+  return out;
+}
+
+const RND = seeded(20261230);
+const STARS = makeStars(520, RND);
+const CLUSTERS = makeClusters(RND);
+const GLYPHS = makeGlyphs(90, RND);
 
 /** Gezegen yorungeleri: yariçap orani, boyut, renk. Olcekli degil, temsilidir. */
 const PLANETS: readonly { r: number; size: number; color: string; angle: number }[] = [
@@ -80,15 +160,39 @@ const PLANETS: readonly { r: number; size: number; color: string; angle: number 
 
 const EARTH_ORBIT = PLANETS[2];
 
+/**
+ * Kuresel ag dugumleri. Dekoratif: gercek bir altyapi, sunucu ya da trafik
+ * gostermez; yaylar Turkiye'de toplanir cunku kamera oraya gider.
+ */
+const HUB: readonly [number, number] = [35, 39];
+const NET_NODES: readonly (readonly [number, number])[] = [
+  [-74, 40.7],
+  [-0.1, 51.5],
+  [13.4, 52.5],
+  [2.3, 48.9],
+  [30, -1.3],
+  [55.3, 25.3],
+  [77.2, 28.6],
+  [116.4, 39.9],
+  [18.4, -33.9],
+];
+
 export interface ApproachSceneProps {
   /** Sahne bittiginde ya da atlandiginda cagirilir. */
   onDone: () => void;
 }
 
+interface Readout {
+  phase: number;
+  lon: number;
+  lat: number;
+  scale: number;
+}
+
 export function ApproachScene({ onDone }: ApproachSceneProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const doneRef = useRef(false);
-  const [caption, setCaption] = useState(0);
+  const [readout, setReadout] = useState<Readout>({ phase: 0, lon: -42, lat: 12, scale: 1 });
   const [closing, setClosing] = useState(false);
 
   /** Tek cikis yolu: iki kez cagrilmaz (hem Esc hem dugme basilirsa). */
@@ -117,6 +221,7 @@ export function ApproachScene({ onDone }: ApproachSceneProps) {
     let start = 0;
     let w = 0;
     let h = 0;
+    let lastPush = 0;
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -130,17 +235,20 @@ export function ApproachScene({ onDone }: ApproachSceneProps) {
     window.addEventListener("resize", resize);
 
     const stars = STARS.map((s) => ({ ...s }));
+    const glyphs = GLYPHS.map((g) => ({ ...g }));
 
     const frame = (now: number) => {
       if (!start) start = now;
       const t = Math.min((now - start) / DURATION, 1);
-      draw(ctx, w, h, t, stars);
+      const cam = draw(ctx, w, h, t, stars, glyphs);
 
-      let idx = 0;
-      for (let i = 0; i < CAPTIONS.length; i += 1) {
-        if (t >= CAPTIONS[i].at) idx = i;
+      // HUD okumasi ~10 fps: her karede React'i yeniden cizdirmeye gerek yok.
+      if (now - lastPush > 95) {
+        lastPush = now;
+        let idx = 0;
+        for (let i = 0; i < PHASES.length; i += 1) if (t >= PHASES[i].at) idx = i;
+        setReadout({ phase: idx, lon: cam.lon, lat: cam.lat, scale: cam.scale });
       }
-      setCaption((prev) => (prev === idx ? prev : idx));
 
       if (t >= 1) {
         finish();
@@ -156,15 +264,50 @@ export function ApproachScene({ onDone }: ApproachSceneProps) {
     };
   }, [finish]);
 
-  const c = CAPTIONS[caption];
+  const phase = PHASES[readout.phase];
+  const lonLabel = `${Math.abs(readout.lon).toFixed(2)}° ${readout.lon >= 0 ? "D" : "B"}`;
+  const latLabel = `${Math.abs(readout.lat).toFixed(2)}° ${readout.lat >= 0 ? "K" : "G"}`;
 
+  /*
+   * DIKKAT: aria-hidden KOKE konmaz. Bir ara denendi ve "Geç" dugmesini de
+   * erisilebilirlik agacindan dusurdu: aria-hidden bir ustte oldugunda
+   * alttaki aria-hidden="false" onu geri getirmez. Dekoratif parcalarin her
+   * biri AYRI AYRI gizlenir, dugme acikta kalir.
+   */
   return (
     <div className={`${styles.scene} ${closing ? styles.closing : ""}`}>
       <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />
 
+      {/* Sinematik cerceve: acilista iner, kapanista cekilir */}
+      <div className={`${styles.bar} ${styles.barTop}`} aria-hidden="true" />
+      <div className={`${styles.bar} ${styles.barBottom}`} aria-hidden="true" />
+      <div className={styles.vignette} aria-hidden="true" />
+
+      {/* HUD kose ayraclari - faz degisiminde yeniden canlanir */}
+      <div key={readout.phase} className={styles.reticle} aria-hidden="true">
+        <i className={styles.tl} />
+        <i className={styles.tr} />
+        <i className={styles.bl} />
+        <i className={styles.br} />
+      </div>
+
+      <p className={styles.hudLeft} aria-hidden="true">
+        <span className={styles.hudIndex}>
+          {String(readout.phase + 1).padStart(2, "0")} / {String(PHASES.length).padStart(2, "0")}
+        </span>
+        <span className={styles.hudTerm}>{phase.term}</span>
+      </p>
+
+      <p className={styles.hudRight} aria-hidden="true">
+        <span>
+          λ {lonLabel} · φ {latLabel}
+        </span>
+        <span className={styles.hudScale}>ölçek ×{readout.scale.toPrecision(3)}</span>
+      </p>
+
       <p className={styles.caption} aria-hidden="true">
-        <span className={styles.captionTitle}>{c.title}</span>
-        <span className={styles.captionNote}>{c.note}</span>
+        <span className={styles.captionTitle}>{phase.title}</span>
+        <span className={styles.captionNote}>{phase.note}</span>
       </p>
 
       <button type="button" className={styles.skip} onClick={finish}>
@@ -176,13 +319,20 @@ export function ApproachScene({ onDone }: ApproachSceneProps) {
 
 /* ------------------------------------------------------------------ cizim */
 
+interface Camera {
+  lon: number;
+  lat: number;
+  scale: number;
+}
+
 function draw(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
   t: number,
   stars: Star[],
-) {
+  glyphs: Glyph[],
+): Camera {
   const cx = w / 2;
   const cy = h / 2;
   const minDim = Math.min(w, h);
@@ -190,26 +340,33 @@ function draw(
   ctx.fillStyle = "#05070a";
   ctx.fillRect(0, 0, w, h);
 
+  const pSystem = ease(progress(t, 0.17, 0.4));
+  const pEarth = ease(progress(t, 0.4, 0.63));
+  const pTurkey = ease(progress(t, 0.63, 0.87));
+  const pBaun = ease(progress(t, 0.87, 1));
+
+  // --- Katman 1: evren
+  const aVoid = window4(t, -0.01, 0.02, 0.2, 0.34);
   drawStars(ctx, w, h, cx, cy, t, stars);
-
-  const pSystem = ease(progress(t, P.system[0], P.system[1]));
-  const pEarth = ease(progress(t, P.earth[0], P.earth[1]));
-  const pTurkey = ease(progress(t, P.turkey[0], P.turkey[1]));
-  const pBaun = ease(progress(t, P.baun[0], P.baun[1]));
-
-  // --- Gunes sistemi: 2. fazda belirir, 3. fazda geride kalir
-  const systemAlpha = Math.min(progress(t, 0.14, 0.22), 1) * (1 - pEarth);
-  if (systemAlpha > 0.01) {
-    drawSystem(ctx, cx, cy, minDim, pSystem, systemAlpha);
+  if (aVoid > 0.01) {
+    drawNebula(ctx, w, h, aVoid);
+    drawClusters(ctx, w, h, cx, cy, t, aVoid);
+    drawGlyphs(ctx, w, h, cx, cy, t, glyphs, aVoid);
   }
 
-  // --- Dunya: 2. fazda yorungede bir nokta, sonra ekrani doldurur
+  // --- Katman 2: gunes sistemi
+  const aSystem = window4(t, 0.12, 0.2, 0.43, 0.56);
+  if (aSystem > 0.01) drawSystem(ctx, cx, cy, minDim, pSystem, aSystem, pEarth);
+
+  // --- Katman 3+: dunya / Turkiye / isaret
   const earthR = earthRadius(w, minDim, pSystem, pEarth, pTurkey, pBaun);
   const lon0 = cameraLon(pEarth, pTurkey, pBaun);
   const lat0 = cameraLat(pEarth, pTurkey, pBaun);
   const ec = earthCenter(cx, cy, minDim, pSystem, pEarth);
+  drawGlobe(ctx, ec.x, ec.y, earthR, lon0, lat0, t, pTurkey, pBaun, w, h);
 
-  drawGlobe(ctx, ec.x, ec.y, earthR, lon0, lat0, pTurkey, pBaun, w, h);
+  // --- Faz gecisi: tarama cizgisi
+  drawScanline(ctx, w, h, t);
 
   // --- Kapanis parlamasi: afise gecis
   const flash = progress(t, 0.94, 1);
@@ -219,7 +376,11 @@ function draw(
     ctx.fillRect(0, 0, w, h);
     ctx.globalAlpha = 1;
   }
+
+  return { lon: lon0, lat: lat0, scale: earthR / (minDim * 0.42) };
 }
+
+/* --- Evren ------------------------------------------------------------- */
 
 function drawStars(
   ctx: CanvasRenderingContext2D,
@@ -234,25 +395,142 @@ function drawStars(
   const speed = mix(0.016, 0.0016, ease(progress(t, 0.0, 0.42)));
   const scale = Math.min(w, h) * 0.62;
   const fade = 1 - ease(progress(t, 0.42, 0.62)) * 0.75;
+  // Hizliyken yildizlar nokta degil CIZGI: sinematik hiz hissi.
+  const streak = ease(1 - progress(t, 0.02, 0.2));
 
   for (const s of stars) {
+    const zPrev = s.z;
     s.z -= speed;
     if (s.z <= 0.04) s.z += 0.96;
     const k = scale / s.z;
     const x = cx + s.sx * k;
     const y = cy + s.sy * k;
-    if (x < -40 || x > w + 40 || y < -40 || y > h + 40) continue;
+    if (x < -60 || x > w + 60 || y < -60 || y > h + 60) continue;
     const near = 1 - s.z;
     const r = 0.25 + near * near * 1.9;
     const a = (0.18 + near * 0.82) * fade;
     ctx.globalAlpha = a;
-    ctx.fillStyle = s.tint > 0.88 ? "#5eead4" : s.tint > 0.74 ? "#cfe7dd" : "#f2f4f3";
+    ctx.fillStyle = s.tint > 0.88 ? CYAN : s.tint > 0.74 ? "#cfe7dd" : "#f2f4f3";
+
+    if (streak > 0.02 && s.z < zPrev) {
+      const kPrev = scale / Math.min(zPrev + speed * 14 * streak, 1);
+      ctx.strokeStyle = ctx.fillStyle;
+      ctx.lineWidth = r;
+      ctx.beginPath();
+      ctx.moveTo(cx + s.sx * kPrev, cy + s.sy * kPrev);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawNebula(ctx: CanvasRenderingContext2D, w: number, h: number, alpha: number) {
+  const blobs: readonly [number, number, number, string][] = [
+    [0.22, 0.3, 0.42, "rgba(15,118,110,0.5)"],
+    [0.78, 0.68, 0.5, "rgba(52,227,155,0.22)"],
+    [0.55, 0.16, 0.3, "rgba(94,234,212,0.18)"],
+  ];
+  ctx.globalAlpha = alpha * 0.55;
+  for (const [fx, fy, fr, color] of blobs) {
+    const x = w * fx;
+    const y = h * fy;
+    const r = Math.max(w, h) * fr;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, color);
+    g.addColorStop(1, "rgba(5,7,10,0)");
+    ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
 }
+
+/**
+ * Takimyildizlar CIZGE olarak cizilir (dugum + kenar + etiket): evren
+ * katmaninin bilgisayar muhendisligi karsiligi.
+ */
+function drawClusters(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  cx: number,
+  cy: number,
+  t: number,
+  alpha: number,
+) {
+  const scale = Math.min(w, h) * 0.62;
+  const push = 1 - ease(progress(t, 0, 0.34)) * 0.55;
+  ctx.font = "700 11px Manrope, system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+
+  for (const c of CLUSTERS) {
+    const k = (scale / Math.max(c.z * push, 0.08)) * 0.42;
+    const pts = c.nodes.map((n) => [cx + n.sx * k, cy + n.sy * k] as const);
+    if (pts.every(([x, y]) => x < -80 || x > w + 80 || y < -80 || y > h + 80)) continue;
+
+    ctx.globalAlpha = alpha * 0.4;
+    ctx.strokeStyle = CYAN;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (const [a, b] of c.edges) {
+      ctx.moveTo(pts[a][0], pts[a][1]);
+      ctx.lineTo(pts[b][0], pts[b][1]);
+    }
+    ctx.stroke();
+
+    ctx.globalAlpha = alpha * 0.85;
+    ctx.fillStyle = ACID;
+    for (const [x, y] of pts) {
+      ctx.beginPath();
+      ctx.arc(x, y, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.globalAlpha = alpha * 0.5;
+    ctx.fillStyle = CYAN;
+    ctx.fillText(c.label, pts[0][0] + 9, pts[0][1]);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawGlyphs(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  cx: number,
+  cy: number,
+  t: number,
+  glyphs: Glyph[],
+  alpha: number,
+) {
+  const scale = Math.min(w, h) * 0.62;
+  const speed = mix(0.009, 0.001, ease(progress(t, 0, 0.34)));
+  ctx.font = "700 12px Manrope, system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = ACID;
+
+  for (const g of glyphs) {
+    g.z -= speed;
+    if (g.z <= 0.06) g.z += 0.86;
+    const k = scale / g.z;
+    const x = cx + g.sx * k;
+    const y = cy + g.sy * k;
+    if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue;
+    ctx.globalAlpha = alpha * (1 - g.z) * 0.32;
+    ctx.fillText(g.ch, x, y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* --- Gunes sistemi ----------------------------------------------------- */
 
 function drawSystem(
   ctx: CanvasRenderingContext2D,
@@ -261,6 +539,7 @@ function drawSystem(
   minDim: number,
   p: number,
   alpha: number,
+  pEarth: number,
 ) {
   const s = mix(0.55, 7.5, p) * minDim;
   // Kamera, 3. yorungedeki Dunya'ya dogru kayar: sistem ters yonde otelenir.
@@ -274,8 +553,7 @@ function drawSystem(
   /*
    * Gunes, yorungelerle BIRLIKTE buyutulmez. Once oyle yapildi ve kamera
    * 3. yorungeye yaklastikca gunes de buyuyup tum ekrani kahverengi bir
-   * parlamayla dolduruyordu; yildizlar ve Dunya icinde kayboluyordu. Gercek
-   * yaklasmada da gunes geride kalir: yariçap sahne olceginden BAGIMSIZ.
+   * parlamayla dolduruyordu. Yariçap sahne olceginden BAGIMSIZ.
    */
   const sunR = Math.max(minDim * 0.03 * (0.55 + p * 0.5), 2);
   const g = ctx.createRadialGradient(0, 0, 0, 0, 0, sunR * 6);
@@ -292,35 +570,115 @@ function drawSystem(
   ctx.arc(0, 0, sunR, 0, Math.PI * 2);
   ctx.fill();
 
-  // Yorungeler + gezegenler
-  ctx.lineWidth = 1;
-  for (const pl of PLANETS) {
+  /*
+   * Yorungeler TEKNIK CIZIM gibi: kesik cizgi, yariçap olcu cizgisi ve dizi
+   * indisli etiket. Yorunge = sonsuz dongu, gezegenler = cizelgeleyicinin
+   * siradaki isleri.
+   */
+  ctx.font = "700 11px Manrope, system-ui, sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+
+  for (let i = 0; i < PLANETS.length; i += 1) {
+    const pl = PLANETS[i];
     const rx = pl.r * s;
     const ry = rx * 0.34;
-    ctx.strokeStyle = "rgba(94,234,212,0.22)";
+    const earth = i === 2;
+
+    ctx.setLineDash(earth ? [] : [6, 7]);
+    ctx.lineWidth = earth ? 1.4 : 1;
+    ctx.strokeStyle = earth ? "rgba(52,227,155,0.75)" : "rgba(94,234,212,0.22)";
     ctx.beginPath();
     ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.setLineDash([]);
+
+    const px = Math.cos(pl.angle) * rx;
+    const py = Math.sin(pl.angle) * ry;
+
     if (pl.size > 0) {
+      // Izleme kuyrugu
+      ctx.strokeStyle = "rgba(94,234,212,0.35)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, pl.angle - 0.45, pl.angle);
+      ctx.stroke();
+
       ctx.fillStyle = pl.color;
       ctx.beginPath();
-      ctx.arc(Math.cos(pl.angle) * rx, Math.sin(pl.angle) * ry, pl.size, 0, Math.PI * 2);
+      ctx.arc(px, py, pl.size, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    // Etiket yalnizca yeterince buyukken okunur
+    if (rx > minDim * 0.08 && rx < minDim * 2.4) {
+      ctx.globalAlpha = alpha * (earth ? 0.95 : 0.4);
+      ctx.fillStyle = earth ? ACID : CYAN;
+      ctx.fillText(earth ? `orbit[${i}] · dünya` : `orbit[${i}]`, rx + 8, 0);
+      ctx.globalAlpha = alpha;
+    }
+  }
+
+  // Dunya'ya nisan ayraci
+  const ex = Math.cos(EARTH_ORBIT.angle) * EARTH_ORBIT.r * s;
+  const ey = Math.sin(EARTH_ORBIT.angle) * EARTH_ORBIT.r * s * 0.34;
+  /*
+   * Nisan ayraci ve etiketi, kure buyudukce SILINIR. Once yalnizca katman
+   * alfasina bagliydi ve Dunya ekrani doldururken etiket kurenin uzerine
+   * biniyordu.
+   */
+  const aim = alpha * (1 - ease(Math.min(pEarth * 1.6, 1))) * 0.9;
+  if (aim > 0.01) {
+    const br = Math.max(minDim * 0.05 * (1 - p * 0.4), 10);
+    drawBracket(ctx, ex, ey, br, ACID, aim);
+    ctx.globalAlpha = aim;
+    ctx.fillStyle = ACID;
+    ctx.font = "800 11px Manrope, system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("HEDEF · DÜNYA", ex + br + 8, ey);
+    ctx.globalAlpha = alpha;
   }
 
   ctx.restore();
   ctx.globalAlpha = 1;
 }
 
-/** Dunya'nin ekrandaki merkezi: yorungedeki noktadan ekran merkezine kayar. */
+/** Kose ayraclari: nisan/secim isareti (HUD dili). */
+function drawBracket(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  color: string,
+  alpha: number,
+) {
+  const arm = r * 0.42;
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  for (const [sx, sy] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ] as const) {
+    ctx.moveTo(x + sx * r, y + sy * r - sy * arm);
+    ctx.lineTo(x + sx * r, y + sy * r);
+    ctx.lineTo(x + sx * r - sx * arm, y + sy * r);
+  }
+  ctx.stroke();
+}
+
+/* --- Dunya ------------------------------------------------------------- */
+
 function earthCenter(cx: number, cy: number, minDim: number, pSystem: number, pEarth: number) {
   const s = mix(0.55, 7.5, pSystem) * minDim;
   const ox = -Math.cos(EARTH_ORBIT.angle) * EARTH_ORBIT.r * s * pSystem;
   const oy = -Math.sin(EARTH_ORBIT.angle) * EARTH_ORBIT.r * s * 0.34 * pSystem;
   const ex = cx + ox + Math.cos(EARTH_ORBIT.angle) * EARTH_ORBIT.r * s;
   const ey = cy + oy + Math.sin(EARTH_ORBIT.angle) * EARTH_ORBIT.r * s * 0.34;
-  // 3. fazda tam merkeze oturur
   return { x: mix(ex, cx, pEarth), y: mix(ey, cy, pEarth) };
 }
 
@@ -332,17 +690,21 @@ function earthRadius(
   pTurkey: number,
   pBaun: number,
 ) {
-  const inOrbit = mix(0.6, 5.5, pSystem);
+  /*
+   * Yorungedeyken de belirgin buyur: once 5.5'te kaliyordu ve sistem geride
+   * kalirken Dunya hala nokta kadardi - sahnenin ortasinda bos bir kadraj
+   * olusuyordu.
+   */
+  const inOrbit = mix(0.6, 11, pSystem);
   const globe = minDim * 0.42;
   // Turkiye ekranin ~%72'sini kaplayana kadar buyutulur: x genisligi ~0.247
-  // birim kure yariçapi (26.2E-44.8E, ~39K enleminde).
+  // birim kure yariçapi (26.2D-44.8D, ~39K enleminde).
   const turkeyFit = (w * 0.72) / 0.247;
   const r = mix(mix(inOrbit, globe, pEarth), turkeyFit, pTurkey);
   /*
    * Son yakinlasma olculu: once 2.6 katti ve kamera Balikesir'i de gecip
-   * kadraji bosaltiyordu - sahnenin son yarim saniyesi bos bir yesil alana
-   * bakiyordu. 1.45 kat, isaret ve Turkiye'nin bati yarisi kadrajda kalacak
-   * kadar yaklasir.
+   * kadraji bosaltiyordu. 1.45 kat, isaret ve Turkiye'nin bati yarisi
+   * kadrajda kalacak kadar yaklasir.
    */
   return mix(r, turkeyFit * 1.45, pBaun);
 }
@@ -362,6 +724,7 @@ function drawGlobe(
   R: number,
   lon0: number,
   lat0: number,
+  t: number,
   pTurkey: number,
   pBaun: number,
   w: number,
@@ -387,8 +750,7 @@ function drawGlobe(
   /*
    * Kara parcalari. Yakin planda (pTurkey buyurken) SOLDURULUR: bu konturlar
    * kaba ve dekoratif (src/lib/geo.ts), o olcekte gercek kiyi cizgisi gibi
-   * okunmalari yaniltici olurdu. Turkiye yakin planinda ekranda yalnizca
-   * denizin rengi ve vurgulanan Turkiye silueti kalir.
+   * okunmalari yaniltici olurdu.
    */
   const landAlpha = 1 - pTurkey * 0.88;
   if (landAlpha > 0.02) {
@@ -401,21 +763,16 @@ function drawGlobe(
     ctx.globalAlpha = 1;
   }
 
-  // Turkiye: 4. fazdan itibaren vurgulanir
-  if (pTurkey > 0.001) {
-    ctx.globalAlpha = Math.min(pTurkey * 1.6, 1);
-    ctx.fillStyle = `rgba(52,227,155,${(0.14 + pTurkey * 0.1).toFixed(3)})`;
-    tracePath(ctx, TURKEY, cx, cy, R, lon0, lat0);
-    ctx.fill();
-    ctx.strokeStyle = "#34e39b";
-    ctx.lineWidth = Math.max(1.5, Math.min(R * 0.0016, 4));
-    ctx.shadowColor = "rgba(52,227,155,0.85)";
-    ctx.shadowBlur = 18;
-    tracePath(ctx, TURKEY, cx, cy, R, lon0, lat0);
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.globalAlpha = 1;
-  }
+  // Tel kafes: paralel / meridyen (teknik cizim katmani)
+  const gridAlpha = window4(t, 0.38, 0.46, 0.66, 0.78);
+  if (gridAlpha > 0.01) drawGraticule(ctx, cx, cy, R, lon0, lat0, gridAlpha);
+
+  // Dugum agi + paketler (CS motifi)
+  const netAlpha = window4(t, 0.42, 0.5, 0.63, 0.72);
+  if (netAlpha > 0.01) drawNetwork(ctx, cx, cy, R, lon0, lat0, t, netAlpha);
+
+  // Turkiye: 4. fazdan itibaren kendini CIZER
+  if (pTurkey > 0.001) drawTurkey(ctx, cx, cy, R, lon0, lat0, pTurkey);
 
   if (far) {
     // Kure golgesi: sag alt karanlik
@@ -444,31 +801,280 @@ function drawGlobe(
     ctx.shadowBlur = 0;
   }
 
-  // Balikesir isareti
-  if (pBaun > 0.001) {
-    const p = project(BALIKESIR[0], BALIKESIR[1], lon0, lat0);
-    if (p.visible) {
+  if (pBaun > 0.001) drawMarker(ctx, cx, cy, R, lon0, lat0, pBaun, w, h);
+}
+
+function drawGraticule(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  R: number,
+  lon0: number,
+  lat0: number,
+  alpha: number,
+) {
+  ctx.globalAlpha = alpha * 0.3;
+  ctx.strokeStyle = CYAN;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let lon = -180; lon < 180; lon += 30) {
+    let started = false;
+    for (let lat = -80; lat <= 80; lat += 4) {
+      const p = project(lon, lat, lon0, lat0);
+      if (!p.visible) {
+        started = false;
+        continue;
+      }
       const x = cx + p.x * R;
       const y = cy - p.y * R;
-      const base = Math.min(w, h) * 0.035;
-      ctx.strokeStyle = "#34e39b";
-      ctx.fillStyle = "#34e39b";
-      ctx.lineWidth = 2;
-      ctx.shadowColor = "rgba(52,227,155,0.9)";
-      ctx.shadowBlur = 16;
-      ctx.beginPath();
-      ctx.arc(x, y, base * 0.18, 0, Math.PI * 2);
-      ctx.fill();
-      for (let i = 0; i < 2; i += 1) {
-        const k = (pBaun + i * 0.5) % 1;
-        ctx.globalAlpha = (1 - k) * 0.8;
-        ctx.beginPath();
-        ctx.arc(x, y, base * (0.3 + k * 1.5), 0, Math.PI * 2);
-        ctx.stroke();
+      if (started) ctx.lineTo(x, y);
+      else {
+        ctx.moveTo(x, y);
+        started = true;
       }
-      ctx.globalAlpha = 1;
-      ctx.shadowBlur = 0;
     }
+  }
+  for (let lat = -60; lat <= 60; lat += 30) {
+    let started = false;
+    for (let lon = -180; lon <= 180; lon += 4) {
+      const p = project(lon, lat, lon0, lat0);
+      if (!p.visible) {
+        started = false;
+        continue;
+      }
+      const x = cx + p.x * R;
+      const y = cy - p.y * R;
+      if (started) ctx.lineTo(x, y);
+      else {
+        ctx.moveTo(x, y);
+        started = true;
+      }
+    }
+  }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+/**
+ * Dugum agi: yaylar buyuk daire uzerinde ornenir ve uzerlerinde birer "paket"
+ * yurur. Dekoratif - gercek bir altyapi, sunucu ya da trafik gostermez.
+ */
+function drawNetwork(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  R: number,
+  lon0: number,
+  lat0: number,
+  t: number,
+  alpha: number,
+) {
+  const SAMPLES = 22;
+  ctx.lineWidth = 1.2;
+
+  NET_NODES.forEach((node, i) => {
+    const pts: { x: number; y: number }[] = [];
+    for (let k = 0; k <= SAMPLES; k += 1) {
+      const [lon, lat] = slerpLonLat(node, HUB, k / SAMPLES);
+      const p = project(lon, lat, lon0, lat0);
+      if (!p.visible) continue;
+      pts.push({ x: cx + p.x * R, y: cy - p.y * R });
+    }
+    if (pts.length < 2) return;
+
+    ctx.globalAlpha = alpha * 0.4;
+    ctx.strokeStyle = CYAN;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let k = 1; k < pts.length; k += 1) ctx.lineTo(pts[k].x, pts[k].y);
+    ctx.stroke();
+
+    // Paket: yay uzerinde ilerleyen tek nokta
+    const u = (t * 2.2 + i * 0.17) % 1;
+    const pk = pts[Math.min(Math.floor(u * pts.length), pts.length - 1)];
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = ACID;
+    ctx.beginPath();
+    ctx.arc(pk.x, pk.y, clamp(R * 0.009, 1.6, 5), 0, Math.PI * 2);
+    ctx.fill();
+
+    // Dugum
+    const np = project(node[0], node[1], lon0, lat0);
+    if (np.visible) {
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.strokeStyle = ACID;
+      ctx.beginPath();
+      ctx.arc(cx + np.x * R, cy - np.y * R, clamp(R * 0.012, 2, 7), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  });
+  ctx.globalAlpha = 1;
+}
+
+/**
+ * Turkiye konturu CIZER GIBI belirir (plotter/CAD izi), kose noktalari
+ * isaretlenir ve cevresine olcu cercevesi konur. Cerceve etiketi konturun
+ * GERCEK kose sayisini ve kaba/dekoratif oldugunu yazar.
+ */
+function drawTurkey(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  R: number,
+  lon0: number,
+  lat0: number,
+  p: number,
+) {
+  const pts = TURKEY.map(([lon, lat]) => {
+    const pr = project(lon, lat, lon0, lat0);
+    return { x: cx + pr.x * R, y: cy - pr.y * R, visible: pr.visible };
+  }).filter((q) => q.visible);
+  if (pts.length < 3) return;
+
+  const draw01 = ease(Math.min(p / 0.55, 1));
+  const shown = Math.max(Math.floor(draw01 * (pts.length - 1)), 1);
+
+  // Dolgu yalnizca kontur tamamlandiginda
+  const fillA = ease(progress(p, 0.5, 0.78));
+  if (fillA > 0.01) {
+    ctx.globalAlpha = fillA;
+    ctx.fillStyle = `rgba(52,227,155,${(0.14 + p * 0.1).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i += 1) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // Kendini cizen kontur
+  ctx.strokeStyle = ACID;
+  ctx.lineWidth = Math.max(1.5, Math.min(R * 0.0016, 4));
+  ctx.shadowColor = "rgba(52,227,155,0.85)";
+  ctx.shadowBlur = 18;
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i <= shown; i += 1) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Kose isaretleri (cokgenin dugumleri)
+  const sq = Math.max(Math.min(R * 0.004, 5), 2);
+  ctx.strokeStyle = ACID;
+  ctx.lineWidth = 1.2;
+  ctx.globalAlpha = 0.8;
+  for (let i = 0; i <= shown; i += 1) {
+    ctx.strokeRect(pts[i].x - sq / 2, pts[i].y - sq / 2, sq, sq);
+  }
+  ctx.globalAlpha = 1;
+
+  // Olcu cercevesi + etiket
+  const boxA = ease(progress(p, 0.55, 0.85));
+  if (boxA > 0.01) {
+    const xs = pts.map((q) => q.x);
+    const ys = pts.map((q) => q.y);
+    const x0 = Math.min(...xs);
+    const x1 = Math.max(...xs);
+    const y0 = Math.min(...ys);
+    const y1 = Math.max(...ys);
+    const pad = Math.max(R * 0.01, 10);
+    ctx.globalAlpha = boxA * 0.55;
+    ctx.strokeStyle = CYAN;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([7, 6]);
+    ctx.strokeRect(x0 - pad, y0 - pad, x1 - x0 + pad * 2, y1 - y0 + pad * 2);
+    ctx.setLineDash([]);
+    ctx.globalAlpha = boxA * 0.9;
+    ctx.fillStyle = CYAN;
+    ctx.font = "700 11px Manrope, system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(`${TURKEY.length - 1} köşe · kaba kontur, dekoratif`, x0 - pad, y0 - pad - 6);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawMarker(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  R: number,
+  lon0: number,
+  lat0: number,
+  p: number,
+  w: number,
+  h: number,
+) {
+  const pr = project(BALIKESIR[0], BALIKESIR[1], lon0, lat0);
+  if (!pr.visible) return;
+  const x = cx + pr.x * R;
+  const y = cy - pr.y * R;
+  const base = Math.min(w, h) * 0.04;
+
+  // Artı nisangah: tam ekran ince cizgiler (HUD dili)
+  ctx.globalAlpha = p * 0.32;
+  ctx.strokeStyle = ACID;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 8]);
+  ctx.beginPath();
+  ctx.moveTo(0, y);
+  ctx.lineTo(w, y);
+  ctx.moveTo(x, 0);
+  ctx.lineTo(x, h);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = ACID;
+  ctx.fillStyle = ACID;
+  ctx.lineWidth = 2;
+  ctx.shadowColor = "rgba(52,227,155,0.9)";
+  ctx.shadowBlur = 16;
+  ctx.beginPath();
+  ctx.arc(x, y, base * 0.16, 0, Math.PI * 2);
+  ctx.fill();
+  for (let i = 0; i < 2; i += 1) {
+    const k = (p + i * 0.5) % 1;
+    ctx.globalAlpha = (1 - k) * 0.8;
+    ctx.beginPath();
+    ctx.arc(x, y, base * (0.28 + k * 1.5), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+
+  drawBracket(ctx, x, y, base, ACID, 0.9);
+
+  ctx.font = "800 12px Manrope, system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = ACID;
+  ctx.fillText("BALIKESİR · BAÜN", x + base + 10, y - 8);
+  ctx.font = "600 11px Manrope, system-ui, sans-serif";
+  ctx.fillStyle = CYAN;
+  ctx.fillText(
+    `${BALIKESIR[0].toFixed(2)}° D · ${BALIKESIR[1].toFixed(2)}° K`,
+    x + base + 10,
+    y + 8,
+  );
+}
+
+/** Faz sinirinda asagi suzulen ince tarama cizgisi. */
+function drawScanline(ctx: CanvasRenderingContext2D, w: number, h: number, t: number) {
+  for (const ph of PHASES) {
+    const k = progress(t, ph.at, ph.at + 0.07);
+    if (k <= 0 || k >= 1) continue;
+    const y = ease(k) * h;
+    const a = Math.sin(k * Math.PI) * 0.5;
+    const g = ctx.createLinearGradient(0, y - 90, 0, y + 6);
+    g.addColorStop(0, "rgba(52,227,155,0)");
+    g.addColorStop(1, `rgba(52,227,155,${(a * 0.16).toFixed(3)})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, y - 90, w, 96);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = ACID;
+    ctx.fillRect(0, y, w, 1);
+    ctx.globalAlpha = 1;
   }
 }
 

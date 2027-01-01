@@ -1,9 +1,13 @@
 /*
- * ApproachScene - acilis gecisi (evren -> Balikesir).
+ * ApproachScene - acilis gecisi (evren -> Balikesir) ve uzerindeki HUD.
  *
  * Sahne afisin UZERINDE durur ve bittiginde silinir; altindaki karsilama
  * ekrani hicbir zaman degismez. Bu yuzden sahne atlanirsa ya da hic
  * calismazsa (reduced-motion) sayfada eksik kalan bir sey olmaz.
+ *
+ * HUD dili: teknik cizim + nisangah. Butun yazilar dekoratif ve aria-hidden;
+ * gosterdigi sayilar sahnenin KENDI kamera degerleri, uydurma sistem olcumu
+ * degil (bkz. ApproachScene.tsx bas yorumu).
  */
 .scene {
   position: fixed;
@@ -25,14 +29,177 @@
   height: 100%;
 }
 
+/* --- Sinematik cerceve --- */
+
+/*
+ * Ust/alt bantlar: acilista iner, kapanista cekilir. Yalnizca dekoratif;
+ * hicbir icerigi kapatmaz (HUD yazilari bantlarin ICINDE degil, altinda).
+ */
+.bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: clamp(18px, 4.5dvh, 46px);
+  background: #05070a;
+  pointer-events: none;
+  animation: barIn 620ms var(--ease-emphasized) both;
+}
+
+.barTop {
+  top: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-acid) 22%, transparent);
+}
+
+.barBottom {
+  bottom: 0;
+  border-top: 1px solid color-mix(in srgb, var(--brand-acid) 22%, transparent);
+  animation-name: barInBottom;
+}
+
+@keyframes barIn {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes barInBottom {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.closing .bar {
+  transform: translateY(0);
+  animation: none;
+}
+
+/* Kenar karartmasi: merkeze odak */
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    120% 90% at 50% 50%,
+    rgba(5, 7, 10, 0) 42%,
+    rgba(5, 7, 10, 0.55) 100%
+  );
+}
+
+/* --- Nisangah kose ayraclari --- */
+
+/*
+ * `key={faz}` ile her faz degisiminde yeniden baslar: kadraj "oturur".
+ * Tamamen dekoratif.
+ */
+.reticle {
+  position: absolute;
+  inset: clamp(34px, 7.5dvh, 72px) clamp(var(--sp-5), 3vw, var(--sp-12));
+  pointer-events: none;
+  animation: reticleIn 520ms var(--ease-emphasized) both;
+}
+
+.reticle i {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 1px solid color-mix(in srgb, var(--brand-acid) 58%, transparent);
+}
+
+.tl {
+  top: 0;
+  left: 0;
+  border-right: none;
+  border-bottom: none;
+}
+
+.tr {
+  top: 0;
+  right: 0;
+  border-left: none;
+  border-bottom: none;
+}
+
+.bl {
+  bottom: 0;
+  left: 0;
+  border-right: none;
+  border-top: none;
+}
+
+.br {
+  bottom: 0;
+  right: 0;
+  border-left: none;
+  border-top: none;
+}
+
+@keyframes reticleIn {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* --- HUD okumalari --- */
+
+.hudLeft,
+.hudRight {
+  position: absolute;
+  top: clamp(26px, 6dvh, 58px);
+  margin: 0;
+  display: grid;
+  gap: 3px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brand-cyan);
+  pointer-events: none;
+  /* Sayilar degisirken satir zipzip etmesin */
+  font-variant-numeric: tabular-nums;
+}
+
+.hudLeft {
+  left: clamp(var(--sp-5), 3vw, var(--sp-12));
+}
+
+.hudRight {
+  right: clamp(var(--sp-5), 3vw, var(--sp-12));
+  text-align: right;
+}
+
+.hudIndex {
+  color: var(--text-on-ink-muted);
+}
+
+.hudTerm {
+  color: var(--brand-acid);
+}
+
+.hudScale {
+  color: var(--text-on-ink-muted);
+  letter-spacing: 0.1em;
+}
+
 /*
  * Faz etiketi. Afisteki kose etiketi diliyle ayni: Manrope, buyuk harf notu,
- * neon vurgu. Dekoratiftir (aria-hidden); bilgi tasimaz.
+ * neon vurgu. Dekoratiftir; bilgi tasimaz.
  */
 .caption {
   position: absolute;
-  left: var(--sp-6);
-  bottom: var(--sp-6);
+  left: clamp(var(--sp-5), 3vw, var(--sp-12));
+  bottom: clamp(38px, 8.5dvh, 78px);
   margin: 0;
   display: grid;
   gap: 2px;
@@ -58,12 +225,12 @@
 
 /*
  * "Geç" her zaman gorunur ve odaklanabilir: kullanici sahnede tutulmaz.
- * Kontrast koyu zemine gore olculdu - metin 11.5 (acid/#05070a), kenar 3.0 ustu.
+ * Kontrast koyu zemine gore olculdu - metin 11.5 (acid/#05070a).
  */
 .skip {
   position: absolute;
-  right: var(--sp-6);
-  bottom: var(--sp-6);
+  right: clamp(var(--sp-5), 3vw, var(--sp-12));
+  bottom: clamp(38px, 8.5dvh, 78px);
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
@@ -93,12 +260,25 @@
   outline-offset: 3px;
 }
 
+/* Dar ekran: HUD okumalari kalabalik yapmasin */
+@media (max-width: 640px) {
+  .hudRight {
+    display: none;
+  }
+
+  .reticle {
+    inset: clamp(30px, 7dvh, 56px) var(--sp-4);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .scene {
+  .scene,
+  .skip {
     transition: none;
   }
 
-  .skip {
-    transition: none;
+  .bar,
+  .reticle {
+    animation: none;
   }
 }

@@ -579,6 +579,31 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     aksan katmanı olarak eklendi.
 
 ### Changed
+- **Açılış sahnesi zenginleştirildi: katman geçişlerine sinematik + bilgisayar
+  mühendisliği motifleri** (kullanıcı isteği). Süre değişmedi (~6,8 sn).
+  - `frontend/src/components/ApproachScene.tsx`: katmanlar artık sert
+    kesilmiyor, pencere fonksiyonuyla birbirine karışıyor. Evrende yıldız
+    çizgileri (hız izi), nebula bulutları, **çizge olarak takımyıldızlar**
+    (düğüm + kenar + `G = (V, E)` / `O(log n)` / `heap` etiketleri) ve süzülen
+    ikili basamak tozu; güneş sisteminde **teknik çizim** yörüngeler (kesik
+    çizgi, `orbit[i]` dizi etiketi, iz kuyruğu) ve Dünya'ya "HEDEF" nişan
+    ayracı; Dünya'da paralel/meridyen tel kafesi ile **düğüm ağı** (büyük daire
+    yayları üzerinde yürüyen paketler); Türkiye konturu plotter gibi **kendini
+    çizer**, köşeleri işaretlenir, çevresine ölçü çerçevesi ve gerçek köşe
+    sayısı yazılır; Balıkesir'de artı nişangah ve koordinat okuması.
+  - `frontend/src/components/ApproachScene.module.css`: **HUD katmanı** - üst/alt
+    sinematik bantlar, kenar karartması, faz değişiminde canlanan köşe
+    ayraçları, faz sayacı (`01 / 05`) ve mühendislik karşılığı (ADRES UZAYI,
+    ÇİZELGELEYİCİ, DÜĞÜM AĞI, ALT AĞ, UÇ DÜĞÜM), canlı kamera okuması.
+  - Tüm HUD yazıları `aria-hidden`; **"Geç" düğmesi erişilebilirlik ağacında
+    kalır** (kök `aria-hidden` denendi, düğmeyi de düşürdüğü için geri alındı,
+    testle korunuyor). `prefers-reduced-motion` davranışı değişmedi: sahne hiç
+    çalışmaz.
+  - HUD'daki sayılar **sahnenin kendi kamera değerleri** (boylam/enlem/ölçek) ve
+    konturun gerçek köşe sayısıdır; uydurma ölçüm veya sistem durumu
+    gösterilmez (AGENTS.md dürüstlük sınırı).
+  - `frontend/src/lib/geo.ts`: `toVec` / `toLonLat` / `slerpLonLat` (büyük daire
+    örneklemesi) ve `window4` (katman geçiş penceresi) eklendi.
 - **Karşılama ekranı (`/`) yalnızca afişe indirildi ve önüne bir açılış sahnesi
   eklendi** (kullanıcı isteği). Ekranda afişten başka hiçbir şey yok: tüm
   görünümü kaplayan koyu mürekkep alan, içinden kesilmiş BAUN harf pencereleri,
