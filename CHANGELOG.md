@@ -579,6 +579,41 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     aksan katmanı olarak eklendi.
 
 ### Changed
+- **Giriş sayfası (`/`) karşılama ekranı olarak yeniden tasarlandı.** Afiş
+  kompozisyonu artık yalnızca üst bant değil, sayfanın tamamıdır: tek ve
+  kesintisiz koyu mürekkep alan (`--surface-ink-2`), içinden kesilmiş BAUN harf
+  pencereleri, aynı alanın üzerinde duran başlık, demo uyarısı ve üç rol girişi.
+  Önceki sürümde bandın altında ayrı bir açık zemin başlıyor ve sayfa iki kopuk
+  blok gibi duruyordu.
+  - `frontend/src/screens/Landing.module.css`: sayfa ızgarası `auto / 1fr`
+    oldu — afiş kendi ölçüsünü alır, metin + rol girişleri kalan alanda dikey
+    ortalanır (eski düzende bandın `max-height`'i ile satır yüksekliği
+    arasındaki fark ölü boşluk olarak kalıyordu). Geniş ekranda (≥1000px)
+    başlık bloğu ile demo uyarısı yan yana gelir. Dekoratif rota ızgarası ve
+    bandı zemine karıştıran alt geçiş eklendi.
+  - `frontend/src/screens/Landing.tsx`: rol kartlarına rota düğümü (nokta) ve
+    yön oku eklendi; ikisi de `aria-hidden`, bilgi taşımaz, yanlarındaki metin
+    etiketi her zaman durur.
+  - **Metin içeriği değişmedi**: başlık, spot, demo uyarısının tamamı ve üç rol
+    kartının metinleri aynen korundu. Rol seçiminin yetki OLMADIĞI ve makine
+    sonucunun komisyon kararının yerine geçmediği uyarısı aynı yerde duruyor.
+  - Kontrast koyu zemine göre yeniden ölçüldü (tarayıcıda hesaplandı, göz
+    kararı değil): h1 17.28, spot 9.84, uyarı gövdesi 8.75, uyarı kehribar
+    başlangıcı 7.22, kart başlığı 14.84, kart notu 8.45, kart eyebrow (acid)
+    9.84 — hepsi AA (4.5) üstü; metin dışı eşiğe (3.0) göre kart kenarı 3.33,
+    uyarı sol kenarı 8.12. Odak halkası koyu zeminde `--focus-ring` (mavi, 3:1
+    altında) yerine `--brand-acid` ile çizilir.
+- Giriş sayfasında iki **sessiz CSS hatası** düzeltildi (davranış etkisi var,
+  yeni özellik değil):
+  - `.lead` içinde `var(--fs-body-sm)` ve `var(--lh-relaxed)` kullanılıyordu;
+    ikisi de `tokens.css`'te tanımlı değil. Tanımsız değişken `clamp()`'i
+    geçersiz kıldığı için iki bildirim birden sessizce düşüyordu. Tanımlı
+    token'lara çevrildi. **Aynı hata `AppShell.module.css` 412 ve 460.
+    satırlarda duruyor; kapsam dışı bırakıldı.**
+  - `base.css`'teki genel `a:hover { text-decoration: underline }` rol
+    kartlarının başlık ve notunu hover'da altı çizili yapıyordu;
+    `:focus-visible` kuralı da kartın köşe yarıçapını `--radius-sm`'e
+    düşürüyordu. İkisi de kart için geçersiz kılındı.
 - `scripts/gate.py`: frontend yer tutucusu gerçek kontrollerle değiştirildi —
   `frontend-typecheck (tsc)`, `frontend-tests (vitest)`, `frontend-build (vite)`
   tam modda gerçekten koşar. `node_modules` yoksa dürüstçe NOT_CONFIGURED döner,
