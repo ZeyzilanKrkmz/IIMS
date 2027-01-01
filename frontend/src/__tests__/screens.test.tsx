@@ -154,9 +154,19 @@ describe("Öğrenci genel bakış", () => {
     expect((await screen.findAllByText("Durum bilinmiyor")).length).toBeGreaterThan(0);
   });
 
+  it("kurum/tür girilmeden gönder butonu devre dışıdır", async () => {
+    renderRouted(<StudentOverview />);
+    // findBy: bekleyen acilis sorgusunu da bosaltir.
+    expect(await screen.findByRole("button", { name: /Revizyonu komisyona gönder/i })).toBeDisabled();
+  });
+
   it("gönderim butonu gerçek workflow sonucunu gösterir (sunucu-sürümlü başarı)", async () => {
     const user = userEvent.setup();
     renderRouted(<StudentOverview />);
+
+    // Artik sabit DEMO yok: once basvuru alanlari girilmeli.
+    await user.type(screen.getByLabelText("Staj yapılacak kurum"), "Deneme Kurumu");
+    await user.type(screen.getByLabelText("Staj türü"), "Gönüllü");
 
     await user.click(screen.getByRole("button", { name: /Revizyonu komisyona gönder/i }));
 

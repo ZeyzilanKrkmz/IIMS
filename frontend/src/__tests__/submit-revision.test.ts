@@ -25,12 +25,15 @@ function appState(overrides: Partial<ApplicationState>): ApplicationState {
 
 afterEach(() => vi.clearAllMocks());
 
+// Ogrencinin formda girdigi ornek degerler (sabit DEMO degil).
+const INPUT = { internshipType: "Gönüllü", organizationName: "Deneme Kurumu" };
+
 describe("submitRevisionToCommission", () => {
   it("DRAFT başvuruyu oluşturup gönderir ve sunucu durumunu bildirir", async () => {
     vi.mocked(createApplication).mockResolvedValue(appState({ status: "DRAFT", version: 1 }));
     vi.mocked(submitApplication).mockResolvedValue(appState({ status: "SUBMITTED", version: 2 }));
 
-    const result = await submitRevisionToCommission();
+    const result = await submitRevisionToCommission(INPUT);
 
     expect(result.ok).toBe(true);
     expect(result.message).toMatch(/SUBMITTED/);
@@ -38,6 +41,14 @@ describe("submitRevisionToCommission", () => {
     // Ekranin yansitabilmesi icin gercek durum da doner.
     expect(result.state?.status).toBe("SUBMITTED");
     expect(result.state?.version).toBe(2);
+    // Basvuru, SABIT DEMO degil, GIRILEN kurum/tur ile olusturulur.
+    expect(vi.mocked(createApplication)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        internship_type: "Gönüllü",
+        organization_name: "Deneme Kurumu",
+        application_id: "demo-app-bsv-2026-0147",
+      }),
+    );
     // Submit, create'in döndürdüğü sürümle (1) çağrılır.
     expect(vi.mocked(submitApplication)).toHaveBeenCalledWith(
       "demo-app-bsv-2026-0147",
@@ -49,7 +60,7 @@ describe("submitRevisionToCommission", () => {
   it("başvuru zaten DRAFT değilse göndermez, dürüstçe bildirir", async () => {
     vi.mocked(createApplication).mockResolvedValue(appState({ status: "SUBMITTED", version: 2 }));
 
-    const result = await submitRevisionToCommission();
+    const result = await submitRevisionToCommission(INPUT);
 
     expect(result.ok).toBe(false);
     expect(result.message).toMatch(/Zaten/);
@@ -61,7 +72,7 @@ describe("submitRevisionToCommission", () => {
       new ApiError(409, "INVALID_TRANSITION", "İstek başarısız (HTTP 409)."),
     );
 
-    const result = await submitRevisionToCommission();
+    const result = await submitRevisionToCommission(INPUT);
 
     expect(result.ok).toBe(false);
     expect(result.message).toMatch(/INVALID_TRANSITION/);
@@ -72,7 +83,7 @@ describe("submitRevisionToCommission", () => {
   it("ağ hatasında sunucuya bağlanılamadığını bildirir", async () => {
     vi.mocked(createApplication).mockRejectedValue(new ApiError(0, "NETWORK", "Sunucuya bağlanılamadı."));
 
-    const result = await submitRevisionToCommission();
+    const result = await submitRevisionToCommission(INPUT);
 
     expect(result.ok).toBe(false);
     expect(result.message).toMatch(/NETWORK|bağlanılamadı/);

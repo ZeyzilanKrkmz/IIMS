@@ -9,6 +9,7 @@ import { RouteLine } from "@/components/RouteLine";
 import { DocumentStack } from "@/components/DocumentStack";
 import { Upload } from "@/components/Upload";
 import { RouteSendButton, type SendResult } from "@/components/RouteSendButton";
+import { TextField } from "@/components/TextField";
 import { StatusBadge } from "@/components/StatusBadge";
 import { GradientText } from "@/components/GradientText";
 import { PosterWindow, PosterLabel } from "@/components/PosterWindow";
@@ -76,6 +77,21 @@ export function StudentOverview() {
   const [confirmed, setConfirmed] = useState(false);
   const [dismissed, setDismissed] = useState<string[]>([]);
 
+  // Basvuru alanlari: artik sabit DEMO degil, ogrenci girer (G-05 guard bunlari
+  // sunucuda zorunlu kilar). Staj turu RESMI ENUM'u PENDING (docs/02) oldugu icin
+  // uydurma liste sunmak yerine serbest metin + "resmi liste henuz yok" notu verilir.
+  const [organizationName, setOrganizationName] = useState("");
+  const [internshipType, setInternshipType] = useState("");
+  // Uzunluk sinirlari backend sozlesmesiyle ayni (kurum <=200, tur <=100). Zorunlu-bos
+  // icin kirmizi hata PESIN gosterilmez (pristine alani alarma bogmaz); gonder butonu
+  // devre disi kalir. Asiri uzunluk hatasi ise her zaman gorunur.
+  const orgTooLong = organizationName.length > 200;
+  const typeTooLong = internshipType.length > 100;
+  const orgError = orgTooLong ? "Kurum adı en fazla 200 karakter olabilir." : null;
+  const typeError = typeTooLong ? "Staj türü en fazla 100 karakter olabilir." : null;
+  const canSend =
+    organizationName.trim().length > 0 && internshipType.trim().length > 0 && !orgTooLong && !typeTooLong;
+
   // Basvuru durumu artik acilista backend'den geri okunur (TASK-022). Tek gercek
   // kaynak bu sorgudur: 403 safe-denial -> null (henuz gorunur basvuru yok) -> ekran
   // mock akisini gosterir. Boylece sayfa yenilense de sunucuda duran durum geri gelir
@@ -91,7 +107,10 @@ export function StudentOverview() {
   const appReadError = appQuery.isError ? (appQuery.error as ApiError) : null;
 
   async function handleSendRevision(): Promise<SendResult> {
-    const outcome = await submitRevisionToCommission();
+    const outcome = await submitRevisionToCommission({
+      internshipType: internshipType.trim(),
+      organizationName: organizationName.trim(),
+    });
     // Sunucunun dondurdugu gercek durumu ayni cache anahtarina yaz (ek istek yok;
     // sahte onay degil, gonderim yanitinin kendisi). staleTime Infinity bunu korur.
     if (outcome.state) {
@@ -212,10 +231,33 @@ export function StudentOverview() {
             </p>
           </BentoLayer>
           <BentoLayer depth={2} className={styles.nextActions}>
+            <TextField
+              label="Staj yapılacak kurum"
+              value={organizationName}
+              onChange={setOrganizationName}
+              placeholder="Örn. bir firma veya kurum adı"
+              maxLength={200}
+              hint="Başvuruda beyan edilen kurumun adı."
+              error={orgError}
+            />
+            <TextField
+              label="Staj türü"
+              value={internshipType}
+              onChange={setInternshipType}
+              placeholder="Örn. zorunlu / gönüllü"
+              maxLength={100}
+              hint="Resmî staj türü listesi henüz tanımlı değil (PENDING); şimdilik serbest metindir."
+              error={typeError}
+            />
             <RouteSendButton
               label="Revizyonu komisyona gönder"
-              idleHint="Gönderim gerçek workflow uç noktasına gider; sonucu sunucu belirler. Kimlik bu sürümde DEMO'dur, gerçek giriş yoktur."
+              idleHint={
+                canSend
+                  ? "Gönderim gerçek workflow uç noktasına gider; sonucu sunucu belirler. Kimlik bu sürümde DEMO'dur, gerçek giriş yoktur. Başvuru bir kez oluşunca kurum/tür değişmez."
+                  : "Göndermeden önce kurum adını ve staj türünü girin."
+              }
               onSend={handleSendRevision}
+              disabled={!canSend}
             />
           </BentoLayer>
         </BentoCard>

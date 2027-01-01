@@ -16,8 +16,12 @@ import type { SendResult } from "@/components/RouteSendButton";
  * akisi AYNI kimligi ve AYNI DEMO aktoru kullanmali ki okuma, yazilani gorsun.
  */
 export const DEMO_APP_ID = "demo-app-bsv-2026-0147";
-const DEMO_ORG = "Örnek Teknoloji A.Ş. (sentetik)";
-const DEMO_INTERNSHIP_TYPE = "GÖNÜLLÜ";
+
+/** Ogrencinin formda girdigi basvuru alanlari (sabit DEMO degerler degil). */
+export interface RevisionInput {
+  internshipType: string;
+  organizationName: string;
+}
 
 /**
  * Gonderme sonucu. `SendResult`e ek olarak SUNUCUNUN bildirdigi gercek basvuru
@@ -28,14 +32,19 @@ export interface SubmitRevisionOutcome extends SendResult {
   state: ApplicationState | null;
 }
 
-export async function submitRevisionToCommission(): Promise<SubmitRevisionOutcome> {
+export async function submitRevisionToCommission(
+  input: RevisionInput,
+): Promise<SubmitRevisionOutcome> {
   try {
-    // 1. Basvuruyu idempotent olustur (varsa mevcut durumu doner).
+    // 1. Basvuruyu idempotent olustur (varsa mevcut durumu doner). DIKKAT: ayni
+    //    idempotency anahtari yuzunden basvuru bir kez olustuktan sonra ILK girilen
+    //    kurum/tur kalici olur; sonraki form degisiklikleri mevcut basvuruyu DEGISTIRMEZ
+    //    (dogru idempotency davranisi). Sunucu G-05 guard'i bos alanlari reddeder.
     const app = await createApplication({
       idempotency_key: `create-${DEMO_APP_ID}`,
       application_id: DEMO_APP_ID,
-      internship_type: DEMO_INTERNSHIP_TYPE,
-      organization_name: DEMO_ORG,
+      internship_type: input.internshipType,
+      organization_name: input.organizationName,
     });
 
     if (app.status !== "DRAFT") {

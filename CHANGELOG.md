@@ -7,6 +7,24 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 ## [Unreleased]
 
 ### Added
+- TASK-023: öğrenci **başvuru formu** - gönderimde `internship_type` ve
+  `organization_name` artık sabit DEMO değil, öğrenci girer (backend G-05 guard
+  bu alanları zaten zorunlu kılar).
+  - `frontend/src/components/TextField.tsx` (+ `.module.css`): `NumberField` ile
+    aynı erişilebilirlik sözleşmesini taşıyan (label/`aria-invalid`/
+    `aria-describedby`/`role="alert"`, görünür `:focus-within` odak) tek satırlık
+    kontrollü metin girişi.
+  - `frontend/src/lib/submitRevision.ts`: `submitRevisionToCommission(input)` artık
+    `{ internshipType, organizationName }` alır; `DEMO_ORG`/`DEMO_INTERNSHIP_TYPE`
+    sabitleri kaldırıldı. İdempotency gereği başvuru bir kez oluşunca ilk girilen
+    değerler kalıcıdır (kod içi not + formda uyarı).
+  - `frontend/src/screens/StudentOverview.tsx`: "Sıradaki iş" kartına kurum adı +
+    staj türü alanları; boş/aşırı-uzun iken gönder butonu devre dışı (client UX),
+    sunucu G-05 otorite. **Staj türü serbest metindir**: resmî tür enum'u PENDING
+    (docs/02) olduğu için uydurma liste sunulmaz, alan notu bunu açıkça söyler.
+  - Doğrulandı: frontend 72 vitest PASS (+1: boş→buton devre dışı; submit ve
+    e2e testleri form dolduracak şekilde güncellendi), tsc + build temiz,
+    Playwright 5/5 PASS. `gate.py` tam mod: PASS=9 / 1 NOT_CONFIGURED.
 - TASK-022: öğrenci ekranı açılışta başvuru durumunu backend'den **geri okur**
   (TASK-018'in ertelenen "B yolu"); artık sayfa yenilense de durum sıfırlanmaz.
   - `frontend/src/lib/api.ts`: `getApplication(applicationId)` - sahip-okuma

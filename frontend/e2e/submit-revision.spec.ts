@@ -13,6 +13,10 @@ import { test, expect } from "@playwright/test";
 test("revizyonu komisyona gonder butonu gercek workflow'a yazar", async ({ page }) => {
   await page.goto("/student");
 
+  // Basvuru alanlari artik sabit DEMO degil; once girilmeli (buton aksi halde devre disi).
+  await page.getByLabel("Staj yapılacak kurum").fill("Deneme Kurumu");
+  await page.getByLabel("Staj türü").fill("Gönüllü");
+
   await page.getByRole("button", { name: /Revizyonu komisyona gönder/ }).click();
 
   // Sunucu sonucu: yeni gonderim -> SUBMITTED, veya zaten gonderilmis.

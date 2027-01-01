@@ -16,7 +16,9 @@ import { test, expect } from "@playwright/test";
 test("gönderimden sonra sayfa yenilense de başvuru durumu geri okunur", async ({ page }) => {
   await page.goto("/student");
 
-  // Once gonder: basvuru sunucuda olusur ve ilerler.
+  // Once gonder: basvuru sunucuda olusur ve ilerler. Alanlar sabit DEMO degil, girilir.
+  await page.getByLabel("Staj yapılacak kurum").fill("Deneme Kurumu");
+  await page.getByLabel("Staj türü").fill("Gönüllü");
   await page.getByRole("button", { name: /Revizyonu komisyona gönder/ }).click();
   await expect(page.getByText(/Başvuru durumu:/)).toBeVisible();
 
