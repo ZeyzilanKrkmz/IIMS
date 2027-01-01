@@ -580,7 +580,9 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 
 ### Changed
 - **Açılış sahnesi zenginleştirildi: katman geçişlerine sinematik + bilgisayar
-  mühendisliği motifleri** (kullanıcı isteği). Süre değişmedi (~6,8 sn).
+  mühendisliği motifleri** (kullanıcı isteği). Süre 6,8 sn → **8,5 sn**
+  (kullanıcı isteği): aynı tempoda okunacak şey fazlaydı. Sahne yine her an
+  atlanabilir, `prefers-reduced-motion`'da hiç çalışmaz.
   - `frontend/src/components/ApproachScene.tsx`: katmanlar artık sert
     kesilmiyor, pencere fonksiyonuyla birbirine karışıyor. Evrende yıldız
     çizgileri (hız izi), nebula bulutları, **çizge olarak takımyıldızlar**

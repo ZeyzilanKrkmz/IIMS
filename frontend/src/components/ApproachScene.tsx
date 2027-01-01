@@ -36,8 +36,11 @@ import {
  * - Her an gorunur ve odaklanabilir bir "Geç" dugmesi vardir; Esc de atlar.
  */
 
-/** Sahnenin toplam suresi (ms). Atlanabilir oldugu icin kisa tutulur. */
-const DURATION = 6800;
+/**
+ * Sahnenin toplam suresi (ms). Katmanlara detay eklendikten sonra 6800'den
+ * cikarildi: ayni tempoda okunacak sey cok fazlaydi. Yine de atlanabilir.
+ */
+const DURATION = 8500;
 
 interface Phase {
   /** Normalize baslangic zamani. */
@@ -890,7 +893,7 @@ function drawNetwork(
     ctx.stroke();
 
     // Paket: yay uzerinde ilerleyen tek nokta
-    const u = (t * 2.2 + i * 0.17) % 1;
+    const u = (t * 2.8 + i * 0.17) % 1;
     const pk = pts[Math.min(Math.floor(u * pts.length), pts.length - 1)];
     ctx.globalAlpha = alpha;
     ctx.fillStyle = ACID;
