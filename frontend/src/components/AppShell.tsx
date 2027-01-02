@@ -17,9 +17,11 @@ import {
   IconSettings,
 } from "./icons";
 import { SPRING_SNAPPY, springFor } from "@/lib/motion";
+import { ROLE_HOME, useRoleSession, type ViewRole } from "@/lib/roleSession";
 import { RULE_PACK_VERSION } from "@/mock/audit";
 
 interface Station {
+  role: ViewRole;
   to: string;
   label: string;
   meta: string;
@@ -36,6 +38,7 @@ interface Station {
  */
 const STATIONS: Station[] = [
   {
+    role: "student",
     to: "/student",
     label: "Öğrenci",
     meta: "Rota ve belgeler",
@@ -44,6 +47,7 @@ const STATIONS: Station[] = [
     title: "Staj rotanız",
   },
   {
+    role: "commission",
     to: "/commission",
     label: "Komisyon",
     meta: "Belge inceleme",
@@ -52,6 +56,7 @@ const STATIONS: Station[] = [
     title: "EK-1 belge inceleme",
   },
   {
+    role: "admin",
     to: "/admin",
     label: "Yönetici",
     meta: "Özet ve tablolar",
@@ -64,6 +69,9 @@ const STATIONS: Station[] = [
 export function AppShell({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion();
   const location = useLocation();
+  const { role } = useRoleSession();
+  /* Yalnizca secilen rolun durağı: diger paneller menude hic gorunmez. */
+  const stations = STATIONS.filter((s) => s.role === role);
   const [hovered, setHovered] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -88,7 +96,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     });
   }
 
-  const current = STATIONS.find((s) => location.pathname.startsWith(s.to));
+  const current = stations.find((s) => location.pathname.startsWith(s.to));
 
   return (
     <div className={styles.shell}>
@@ -102,7 +110,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Görünüm seçimi"
       >
         <div className={styles.railHead}>
-          <NavLink to="/student" className={styles.mark} aria-label="Kampüs Rotası — başlangıç">
+          <NavLink
+            to={role ? ROLE_HOME[role] : "/giris"}
+            className={styles.mark}
+            aria-label="Kampüs Rotası — başlangıç"
+          >
             <span aria-hidden="true">KR</span>
           </NavLink>
           {railOpen && (
@@ -126,12 +138,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         </button>
 
         <div className={styles.nav}>
-          {STATIONS.map((s) => (
+          {stations.map((s) => (
             <NavLink
               key={s.to}
               to={s.to}
               className={({ isActive }) =>
-                isActive ? `${styles.station} ${styles.stationActive}` : styles.station
+                isActive
+                  ? `${styles.station} ${styles.stationActive}`
+                  : styles.station
               }
               onPointerEnter={() => setHovered(s.to)}
               onPointerLeave={() => setHovered(null)}
@@ -172,6 +186,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className={styles.railFoot}>
+          <NavLink
+            to="/giris"
+            className={styles.railBtn}
+            aria-label="Rol değiştir"
+          >
+            <span className={styles.stationIcon} aria-hidden="true">
+              ⇄
+            </span>
+          </NavLink>
           <button
             type="button"
             className={styles.railBtn}
@@ -200,10 +223,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         <DemoBanner />
 
         {/* Ust bar: cam yuzey */}
-        <GlassPanel strong as="header" className={`${styles.header} hud-corners`}>
+        <GlassPanel
+          strong
+          as="header"
+          className={`${styles.header} hud-corners`}
+        >
           <div className={styles.titleBlock}>
-            <span className={styles.eyebrow}>{current?.eyebrow ?? "Kampüs Rotası"}</span>
-            <h1 className={styles.title}>{current?.title ?? "Kampüs Rotası"}</h1>
+            <span className={styles.eyebrow}>
+              {current?.eyebrow ?? "Kampüs Rotası"}
+            </span>
+            <h1 className={styles.title}>
+              {current?.title ?? "Kampüs Rotası"}
+            </h1>
           </div>
 
           <div className={styles.actions}>
@@ -253,19 +284,29 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className={styles.user}>
               <span className={styles.userAvatar}>
                 <span aria-hidden="true">KR</span>
-                <span className="sr-only">Demo kullanıcı — gerçek oturum yok</span>
+                <span className="sr-only">
+                  Demo kullanıcı — gerçek oturum yok
+                </span>
                 {!reduced && (
                   <motion.span
                     className={styles.userRing}
                     aria-hidden="true"
                     animate={{ scale: [1, 1.18, 1], opacity: [0.9, 0.25, 0.9] }}
-                    transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+                    transition={{
+                      duration: 2.6,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
                   />
                 )}
-                {reduced && <span className={styles.userRing} aria-hidden="true" />}
+                {reduced && (
+                  <span className={styles.userRing} aria-hidden="true" />
+                )}
               </span>
               <span className={styles.userMeta}>
-                <span className={styles.userRole}>{current?.label ?? "Görünüm"}</span>
+                <span className={styles.userRole}>
+                  {current?.label ?? "Görünüm"}
+                </span>
                 <LiveDot state="live" label="demo oturum" />
               </span>
             </div>

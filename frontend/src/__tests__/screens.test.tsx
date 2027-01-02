@@ -181,7 +181,7 @@ describe("Öğrenci genel bakış", () => {
       screen.getByText(/Komisyona gönderildi — sunucu durumu: SUBMITTED \(sürüm 2\)/),
     ).toBeInTheDocument();
     // Honesty: basarisizlik yolunun sahte onay gostermedigi submit-revision.test.ts'te.
-  });
+  }, 15_000); // Tek basina ~3 sn; tam paket yuk altinda 5 sn varsayilanini asabiliyordu.
 
   it("açılışta sunucudaki başvuru durumunu geri okur ve yansıtır (TASK-022)", async () => {
     // Bu testte backend'de zaten SUBMITTED bir basvuru var: acilista GET onu geri okur,
