@@ -86,15 +86,17 @@ describe("Karsilama ekrani", () => {
     expect(links[0]).toHaveAttribute("href", "/giris");
   });
 
-  it("afisin kose etiketi DEMO ve sentetik veri uyarisini tasir", () => {
+  it("demo uyarisi antet kutusunda ve YALNIZCA bir kez durur", () => {
     render(
       <MemoryRouter>
         <Landing />
       </MemoryRouter>,
     );
-    // Karsilama ekraninda bile "bu bir demo" isareti gorunur kalir.
-    expect(screen.getByText("DEMO")).toBeInTheDocument();
-    expect(screen.getByText(/sentetik veri/i)).toBeInTheDocument();
+    // Uyari afisin alt kose etiketinden antete tasindi: ayni cumle sag alt
+    // kosede iki kez yazilmamali (ve iki kutu ust uste binmemeli).
+    expect(screen.getAllByText(/sentetik veri/i)).toHaveLength(1);
+    expect(screen.getByText(/^demo$/i)).toBeInTheDocument();
+    expect(screen.getByText(/karar vermez/i)).toBeInTheDocument();
   });
 
   it("acilis sahnesi ATLANABILIR ve atlandiginda afis kullanilabilir kalir", async () => {
@@ -105,25 +107,43 @@ describe("Karsilama ekrani", () => {
       </MemoryRouter>,
     );
 
-    const skip = screen.getByRole("button", { name: /geç/i });
+    const skip = screen.getByRole("button", { name: /atla/i });
     // Sahne oynarken giris bagi sekme sirasinda DEGIL (gorunmeyen odak olmaz).
     expect(screen.getByRole("link")).toHaveAttribute("tabindex", "-1");
 
     await user.click(skip);
-    await waitFor(() => expect(screen.queryByRole("button", { name: /geç/i })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: /atla/i })).toBeNull());
     expect(screen.getByRole("link")).not.toHaveAttribute("tabindex");
   });
 
-  it("hareket azaltildiginda acilis sahnesi HIC calismaz", () => {
+  it("hareket azaltildiginda sahne STATIK tek kare olur: hicbir sey kipirdamaz", () => {
+    setReducedMotion(true);
+    const raf = vi.spyOn(window, "requestAnimationFrame");
+    render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    );
+
+    // Sahne gosterilir (icerigi gorunsun diye) ama animasyon dongusu HIC
+    // kurulmaz: tek kare cizilir. Atla dugmesi yine calisir.
+    expect(screen.getByRole("button", { name: /atla/i })).toBeInTheDocument();
+    expect(raf).not.toHaveBeenCalled();
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/giris");
+  });
+
+  it("statik kare kendiliginden kapanir: kullaniciyi beklemez", async () => {
     setReducedMotion(true);
     render(
       <MemoryRouter>
         <Landing />
       </MemoryRouter>,
     );
-    // Dekoratif sahne hic basmaz; icerik eksilmez.
-    expect(screen.queryByRole("button", { name: /geç/i })).toBeNull();
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/giris");
+    await waitFor(
+      () => expect(screen.queryByRole("button", { name: /atla/i })).toBeNull(),
+      { timeout: 6000 },
+    );
+    expect(screen.getByRole("link")).not.toHaveAttribute("tabindex");
   });
 });
 

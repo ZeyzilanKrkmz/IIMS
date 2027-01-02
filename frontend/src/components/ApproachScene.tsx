@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./ApproachScene.module.css";
+import { AUDIT_BRANCH, FLOW_EDGES, FLOW_NODES, UNWIRED, flowNode } from "@/lib/flow";
 import {
   BALIKESIR,
   LANDMASSES,
@@ -33,14 +34,54 @@ import {
  *   (cagiran taraf hic takmaz, bkz. Landing).
  * - Canvas ve HUD yazilari `aria-hidden`: altta duran afis ekran okuyucuya
  *   zaten acik, sahne onu tekrar etmez.
- * - Her an gorunur ve odaklanabilir bir "Geç" dugmesi vardir; Esc de atlar.
+ * - Her an gorunur ve odaklanabilir bir "Atla" dugmesi vardir; Esc de atlar.
  */
 
 /**
- * Sahnenin toplam suresi (ms). Katmanlara detay eklendikten sonra 6800'den
- * cikarildi: ayni tempoda okunacak sey cok fazlaydi. Yine de atlanabilir.
+ * Sahnenin toplam suresi (ms).
+ *
+ * 6800 -> 8500: katmanlara detay eklenince ayni tempoda okunacak sey cok
+ * fazlaydi. 8500 -> 10200: sona YENI bir faz eklendi (surec hatti), kendi
+ * basina ~2,2 sn. Onceki bes fazin mutlak suresi neredeyse korundu; farki
+ * kapatmak icin evren ve sistem fazlarindan toplam ~0,4 sn kisaldi.
+ * Sahne her halukarda atlanabilir.
  */
-const DURATION = 8500;
+const DURATION = 10200;
+
+/**
+ * Faz sinirlari (normalize). TEK KAYNAK: hem `PHASES`, hem katman pencereleri,
+ * hem de kamera ilerlemeleri bunlardan turer - sayilar iki yerde ayri
+ * yazilmaz.
+ */
+const AT = {
+  VOID: 0,
+  SYSTEM: 0.13,
+  EARTH: 0.32,
+  TURKEY: 0.5,
+  BAUN: 0.69,
+  FLOW: 0.78,
+} as const;
+
+/**
+ * UC KATMANLI ZAMANLAMA. Bir faz icinde once zemin, sonra cizgiler, en son
+ * metin gelir; ucu de AYNI easing ailesini (`ease`, smoothstep) kullanir, bu
+ * yuzden sahnede tek bir hareket karakteri vardir.
+ */
+const LAYER_DELAY = [0, 0.12, 0.3] as const;
+
+/**
+ * Hareket azaltmada cizilen tek karenin zamani: devre semasi tamamlanmis,
+ * kapanis parlamasi (0.94) henuz baslamamis an.
+ */
+const STATIC_T = 0.93;
+
+/** O karenin ekranda kalma suresi (ms). Okunacak kadar, bekletmeyecek kadar. */
+const STATIC_HOLD = 2200;
+
+/** Faz ici ilerlemeyi katmana gore geciktirip yumusatir. */
+function layer(p: number, index: 0 | 1 | 2): number {
+  return ease(progress(p, LAYER_DELAY[index], LAYER_DELAY[index] + 0.35));
+}
 
 interface Phase {
   /** Normalize baslangic zamani. */
@@ -52,11 +93,28 @@ interface Phase {
 }
 
 const PHASES: readonly Phase[] = [
-  { at: 0.0, title: "Evren", note: "boş adres uzayı", term: "ADRES UZAYI" },
-  { at: 0.17, title: "Güneş sistemi", note: "üçüncü yörünge · sonsuz döngü", term: "ÇİZELGELEYİCİ" },
-  { at: 0.4, title: "Dünya", note: "düğüm ağı · paket yolu", term: "DÜĞÜM AĞI" },
-  { at: 0.63, title: "Türkiye", note: `alt ağ · ${TURKEY.length - 1} köşeli kaba kontur`, term: "ALT AĞ" },
-  { at: 0.87, title: "Balıkesir", note: "BAÜN · uç düğüm", term: "UÇ DÜĞÜM" },
+  { at: AT.VOID, title: "Evren", note: "boş adres uzayı", term: "ADRES UZAYI" },
+  {
+    at: AT.SYSTEM,
+    title: "Güneş sistemi",
+    note: "üçüncü yörünge · sonsuz döngü",
+    term: "ÇİZELGELEYİCİ",
+  },
+  { at: AT.EARTH, title: "Dünya", note: "düğüm ağı · paket yolu", term: "DÜĞÜM AĞI" },
+  {
+    at: AT.TURKEY,
+    title: "Türkiye",
+    note: `alt ağ · ${TURKEY.length - 1} köşeli kaba kontur`,
+    term: "ALT AĞ",
+  },
+  { at: AT.BAUN, title: "Balıkesir", note: "BAÜN · uç düğüm", term: "UÇ DÜĞÜM" },
+  {
+    at: AT.FLOW,
+    // "Kod icindeki gecis tablosu": resmi surec iddiasi DEGIL (bkz. lib/flow.ts).
+    title: "Süreç hattı",
+    note: "kod içindeki geçiş tablosu",
+    term: "DURUM MAKİNESİ",
+  } as Phase,
 ];
 
 const ACID = "#34e39b";
@@ -183,6 +241,12 @@ const NET_NODES: readonly (readonly [number, number])[] = [
 export interface ApproachSceneProps {
   /** Sahne bittiginde ya da atlandiginda cagirilir. */
   onDone: () => void;
+  /**
+   * Hareket azaltmada TEK kare. Sahne animasyon YAPMAZ: devre semasinin
+   * bittigi an bir kez cizilir, kisa sure durur ve kapanir. Boylece hareketi
+   * kapatan kullanici da sahnenin NE oldugunu gorur, ama hicbir sey kipirdamaz.
+   */
+  staticFrame?: boolean;
 }
 
 interface Readout {
@@ -192,7 +256,7 @@ interface Readout {
   scale: number;
 }
 
-export function ApproachScene({ onDone }: ApproachSceneProps) {
+export function ApproachScene({ onDone, staticFrame = false }: ApproachSceneProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const doneRef = useRef(false);
   const [readout, setReadout] = useState<Readout>({ phase: 0, lon: -42, lat: 12, scale: 1 });
@@ -203,6 +267,8 @@ export function ApproachScene({ onDone }: ApproachSceneProps) {
     if (doneRef.current) return;
     doneRef.current = true;
     setClosing(true);
+    // Statik karede CSS gecisleri zaten kapali; yine de bekleme kisaltilmaz ki
+    // kapanis her iki yolda da ayni kod uzerinden gitsin.
     window.setTimeout(onDone, 420);
   }, [onDone]);
 
@@ -217,8 +283,12 @@ export function ApproachScene({ onDone }: ApproachSceneProps) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    /*
+     * 2B baglam alinamayabilir (canvas kapali / politika). O durumda CIZIM
+     * atlanir ama ZAMANLAMA aynen isler: aksi halde sahne hic kapanmaz ve
+     * kullanici bos bir ortunun arkasinda, yalnizca Atla dugmesiyle kalirdi.
+     */
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
 
     let raf = 0;
     let start = 0;
@@ -232,7 +302,7 @@ export function ApproachScene({ onDone }: ApproachSceneProps) {
       h = canvas.clientHeight;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
     window.addEventListener("resize", resize);
@@ -240,13 +310,38 @@ export function ApproachScene({ onDone }: ApproachSceneProps) {
     const stars = STARS.map((s) => ({ ...s }));
     const glyphs = GLYPHS.map((g) => ({ ...g }));
 
+    /*
+     * HAREKET AZALTMA: dongu hic kurulmaz. Devre semasinin tamamlandigi an
+     * (STATIC_T) bir kez cizilir, okunacak kadar beklenir ve kapanir. Atla
+     * dugmesi yine calisir.
+     */
+    if (staticFrame) {
+      if (ctx) {
+        const cam = draw(ctx, w, h, STATIC_T, stars, glyphs);
+        let idx = 0;
+        for (let i = 0; i < PHASES.length; i += 1) if (STATIC_T >= PHASES[i].at) idx = i;
+        setReadout({ phase: idx, lon: cam.lon, lat: cam.lat, scale: cam.scale });
+      }
+      const hold = window.setTimeout(finish, STATIC_HOLD);
+      const redraw = () => {
+        resize();
+        if (ctx) draw(ctx, w, h, STATIC_T, stars, glyphs);
+      };
+      window.addEventListener("resize", redraw);
+      return () => {
+        window.clearTimeout(hold);
+        window.removeEventListener("resize", redraw);
+        window.removeEventListener("resize", resize);
+      };
+    }
+
     const frame = (now: number) => {
       if (!start) start = now;
       const t = Math.min((now - start) / DURATION, 1);
-      const cam = draw(ctx, w, h, t, stars, glyphs);
+      const cam = ctx ? draw(ctx, w, h, t, stars, glyphs) : null;
 
       // HUD okumasi ~10 fps: her karede React'i yeniden cizdirmeye gerek yok.
-      if (now - lastPush > 95) {
+      if (cam && now - lastPush > 95) {
         lastPush = now;
         let idx = 0;
         for (let i = 0; i < PHASES.length; i += 1) if (t >= PHASES[i].at) idx = i;
@@ -265,14 +360,14 @@ export function ApproachScene({ onDone }: ApproachSceneProps) {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
     };
-  }, [finish]);
+  }, [finish, staticFrame]);
 
   const phase = PHASES[readout.phase];
   const lonLabel = `${Math.abs(readout.lon).toFixed(2)}° ${readout.lon >= 0 ? "D" : "B"}`;
   const latLabel = `${Math.abs(readout.lat).toFixed(2)}° ${readout.lat >= 0 ? "K" : "G"}`;
 
   /*
-   * DIKKAT: aria-hidden KOKE konmaz. Bir ara denendi ve "Geç" dugmesini de
+   * DIKKAT: aria-hidden KOKE konmaz. Bir ara denendi ve "Atla" dugmesini de
    * erisilebilirlik agacindan dusurdu: aria-hidden bir ustte oldugunda
    * alttaki aria-hidden="false" onu geri getirmez. Dekoratif parcalarin her
    * biri AYRI AYRI gizlenir, dugme acikta kalir.
@@ -301,11 +396,27 @@ export function ApproachScene({ onDone }: ApproachSceneProps) {
         <span className={styles.hudTerm}>{phase.term}</span>
       </p>
 
+      {/*
+        Sag okuma faza gore degisir. Son fazda kamera artik kure uzerinde
+        DEGIL, bu yuzden boylam/enlem/olcek yazmak yanlis olurdu; onun yerine
+        semanin gercek dugum ve gecis sayisi gosterilir (lib/flow.ts).
+      */}
       <p className={styles.hudRight} aria-hidden="true">
-        <span>
-          λ {lonLabel} · φ {latLabel}
-        </span>
-        <span className={styles.hudScale}>ölçek ×{readout.scale.toPrecision(3)}</span>
+        {readout.phase === PHASES.length - 1 ? (
+          <>
+            <span>
+              {FLOW_NODES.length} durum · {FLOW_EDGES.length} geçiş
+            </span>
+            <span className={styles.hudScale}>kaynak: geçiş tablosu</span>
+          </>
+        ) : (
+          <>
+            <span>
+              λ {lonLabel} · φ {latLabel}
+            </span>
+            <span className={styles.hudScale}>ölçek ×{readout.scale.toPrecision(3)}</span>
+          </>
+        )}
       </p>
 
       <p className={styles.caption} aria-hidden="true">
@@ -314,7 +425,7 @@ export function ApproachScene({ onDone }: ApproachSceneProps) {
       </p>
 
       <button type="button" className={styles.skip} onClick={finish}>
-        Geç
+        Atla
       </button>
     </div>
   );
@@ -343,13 +454,14 @@ function draw(
   ctx.fillStyle = "#05070a";
   ctx.fillRect(0, 0, w, h);
 
-  const pSystem = ease(progress(t, 0.17, 0.4));
-  const pEarth = ease(progress(t, 0.4, 0.63));
-  const pTurkey = ease(progress(t, 0.63, 0.87));
-  const pBaun = ease(progress(t, 0.87, 1));
+  const pSystem = ease(progress(t, AT.SYSTEM, AT.EARTH));
+  const pEarth = ease(progress(t, AT.EARTH, AT.TURKEY));
+  const pTurkey = ease(progress(t, AT.TURKEY, AT.BAUN));
+  const pBaun = ease(progress(t, AT.BAUN, AT.FLOW));
+  const pFlow = progress(t, AT.FLOW, 1);
 
   // --- Katman 1: evren
-  const aVoid = window4(t, -0.01, 0.02, 0.2, 0.34);
+  const aVoid = window4(t, -0.008, 0.015, 0.155, 0.27);
   drawStars(ctx, w, h, cx, cy, t, stars);
   if (aVoid > 0.01) {
     drawNebula(ctx, w, h, aVoid);
@@ -358,7 +470,7 @@ function draw(
   }
 
   // --- Katman 2: gunes sistemi
-  const aSystem = window4(t, 0.12, 0.2, 0.43, 0.56);
+  const aSystem = window4(t, 0.092, 0.155, 0.344, 0.445);
   if (aSystem > 0.01) drawSystem(ctx, cx, cy, minDim, pSystem, aSystem, pEarth);
 
   // --- Katman 3+: dunya / Turkiye / isaret
@@ -367,6 +479,21 @@ function draw(
   const lat0 = cameraLat(pEarth, pTurkey, pBaun);
   const ec = earthCenter(cx, cy, minDim, pSystem, pEarth);
   drawGlobe(ctx, ec.x, ec.y, earthR, lon0, lat0, t, pTurkey, pBaun, w, h);
+
+  /*
+   * --- Katman 6: surec hatti (devre semasi)
+   * Onceki katmanlar (yildizlar, kure, isaret) kararir ve yerini devre
+   * kartina birakir. Karartma ayri bir dikdortgenle yapilir: her cizim
+   * fonksiyonunun kendi alfasini tek tek kismak yerine tek gecis.
+   */
+  const flowFade = ease(progress(t, AT.BAUN + 0.05, AT.FLOW + 0.03));
+  if (flowFade > 0.001) {
+    ctx.globalAlpha = flowFade;
+    ctx.fillStyle = "#05070a";
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 1;
+  }
+  if (pFlow > 0.0001) drawFlow(ctx, w, h, pFlow);
 
   // --- Faz gecisi: tarama cizgisi
   drawScanline(ctx, w, h, t);
@@ -767,11 +894,11 @@ function drawGlobe(
   }
 
   // Tel kafes: paralel / meridyen (teknik cizim katmani)
-  const gridAlpha = window4(t, 0.38, 0.46, 0.66, 0.78);
+  const gridAlpha = window4(t, 0.304, 0.367, 0.524, 0.619);
   if (gridAlpha > 0.01) drawGraticule(ctx, cx, cy, R, lon0, lat0, gridAlpha);
 
   // Dugum agi + paketler (CS motifi)
-  const netAlpha = window4(t, 0.42, 0.5, 0.63, 0.72);
+  const netAlpha = window4(t, 0.336, 0.398, 0.5, 0.571);
   if (netAlpha > 0.01) drawNetwork(ctx, cx, cy, R, lon0, lat0, t, netAlpha);
 
   // Turkiye: 4. fazdan itibaren kendini CIZER
@@ -1109,4 +1236,316 @@ function tracePath(
     }
   }
   ctx.closePath();
+}
+
+/* ------------------------------------------------- surec hatti (katman 6) */
+
+type Pt = { x: number; y: number };
+
+/** Polycizginin toplam uzunlugu. */
+function polyLength(pts: Pt[]): number {
+  let L = 0;
+  for (let i = 1; i < pts.length; i += 1) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  return L;
+}
+
+/** Polycizgi uzerinde `f` oranindaki nokta (0..1). */
+function polyAt(pts: Pt[], f: number): Pt {
+  const total = polyLength(pts);
+  let want = clamp(f, 0, 1) * total;
+  for (let i = 1; i < pts.length; i += 1) {
+    const seg = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    if (want <= seg || i === pts.length - 1) {
+      const k = seg === 0 ? 0 : want / seg;
+      return {
+        x: mix(pts[i - 1].x, pts[i].x, clamp(k, 0, 1)),
+        y: mix(pts[i - 1].y, pts[i].y, clamp(k, 0, 1)),
+      };
+    }
+    want -= seg;
+  }
+  return pts[pts.length - 1];
+}
+
+/** Polycizgiyi `f` oranina kadar cizer: hatlar kendini cizmis gibi uzar. */
+function strokePoly(ctx: CanvasRenderingContext2D, pts: Pt[], f: number) {
+  if (f <= 0) return;
+  const total = polyLength(pts);
+  let left = clamp(f, 0, 1) * total;
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length && left > 0; i += 1) {
+    const seg = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    if (left >= seg) {
+      ctx.lineTo(pts[i].x, pts[i].y);
+      left -= seg;
+    } else {
+      const k = seg === 0 ? 0 : left / seg;
+      ctx.lineTo(mix(pts[i - 1].x, pts[i].x, k), mix(pts[i - 1].y, pts[i].y, k));
+      left = 0;
+    }
+  }
+  ctx.stroke();
+}
+
+/** Baski devre usulu dik acili yol: once yatay, sonra dikey, sonra yatay. */
+function route(a: Pt, b: Pt): Pt[] {
+  if (Math.abs(a.y - b.y) < 0.5) return [a, b];
+  const midX = (a.x + b.x) / 2;
+  return [a, { x: midX, y: a.y }, { x: midX, y: b.y }, b];
+}
+
+/**
+ * Surec hatti: basvurunun KODDAKI gecis tablosu bir devre karti gibi cizilir,
+ * sinyal dugumden dugume akar.
+ *
+ * Veri `lib/flow.ts`ten gelir ve orasi backend'deki `transitions.py`nin
+ * aynisidir. Makine denetimi bir gecis DEGILDIR: kesik cizgiyle, ayri renkte
+ * ve "kanit - karar degil" notuyla cizilir. Tabloda karsiligi olmayan
+ * durumlar bagli olmayan pad olarak gosterilir.
+ */
+function drawFlow(ctx: CanvasRenderingContext2D, w: number, h: number, p: number) {
+  /*
+   * DUZEN. Yatay ekranda hat soldan saga akar. PORTRE ekranda (telefon) ayni
+   * hat 390 piksele SIGMIYOR: dugum etiketleri ust uste biniyordu. O yuzden
+   * portrede sema DIK cevrilir - normalize koordinatlarin x/y'si takas edilir,
+   * hat yukaridan asagi akar, sonuclar alta yelpazelenir.
+   */
+  const portrait = h > w * 1.15;
+  const bx = w * (portrait ? 0.1 : 0.05);
+  const bw = w * (portrait ? 0.76 : 0.78);
+  const by = h * (portrait ? 0.14 : 0.2);
+  const bh = h * (portrait ? 0.62 : 0.52);
+  const minDim = Math.min(w, h);
+  const fs = clamp(minDim * 0.019, 8, 14);
+  const tight = w < 760;
+
+  const at = (n: { x: number; y: number }): Pt =>
+    portrait
+      ? { x: bx + n.y * bw, y: by + n.x * bh }
+      : { x: bx + n.x * bw, y: by + n.y * bh };
+
+  // --- Katman 1: zemin (kart izgarasi + cerceve)
+  const l0 = layer(p, 0);
+  if (l0 > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = l0 * 0.5;
+    ctx.strokeStyle = "rgba(52,227,155,0.10)";
+    ctx.lineWidth = 1;
+    const step = Math.max(26, minDim * 0.05);
+    ctx.beginPath();
+    for (let x = bx; x <= bx + bw; x += step) {
+      ctx.moveTo(Math.round(x) + 0.5, by);
+      ctx.lineTo(Math.round(x) + 0.5, by + bh);
+    }
+    for (let y = by; y <= by + bh; y += step) {
+      ctx.moveTo(bx, Math.round(y) + 0.5);
+      ctx.lineTo(bx + bw, Math.round(y) + 0.5);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Kartin dort kosesinde ayrac (HUD diliyle ayni).
+    const arm = Math.max(14, minDim * 0.03);
+    ctx.save();
+    ctx.globalAlpha = l0 * 0.55;
+    ctx.strokeStyle = ACID;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (const [sx, sy] of [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+      [1, 1],
+    ] as const) {
+      const x = bx + sx * bw;
+      const y = by + sy * bh;
+      const dx = sx === 0 ? arm : -arm;
+      const dy = sy === 0 ? arm : -arm;
+      ctx.moveTo(x + dx, y);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x, y + dy);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // --- Katman 2: hatlar
+  const l1 = layer(p, 1);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  const chain: Pt[] = [];
+  for (const e of FLOW_EDGES) {
+    const a = at(flowNode(e.from));
+    const b = at(flowNode(e.to));
+    const pts = route(a, b);
+    const karar = e.from === "REVIEW_PENDING";
+    ctx.strokeStyle = karar ? "rgba(94,234,212,0.62)" : "rgba(52,227,155,0.78)";
+    ctx.lineWidth = karar ? 1.4 : 2;
+    ctx.globalAlpha = l1;
+    strokePoly(ctx, pts, l1);
+    if (!karar) {
+      if (chain.length === 0) chain.push(a);
+      chain.push(b);
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  /*
+   * Makine denetimi yan hatti: KESIK cizgi ve farkli renk. Gecis tablosunda
+   * yoktur; ciktisi komisyona yalnizca KANIT olarak gider.
+   */
+  /*
+   * Yol NORMALIZE uzayda kurulup at() ile eslenir: boylece portrede de
+   * (x/y takasli) dogru yerden gecer, pikselle ugrasmaya gerek kalmaz.
+   */
+  const nFrom = flowNode(AUDIT_BRANCH.from);
+  const nTo = flowNode(AUDIT_BRANCH.to);
+  const auditFrom = at(nFrom);
+  const auditTo = at(nTo);
+  const auditPath: Pt[] = [
+    auditFrom,
+    at({ x: nFrom.x, y: AUDIT_BRANCH.y }),
+    at({ x: nTo.x, y: AUDIT_BRANCH.y }),
+    auditTo,
+  ];
+  /*
+   * Kutu, yan hattin ORTASINA konur - dalin ciktigi dugumun tam karsisina
+   * degil. Karsisina konunca portrede kutunun etiketi o dugumun etiketiyle
+   * ust uste biniyordu. Hat yine VALIDATING'den cikip REVIEW_PENDING'e gider;
+   * degisen yalnizca kutunun hat uzerindeki yeri.
+   */
+  const auditBox = at({ x: (nFrom.x + nTo.x) / 2, y: AUDIT_BRANCH.y });
+  ctx.save();
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = "rgba(157,100,7,0.85)";
+  ctx.lineWidth = 1.4;
+  ctx.globalAlpha = l1;
+  strokePoly(ctx, auditPath, l1);
+  ctx.restore();
+
+  // --- Katman 2b: sinyal. Ana zincir boyunca akar, sonra onay koluna gecer.
+  if (l1 > 0.4) {
+    const tail = route(at(flowNode("REVIEW_PENDING")), at(flowNode("APPROVED")));
+    const full = [...chain, ...tail.slice(1)];
+    const u = clamp(progress(p, 0.4, 0.97), 0, 1);
+    const head = polyAt(full, u);
+    const glow = ctx.createRadialGradient(head.x, head.y, 0, head.x, head.y, fs * 1.8);
+    glow.addColorStop(0, "rgba(52,227,155,0.85)");
+    glow.addColorStop(1, "rgba(52,227,155,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(head.x, head.y, fs * 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#eafff6";
+    ctx.beginPath();
+    ctx.arc(head.x, head.y, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // --- Katman 3: dugumler ve metin
+  const l2 = layer(p, 2);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  for (const n of FLOW_NODES) {
+    const q = at(n);
+    const r = Math.max(5, minDim * 0.011);
+    const sonuc = n.id === "APPROVED" || n.id === "REJECTED" || n.id === "REVISION_REQUIRED";
+    const renk = n.id === "APPROVED" ? ACID : n.id === "REJECTED" ? "#f08a8a" : CYAN;
+
+    ctx.globalAlpha = l1;
+    ctx.fillStyle = "#05070a";
+    ctx.fillRect(q.x - r, q.y - r, r * 2, r * 2);
+    ctx.strokeStyle = renk;
+    ctx.lineWidth = sonuc ? 2 : 1.4;
+    ctx.strokeRect(q.x - r, q.y - r, r * 2, r * 2);
+    if (n.id === "REVIEW_PENDING") {
+      // Karar dugumu: ici dolu, cunku akisin agirlik merkezi burasi.
+      ctx.fillStyle = "rgba(94,234,212,0.22)";
+      ctx.fillRect(q.x - r + 2, q.y - r + 2, r * 2 - 4, r * 2 - 4);
+    }
+
+    ctx.globalAlpha = l2;
+    ctx.font = `600 ${fs}px "Space Grotesk", system-ui, sans-serif`;
+    ctx.fillStyle = renk;
+    /*
+     * Etiket, dugumlerin hangi yonde dizildigine gore konur: dizilim dikey
+     * ise yana, yatay ise alta. Aksi halde komsu etiketler ust uste biner.
+     */
+    const yanaYaz = portrait ? !sonuc : sonuc;
+    if (yanaYaz) {
+      ctx.textAlign = "left";
+      ctx.fillText(n.label, q.x + r + 6, q.y);
+      ctx.textAlign = "center";
+    } else {
+      ctx.fillText(n.label, q.x, q.y + r + fs * 1.15);
+    }
+  }
+
+  // Komut etiketleri (SUBMIT, START_VALIDATION, ...) - dar ekranda gizlenir.
+  if (!tight) {
+    ctx.globalAlpha = l2 * 0.75;
+    ctx.font = `600 ${fs * 0.78}px "Space Grotesk", system-ui, sans-serif`;
+    ctx.fillStyle = "rgba(178,188,189,0.9)";
+    for (const e of FLOW_EDGES) {
+      if (e.from === "REVIEW_PENDING") continue;
+      const a = at(flowNode(e.from));
+      const b = at(flowNode(e.to));
+      ctx.fillText(e.command, (a.x + b.x) / 2, a.y - Math.max(10, minDim * 0.024));
+    }
+  }
+
+  // Makine denetimi kutusu + "karar degil" notu
+  ctx.globalAlpha = l2;
+  /*
+   * Etiketlerin arkasina zemin: kesik dikey hat tam buradan geciyor ve yazinin
+   * ustunden gecip okunakliligi bozuyordu.
+   */
+  const plaque = (text: string, y: number, size: number, weight: number) => {
+    ctx.font = `${weight} ${size}px "Space Grotesk", system-ui, sans-serif`;
+    const tw = ctx.measureText(text).width;
+    ctx.fillStyle = "#05070a";
+    ctx.fillRect(auditBox.x - tw / 2 - 5, y - size * 0.72, tw + 10, size * 1.44);
+    ctx.fillStyle = "rgba(240,190,110,0.95)";
+    ctx.fillText(text, auditBox.x, y);
+  };
+  plaque(AUDIT_BRANCH.label, auditBox.y - fs * 1.35, fs * 0.88, 700);
+  plaque(AUDIT_BRANCH.note, auditBox.y + fs * 1.6, fs * 0.78, 600);
+  ctx.globalAlpha = l1;
+  ctx.strokeStyle = "rgba(157,100,7,0.85)";
+  ctx.lineWidth = 1.4;
+  const abw = Math.max(9, minDim * 0.016);
+  ctx.strokeRect(auditBox.x - abw, auditBox.y - abw * 0.6, abw * 2, abw * 1.2);
+
+  /*
+   * Tabloda karsiligi olmayan durumlar: BAGLI OLMAYAN pad olarak, altlarinda
+   * acik notuyla. Tanimli olmalari uygulanmis olduklari anlamina gelmez.
+   */
+  if (!tight) {
+    const uy = by + bh * 1.12;
+    /*
+     * Alfa bilerek yuksek: bu DEKORATIF degil, anlam tasiyan bir not
+     * ("tanimli ama bagli degil"). Olculen kontrast 0.45 birlesik alfada
+     * 2.80'e dusuyordu - AA esigi 4.5'in altinda. 0.85'te 7.64.
+     */
+    ctx.globalAlpha = l2;
+    ctx.font = `600 ${fs * 0.72}px "Space Grotesk", system-ui, sans-serif`;
+    ctx.fillStyle = "rgba(178,188,189,0.85)";
+    ctx.textAlign = "left";
+    ctx.fillText("tanımlı · bu dilimde bağlı değil", bx, uy + fs * 1.6);
+    ctx.strokeStyle = "rgba(178,188,189,0.45)";
+    ctx.lineWidth = 1;
+    let px = bx;
+    for (const u of UNWIRED) {
+      const pw = ctx.measureText(u).width;
+      ctx.strokeRect(px, uy - 4, 4, 4);
+      ctx.fillText(u, px + 9, uy - 2);
+      px += pw + 22;
+    }
+    ctx.textAlign = "center";
+  }
+
+  ctx.globalAlpha = 1;
 }

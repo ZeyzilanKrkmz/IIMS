@@ -5,6 +5,7 @@ import { ApproachScene } from "@/components/ApproachScene";
 import { PosterWindow, PosterLabel } from "@/components/PosterWindow";
 import { RULE_PACK_VERSION } from "@/mock/audit";
 import { BALIKESIR } from "@/lib/geo";
+import { rulePackRevision } from "@/lib/rulepack";
 
 /** Acilis sahnesi sekme basina bir kez oynar. */
 const INTRO_KEY = "iims:intro-v1";
@@ -16,9 +17,21 @@ const INTRO_KEY = "iims:intro-v1";
  * dekoratif oldugu icin hic calismaz) ve bu sekmede zaten gosterildiyse.
  * Ikisinde de sayfada eksik kalan bir sey olmaz; sahne hicbir bilgi tasimaz.
  */
+/** Kullanici hareketi azaltmis mi? */
+function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+}
+
+/**
+ * Sahne bu ziyarette gosterilsin mi?
+ *
+ * Hareket azaltmada ARTIK atlanmaz: sahne STATIK tek kare olarak gosterilir
+ * (bkz. ApproachScene `staticFrame`). Hicbir sey kipirdamaz, ama hareketi
+ * kapatan kullanici da sahnenin ne anlattigini gorur.
+ */
 function shouldPlayIntro(): boolean {
   if (typeof window === "undefined") return false;
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
   try {
     return window.sessionStorage.getItem(INTRO_KEY) !== "1";
   } catch {
@@ -77,6 +90,7 @@ function markIntroSeen() {
 export function Landing() {
   const [intro, setIntro] = useState(shouldPlayIntro);
   const wide = useWideViewport();
+  const revision = rulePackRevision(RULE_PACK_VERSION);
 
   const endIntro = useCallback(() => {
     markIntroSeen();
@@ -96,10 +110,28 @@ export function Landing() {
         tone="ink"
         ariaLabel="BAUN — Akıllı Staj Süreç Yönetim Sistemi"
         topLabel={<PosterLabel title="Akıllı Staj" note="Süreç Yönetim Sistemi" />}
-        bottomLabel={<PosterLabel title="DEMO" note="sentetik veri · karar vermez" />}
         fit={wide ? "slice" : "meet"}
         className={styles.poster}
       />
+
+      {/*
+        Blueprint izgarasi: teknik pafta dokusu. Afisin UZERINDE ama cok dusuk
+        opaklikta durur; harf pencerelerinin acik yuzeylerinde de okunur kalsin
+        diye iki ayri renk kullanilir. Tamamen dekoratif.
+      */}
+      <div className={styles.blueprint} aria-hidden="true" />
+
+      {/*
+        Kenar olcu cizgileri. Yazilan olcu GERCEK: afis sahnesinin kendi
+        koordinat sistemi 900x560'tir (CampusScene viewBox). Ekran pikseli ya
+        da uydurma bir deger degildir.
+      */}
+      <div className={`${styles.dim} ${styles.dimTop}`} aria-hidden="true">
+        <span className={styles.dimLabel}>900</span>
+      </div>
+      <div className={`${styles.dim} ${styles.dimLeft}`} aria-hidden="true">
+        <span className={styles.dimLabel}>560</span>
+      </div>
 
       {/*
         HUD cercevesi: acilis sahnesinin nisangah dili burada da surer, boylece
@@ -117,16 +149,6 @@ export function Landing() {
       </div>
 
       {/*
-        Sag ust okuma GERCEK bir degerdir: calisan kural paketinin surumu
-        (`RULE_PACK_VERSION`). Uydurma olcum ya da sistem durumu yazilmaz, bu
-        yuzden ekran okuyucudan da gizlenmez.
-      */}
-      <p className={styles.hudTopRight}>
-        <span className={styles.hudKey}>Kural paketi</span>
-        <span className={styles.hudValue}>{RULE_PACK_VERSION}</span>
-      </p>
-
-      {/*
         Sol alt okuma sahnenin son fazina baglanir (Balikesir = "uc dugum").
         Koordinat projenin kendi kaba, dekoratif verisinden gelir (lib/geo.ts);
         konum servisi ya da olcum DEGILDIR, bu yuzden aria-hidden.
@@ -139,6 +161,36 @@ export function Landing() {
       </p>
 
       {/*
+        ANTET KUTUSU (muhendislik paftasi basligi).
+        Her satir GERCEK bir degerdir: proje adi, calisan kural paketinin
+        surumu ve o surumun ICINDEN okunan revizyon tarihi. Tarih
+        ayristirilamazsa satir hic gosterilmez - tahmini tarih yazilmaz.
+        Son satir demo uyarisini tasir, bu yuzden ekran okuyucudan gizlenmez;
+        afisin ALT kose etiketi bu yuzden kaldirildi - ayni cumle sag alt
+        kosede iki kez yazilmasin diye (ve ikisi ust uste binerdi).
+      */}
+      <dl className={styles.titleBlock}>
+        <div className={styles.tbRow}>
+          <dt className={styles.tbKey}>Proje</dt>
+          <dd className={styles.tbVal}>Akıllı Staj — Süreç Yönetim Sistemi</dd>
+        </div>
+        <div className={styles.tbRow}>
+          <dt className={styles.tbKey}>Kural paketi</dt>
+          <dd className={styles.tbVal}>{RULE_PACK_VERSION}</dd>
+        </div>
+        {revision && (
+          <div className={styles.tbRow}>
+            <dt className={styles.tbKey}>Revizyon</dt>
+            <dd className={styles.tbVal}>{revision}</dd>
+          </div>
+        )}
+        <div className={`${styles.tbRow} ${styles.tbWarn}`}>
+          <dt className={styles.tbKey}>Demo</dt>
+          <dd className={styles.tbVal}>sentetik veri · karar vermez</dd>
+        </div>
+      </dl>
+
+      {/*
         Tek giris noktasi. Sahne oynarken sekme sirasindan cikarilir (ustte
         gorunmeyen bir baglantiya odak gitmesin); ekran okuyucudan GIZLENMEZ,
         cunku sahne dekoratiftir ve kimseyi bekletmemelidir.
@@ -149,7 +201,7 @@ export function Landing() {
         </Link>
       </div>
 
-      {intro && <ApproachScene onDone={endIntro} />}
+      {intro && <ApproachScene onDone={endIntro} staticFrame={prefersReducedMotion()} />}
     </div>
   );
 }

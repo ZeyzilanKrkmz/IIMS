@@ -15,7 +15,14 @@
   z-index: var(--z-dialog);
   background: #05070a;
   opacity: 1;
-  transition: opacity 420ms var(--ease-exit);
+  /*
+   * TEK EASING AILESI: sahnenin kendi koreografisi (giris bantlari, kose
+   * ayraclari, kapanis sonmesi) bastan sona --ease-emphasized kullanir;
+   * kapanis eskiden --ease-exit ile farkli bir karakterdeydi.
+   * Not: Atla dugmesinin hover/odak gecisleri bilerek --ease-standard'da
+   * kalir - o koreografi degil, dokunmaya verilen geri bildirimdir.
+   */
+  transition: opacity 420ms var(--ease-emphasized);
 }
 
 /* Kapanis: sahne soner, altindaki afis ortaya cikar */

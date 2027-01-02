@@ -579,6 +579,49 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
     aksan katmanı olarak eklendi.
 
 ### Changed
+- **Karşılama ekranına teknik pafta dili**: ince blueprint ızgarası, kenarlarda
+  ölçü çizgileri ve sağ altta mühendislik antet kutusu (proje, kural paketi,
+  revizyon, demo). Yazılan ölçü (900 × 560) afiş sahnesinin **gerçek** koordinat
+  sistemidir; revizyon tarihi `RULE_PACK_VERSION`'ın **içinden** ayrıştırılır
+  (`lib/rulepack.ts`) ve ayrıştırılamazsa satır hiç gösterilmez — tahmini tarih
+  yazılmaz. Demo uyarısı afişin alt köşe etiketinden antete taşındı: iki yerde
+  birden durunca aynı cümle sağ alt köşede iki kez yazılıyor ve üst üste
+  biniyordu.
+- **Açılış sahnesine altıncı faz: "Süreç hattı"** — başvurunun durum makinesi
+  bir baskı devre kartı gibi çizilir, sinyal düğümden düğüme akar.
+  - Veri `frontend/src/lib/flow.ts`te ve **backend'deki gerçek geçiş tablosunun**
+    (`app/modules/workflow/transitions.py`) aynısıdır; örnek/uydurma bir staj
+    akışı değildir. TR etiketler `lib/status.ts`ten üretilir, ikinci bir sözlük
+    yoktur.
+  - **Makine denetimi bir geçiş değildir**: kesik çizgiyle, ayrı renkte ve
+    "kanıt — karar değil" notuyla çizilir. Kararı komisyon verir (AGENTS.md).
+  - Geçiş tablosunda karşılığı olmayan durumlar (ADMIN_PENDING, ACTIVE, …)
+    **bağlı olmayan pad** olarak, "tanımlı · bu dilimde bağlı değil" notuyla
+    gösterilir — tanımlı olmak uygulanmış olmak değildir.
+  - Son fazda sağ HUD okuması boylam/enlem/ölçek yerine şemanın gerçek düğüm ve
+    geçiş sayısını yazar: kamera artık küre üzerinde değil.
+  - Portre ekranda şema **dik** çevrilir; yatay düzen 390 piksele sığmıyor ve
+    düğüm etiketleri üst üste biniyordu.
+- **Sahne disiplini**:
+  - Süre 8,5 sn → **10,2 sn** (yeni faz ~2,2 sn; önceki fazların mutlak süresi
+    büyük ölçüde korundu).
+  - Faz sınırları tek kaynağa (`AT`) bağlandı; katman pencereleri ve kamera
+    ilerlemeleri artık sayıyı iki yerde taşımıyor.
+  - **Üç katmanlı zamanlama** (`LAYER_DELAY` + `layer()`): faz içinde önce
+    zemin, sonra çizgiler, en son metin. Üçü de aynı easing ailesini (`ease`,
+    smoothstep) kullanır; sahnenin kapanış sönmesi de `--ease-exit`ten
+    `--ease-emphasized`e alındı.
+  - "Geç" düğmesi **"Atla"** oldu.
+- **`prefers-reduced-motion: reduce` davranışı değişti**: sahne artık hiç
+  atlanmıyor, **statik tek kare** olarak gösteriliyor (devre şemasının
+  tamamlandığı an), ~2,2 sn durup kendiliğinden kapanıyor. Animasyon döngüsü
+  hiç kurulmaz. Tarayıcıda doğrulandı: 700 ms arayla alınan iki ekran görüntüsü
+  **piksel olarak aynı**.
+- **Düzeltme: 2B canvas bağlamı alınamadığında açılış sahnesi hiç kapanmıyordu.**
+  `getContext("2d")` null dönünce efekt erken çıkıyor, zamanlayıcı hiç
+  kurulmuyordu; kullanıcı boş bir örtünün arkasında yalnızca Atla düğmesiyle
+  kalıyordu. Çizim ile zamanlama ayrıldı: bağlam yoksa çizim atlanır, süre
+  aynen işler.
 - **Sistem geneli HUD teması** (kullanıcı isteği): açılış sahnesi ve karşılama
   ekranındaki "teknik çizim / nişangah" dili tüm panellere seyreltilmiş olarak
   yayıldı. Ekran ekran yama yerine **paylaşılan bileşenlerden** dağıtıldı.

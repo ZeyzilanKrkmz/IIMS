@@ -34,6 +34,156 @@
   display: none;
 }
 
+/* --- Teknik pafta katmani --- */
+
+/*
+ * Blueprint izgarasi. Afisin UZERINDE durur ama cok dusuk opaklikta: koyu
+ * alanda acik cizgi, acik harf yuzeylerinde koyu cizgi okunur - bu yuzden iki
+ * renk ust uste bindirilir. Tamamen dekoratif.
+ */
+.blueprint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(52, 227, 155, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(52, 227, 155, 0.07) 1px, transparent 1px),
+    linear-gradient(to right, rgba(13, 16, 18, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(13, 16, 18, 0.07) 1px, transparent 1px);
+  background-size:
+    96px 96px,
+    96px 96px,
+    24px 24px,
+    24px 24px;
+}
+
+/*
+ * Kenar olcu cizgileri: iki ucunda kisa dayama, ortasinda olcu yazisi.
+ * Yazilan sayi afis sahnesinin GERCEK koordinat sistemidir (900x560).
+ */
+.dim {
+  position: absolute;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-on-ink-muted);
+}
+
+.dimTop {
+  top: clamp(var(--sp-5), 4.4vmin, var(--sp-12));
+  left: 18%;
+  right: 18%;
+  height: 12px;
+  /* Cizgi + iki uctaki dayama */
+  background-image:
+    linear-gradient(var(--hud-line), var(--hud-line)),
+    linear-gradient(var(--hud-line), var(--hud-line)),
+    linear-gradient(var(--hud-line), var(--hud-line));
+  background-repeat: no-repeat;
+  background-size:
+    100% 1px,
+    1px 11px,
+    1px 11px;
+  background-position:
+    left center,
+    left center,
+    right center;
+}
+
+.dimLeft {
+  left: clamp(var(--sp-5), 4.4vmin, var(--sp-12));
+  top: 26%;
+  bottom: 26%;
+  width: 12px;
+  background-image:
+    linear-gradient(var(--hud-line), var(--hud-line)),
+    linear-gradient(var(--hud-line), var(--hud-line)),
+    linear-gradient(var(--hud-line), var(--hud-line));
+  background-repeat: no-repeat;
+  background-size:
+    1px 100%,
+    11px 1px,
+    11px 1px;
+  background-position:
+    center top,
+    center top,
+    center bottom;
+}
+
+/* Olcu yazisi cizginin uzerine binmesin: kendi opak zemini var. */
+.dimLabel {
+  padding: 0 var(--sp-2);
+  background: var(--surface-ink-2);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dimLeft .dimLabel {
+  padding: var(--sp-2) 0;
+  writing-mode: vertical-rl;
+}
+
+/*
+ * ANTET KUTUSU - muhendislik paftasi basligi. Satirlar gercek degerler tasir
+ * (bkz. Landing.tsx). Demo satiri uyari rengindedir ve ekran okuyucudan
+ * gizlenmez.
+ */
+.titleBlock {
+  position: absolute;
+  z-index: 1;
+  right: clamp(var(--sp-5), 4.4vmin, var(--sp-12));
+  bottom: clamp(var(--sp-5), 4.4vmin, var(--sp-12));
+  margin: 0;
+  display: grid;
+  background: color-mix(in srgb, var(--surface-ink-2) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand-acid) 34%, transparent);
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  animation: frameIn 620ms var(--ease-emphasized) both;
+}
+
+.tbRow {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: var(--sp-3);
+  padding: 5px var(--sp-3);
+  border-top: 1px solid color-mix(in srgb, var(--brand-acid) 18%, transparent);
+}
+
+.tbRow:first-child {
+  border-top: 0;
+}
+
+.tbKey {
+  margin: 0;
+  color: var(--text-on-ink-muted);
+  font-weight: var(--fw-semibold);
+}
+
+.tbVal {
+  margin: 0;
+  color: var(--brand-cyan);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+
+/* Demo satiri: uyari tonu, sari/kehribar ailesi (DESIGN s.4.1). */
+.tbWarn .tbKey {
+  color: color-mix(in srgb, var(--sem-warning) 45%, var(--text-on-ink));
+}
+
+.tbWarn .tbVal {
+  color: color-mix(in srgb, var(--sem-warning) 45%, var(--text-on-ink));
+}
+
 /* --- HUD cercevesi --- */
 
 /*
@@ -201,8 +351,28 @@
  * cerceve ve sag ust okuma kalir.
  */
 @media (max-width: 640px) {
-  .hudBottomLeft {
+  .hudBottomLeft,
+  .dim {
     display: none;
+  }
+
+  /*
+   * Dar ekranda antet tam genislige yayilir ve giris kapsulunun ALTINA
+   * gecer; kose kose sikismaktansa tek bir serit olur.
+   */
+  .titleBlock {
+    left: var(--sp-3);
+    right: var(--sp-3);
+    bottom: var(--sp-3);
+    font-size: 9px;
+  }
+
+  .tbRow {
+    grid-template-columns: 70px 1fr;
+  }
+
+  .tbVal {
+    white-space: normal;
   }
 
   /* Dar ekranda kutu "Akilli Staj" etiketiyle agirlik yarisina girmesin. */
@@ -290,7 +460,8 @@
 @media (prefers-reduced-motion: reduce) {
   .frame,
   .hudTopRight,
-  .hudBottomLeft {
+  .hudBottomLeft,
+  .titleBlock {
     animation: none;
   }
 
