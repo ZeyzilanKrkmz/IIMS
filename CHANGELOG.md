@@ -39,11 +39,13 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 
 ### Honesty / bilinen sınır
 
-- Başvuru durumunun **ekranın geri kalanına yansıması** (TASK-018) korunuyor
-  ama artık aynı anda görünmüyor: gönderim "Özet"te yapılır, sonucu "Rota" ve
-  "Hareketler" sekmelerinde görülür. `screens.test.tsx` bunu sekme
-  değiştirerek doğruluyor — yansımanın gerçekten olduğu test edilir, yalnızca
-  aynı ekranda durduğu değil.
+- Başvuru durumu **"Özet" sekmesinde de** görünür: başlığın altında aynı durum
+  rozeti ve en son hareketin kısa hali durur, böylece gönderim yapılan yerde
+  sonuç tek bakışta okunur. Rozet iki sekmede iki kopya DEĞİL, tek bir
+  değişkendir (`statusIndicator`) — aksi hâlde ekran durum hakkında iki farklı
+  şey söyleyebilirdi. Tam rota "Rota", tam hareket listesi "Hareketler"
+  sekmesinde kalır. Durum yoksa (403 safe-denial) Özet'te de rozet
+  uydurulmaz; testlerle doğrulanır.
 - Komisyon "Karar" sekmesi, makine denetim kaydı yoksa boş durum gösterir ve
   bunun **maddelerin uygun olduğu anlamına gelmediğini** açıkça yazar.
 

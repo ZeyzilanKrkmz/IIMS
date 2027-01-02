@@ -217,6 +217,9 @@ describe("Öğrenci genel bakış", () => {
      * degistirildiginde durumun ORADA da dogru olmasidir. Ekran bileseni
      * sekme degisince yeniden olusturulmaz, yalniz :tab parametresi degisir.
      */
+    // Once ozetin KENDISINDE: sekme degistirmeden, gonderim yapilan yerde.
+    expect(screen.getByText(/Başvuru durumu: Komisyona iletildi · sürüm 2/)).toBeInTheDocument();
+
     await user.click(screen.getByRole("link", { name: "sekme:rota" }));
     expect(screen.getByText(/Başvuru durumu: Komisyona iletildi · sürüm 2/)).toBeInTheDocument();
 
@@ -268,6 +271,54 @@ describe("Öğrenci genel bakış", () => {
     ).toBeInTheDocument();
     // Durum rozeti (basari) gosterilmez; onaylandi/ilerledi iddiasi yok.
     expect(screen.queryByText(/Başvuru durumu: /)).not.toBeInTheDocument();
+  });
+
+  it("başvuru durumu ÖZET sekmesinde de tek bakışta görünür", async () => {
+    vi.mocked(getApplication).mockResolvedValueOnce({
+      application_id: "demo-app-bsv-2026-0147",
+      owner_id: "demo-student",
+      status: "SUBMITTED",
+      version: 2,
+      internship_type: "GÖNÜLLÜ",
+      organization_name: "Örnek Teknoloji A.Ş. (sentetik)",
+      submitted_at: "2026-12-31T00:00:00Z",
+    });
+    renderRouted(<StudentOverview />, "ozet");
+
+    // Bolumler sekmelere bolundugunde durum yalniz "Rota"da kalmisti.
+    expect(
+      await screen.findByText(/Başvuru durumu: Komisyona iletildi · sürüm 2/),
+    ).toBeInTheDocument();
+  });
+
+  it("özetteki durum göstergesi rota sekmesiyle AYNI şeyi söyler", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getApplication).mockResolvedValue({
+      application_id: "demo-app-bsv-2026-0147",
+      owner_id: "demo-student",
+      status: "SUBMITTED",
+      version: 2,
+      internship_type: "GÖNÜLLÜ",
+      organization_name: "Örnek Teknoloji A.Ş. (sentetik)",
+      submitted_at: "2026-12-31T00:00:00Z",
+    });
+    renderRouted(<StudentOverview />, "ozet");
+    const ozette = await screen.findByText(/Başvuru durumu: Komisyona iletildi · sürüm 2/);
+    expect(ozette).toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "sekme:rota" }));
+    expect(
+      screen.getByText(/Başvuru durumu: Komisyona iletildi · sürüm 2/),
+    ).toBeInTheDocument();
+  });
+
+  it("özet, durum YOKKEN (403) sahte bir rozet uydurmaz", async () => {
+    // Varsayilan mock getApplication -> 403. 403 "durum yok"tur, hata degil:
+    // Ozet'te de rozet cikmamali, okuma-hatasi uyarisi da cikmamali.
+    renderRouted(<StudentOverview />, "ozet");
+    expect(await screen.findByText(/Etkin aşama:/)).toBeInTheDocument();
+    expect(screen.queryByText(/Başvuru durumu:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/sunucudan şu an okunamadı/)).not.toBeInTheDocument();
   });
 
   it("belge destesi otomatik dönmez; kullanıcı kontrolüyle ilerler", async () => {

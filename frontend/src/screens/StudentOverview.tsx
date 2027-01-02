@@ -161,6 +161,26 @@ const navigate = useNavigate();
 
   const activity = [...liveActivity, ...STUDENT_ACTIVITY].filter((a) => !dismissed.includes(a.id));
 
+  /*
+   * Durum gostergesi TEK yerde kurulur ve hem "Ozet" hem "Rota" sekmesinde
+   * ayni degisken cizilir. Iki sekmede iki ayri kopya dursaydi biri otekinden
+   * ayrisabilir ve ekran durum hakkinda iki farkli sey soyleyebilirdi.
+   */
+  const statusIndicator = statusView ? (
+    <StatusBadge
+      tone={statusView.tone}
+      glyph={statusView.glyph}
+      label={`Başvuru durumu: ${statusView.label} · sürüm ${appState?.version}`}
+    />
+  ) : appReadError ? (
+    <StatusBadge tone="error" glyph="⚠" label="Başvuru durumu okunamadı" />
+  ) : activeStage ? (
+    <LiveDot state="live" label={`Etkin aşama: ${activeStage.label}`} />
+  ) : null;
+
+  // Ozet'te tek bakista gorunsun diye en son hareket; tam liste "Hareketler"de.
+  const latestActivity = activity[0];
+
   function trackArt(event: ReactPointerEvent<HTMLDivElement>) {
     if (reduced) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -199,6 +219,23 @@ const navigate = useNavigate();
       <header className={styles.hero}>
         <div className={styles.heroText}>
           <Ribbon>2026 Yaz Dönemi · Başvuru BSV-2026-0147</Ribbon>
+          {/*
+            Bolumler ayri sekmelere bolundugu icin basvuru durumu artik yalniz
+            "Rota" sekmesinde kaliyordu. Ozet'te de tek bakista gorunsun diye
+            ayni gosterge ve en son hareket burada ozetlenir; tam rota
+            "Rota", tam liste "Hareketler" sekmesindedir.
+          */}
+          {(statusIndicator || latestActivity) && (
+            <div className={styles.heroStatus}>
+              {statusIndicator}
+              {latestActivity && (
+                <p className={styles.heroStatusLast}>
+                  <span className={styles.heroStatusAt}>{latestActivity.at}</span>
+                  {latestActivity.text}
+                </p>
+              )}
+            </div>
+          )}
           <h2 className={styles.heroTitle}>
             Rotanızda <GradientText>bir düzeltme</GradientText> var.
           </h2>
@@ -351,17 +388,7 @@ const navigate = useNavigate();
                   <span className={`${styles.cardEyebrow} hud-mark`}>Rota</span>
                   <h3 className={styles.cardTitle}>Staj sürecinde neredesiniz?</h3>
                 </div>
-                {statusView ? (
-                  <StatusBadge
-                    tone={statusView.tone}
-                    glyph={statusView.glyph}
-                    label={`Başvuru durumu: ${statusView.label} · sürüm ${appState?.version}`}
-                  />
-                ) : appReadError ? (
-                  <StatusBadge tone="error" glyph="⚠" label="Başvuru durumu okunamadı" />
-                ) : (
-                  activeStage && <LiveDot state="live" label={`Etkin aşama: ${activeStage.label}`} />
-                )}
+                {statusIndicator}
               </div>
             </BentoLayer>
             {appReadError && (
