@@ -24,6 +24,10 @@ class Settings:
     # adapter (dev default). The URL may hold a password, so it is read from the
     # environment only and never has a committed default.
     database_url: str | None
+    # Local JSON corpus for the FAQ assistant (ADR-0007), produced by
+    # ``python -m app.modules.assistant.corpus.build``. None means the assistant
+    # endpoint answers 503 ``corpus_unavailable``. It points at git-ignored data.
+    assistant_corpus_path: str | None
 
     @property
     def is_production(self) -> bool:
@@ -45,4 +49,5 @@ def get_settings() -> Settings:
         environment=os.getenv("IIMS_ENV", "development"),
         api_v1_prefix=os.getenv("IIMS_API_V1_PREFIX", "/api/v1"),
         database_url=database_url or None,
+        assistant_corpus_path=os.getenv("IIMS_ASSISTANT_CORPUS_PATH") or None,
     )

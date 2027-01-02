@@ -9,6 +9,8 @@
 
 # === Private / real data (authorization required; never committed) ===
 private-data/
+# Raw official forms the FAQ assistant reads locally (ADR-0007); never committed
+docs/chatbot/
 datasets/real/
 datasets/**/real/
 results/
