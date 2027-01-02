@@ -6,6 +6,7 @@
  * adres verilebilir. DURUSTLUK: ag/sunucu hatasinda SAHTE veri donmez; cagiran
  * acik bir hata durumu gosterir.
  */
+import type { AssistantAnswer } from "@/types/assistant";
 import type { AuditResultsResponse, AuditRunHeader } from "@/types/audit";
 
 const BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
@@ -121,4 +122,17 @@ export function submitApplication(
       body: JSON.stringify({ idempotency_key: idempotencyKey, expected_version: expectedVersion }),
     },
   );
+}
+
+/*
+ * SSS asistani (ADR-0007). Bilgilendirme amaclidir: cevap resmi karar degildir, kaynak
+ * gosterir ve bulamazsa reddeder. DEMO kimlik header'i kullanilir (Q-02 bekliyor).
+ * Hatada SAHTE cevap donmez; cagiran katman ApiError'dan dogru mesaji secer.
+ */
+export function askAssistant(question: string): Promise<AssistantAnswer> {
+  return request<AssistantAnswer>("/api/v1/assistant/query", {
+    method: "POST",
+    headers: DEMO_STUDENT_HEADER,
+    body: JSON.stringify({ question }),
+  });
 }

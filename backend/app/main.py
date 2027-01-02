@@ -10,16 +10,22 @@ from __future__ import annotations
 
 import datetime
 import uuid
+from pathlib import Path
 
 import sqlalchemy as sa
 from fastapi import FastAPI, Response
 from pydantic import BaseModel
 
 from app.api.v1.applications import build_workflow_router
+from app.api.v1.assistant import build_assistant_router
 from app.api.v1.audits import build_audit_router
 from app.core.auth import DemoActorProvider
 from app.core.config import Settings, get_settings
 from app.core.readiness import evaluate_readiness
+from app.modules.assistant.adapters.bm25_retriever import Bm25Retriever
+from app.modules.assistant.adapters.mock_generator import MockExtractiveGenerator
+from app.modules.assistant.application.service import AssistantService
+from app.modules.assistant.corpus.store import load_corpus
 from app.modules.intelligence.adapters.in_memory_audit_repository import InMemoryAuditRepository
 from app.modules.intelligence.adapters.sql.engine import build_engine
 from app.modules.intelligence.adapters.sql.sqlalchemy_audit_repository import (
@@ -66,6 +72,20 @@ def _audit_repository(engine: sa.Engine | None) -> AuditRepository:
     if engine is not None:
         return SqlAlchemyAuditRepository(engine)
     return InMemoryAuditRepository()
+
+
+def _build_assistant(settings: Settings) -> AssistantService | None:
+    """Build the FAQ assistant from the local corpus file, or None when none is configured.
+
+    A path that is SET but unreadable or malformed raises ``CorpusError`` at start-up:
+    a misconfigured corpus must not silently degrade into "no assistant". Retrieval and
+    generation are the DEMO/MOCK adapters of ADR-0007 until a real local model (Q-07) is
+    chosen; both sit behind ports, so that swap does not touch this function's callers.
+    """
+    if settings.assistant_corpus_path is None:
+        return None
+    corpus = load_corpus(Path(settings.assistant_corpus_path))
+    return AssistantService(Bm25Retriever(corpus.chunks), MockExtractiveGenerator(), corpus.name)
 
 
 def _build_workflow(
@@ -123,6 +143,7 @@ class ReadinessResponse(BaseModel):
 def create_app(
     audit_repository: AuditRepository | None = None,
     assignment_provider: AssignmentProvider | None = None,
+    assistant_service: AssistantService | None = None,
 ) -> FastAPI:
     """Build and configure the FastAPI application.
 
@@ -136,6 +157,10 @@ def create_app(
     """
     settings = get_settings()
     app = FastAPI(title=settings.app_name, version=__version__)
+
+    # FAQ assistant (ADR-0007): injected in tests, otherwise built from the local corpus
+    # file when IIMS_ASSISTANT_CORPUS_PATH is set; None makes the endpoint answer 503.
+    assistant = assistant_service if assistant_service is not None else _build_assistant(settings)
 
     # One engine per app, shared by every persistence concern and the readiness
     # probe. None when no database is configured (in-memory dev adapters).
@@ -158,6 +183,7 @@ def create_app(
         engine, assignment_provider or DemoAssignmentProvider()
     )
     app.include_router(build_workflow_router(workflow_handler, DemoActorProvider(), workflow_query))
+    app.include_router(build_assistant_router(assistant, DemoActorProvider()))
 
     @app.get("/health", response_model=HealthResponse, tags=["system"])
     def health() -> HealthResponse:

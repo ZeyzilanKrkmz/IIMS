@@ -27,7 +27,9 @@ postgres = [
 ]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
+# tests/fixtures/assistant holds synthetic DEMO fixtures imported by bare module name: a
+# site-packages "tests" package shadows a tests.* import on this machine.
+pythonpath = [".", "tests/fixtures/assistant"]
 testpaths = ["tests"]
 # Set the option the globally-installed pytest-asyncio plugin asks for, so its
 # startup deprecation nag does not clutter gate output. We use no async fixtures.

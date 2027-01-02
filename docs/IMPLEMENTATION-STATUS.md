@@ -2,6 +2,10 @@
 
 Bu dosya, dokümantasyon ilerlemesinden ayrı olarak **gerçek kod/altyapı**
 ilerlemesini izler. Durumlar: TODO / IN_PROGRESS / BLOCKED / DONE / PARTIAL.
+Son güncelleme: 2027-01-02 (TASK-026 DONE: SSS asistanı iskelesi, ADR-0007 PROPOSED.
+MOCK üretici + saf Python BM25, atıflı/ret kurallı `POST /api/v1/assistant/query`,
+öğrenci ekranında panel; korpus yerelde üretilir (repoda yok). Backend 465 passed+2
+skipped, mypy --strict + ruff temiz, Playwright 12/12 (7 asistan e2e, sentetik DEMO korpus). Model (Q-07) ve resmî onay AÇIK.)
 Son güncelleme: 2027-01-01 (TASK-024 / ADR-0006 DONE: Q-02 yetkilendirme kapsamı -
 reviewer/coordinator ATANMIŞ-OKUMA iskelesi (Katman 1, DEMO). Kurucu kararı: Q-02.a=A
 (açık atama), Q-02.b=mevcut karar davranışı korunur; Q-02.c/d ertelendi. Yeni

@@ -24,6 +24,9 @@ export default defineConfig({
       // Backend: in-memory adapter (IIMS_DATABASE_URL set degil) -> deterministik.
       command: "python -m uvicorn app.main:app --port 8000",
       cwd: "../backend",
+      // SSS asistani (ADR-0007): gercek korpus repoda YOK; e2e commit'li SENTETIK DEMO
+      // korpusla kosar (backend/tests/fixtures/assistant/demo-corpus.json).
+      env: { IIMS_ASSISTANT_CORPUS_PATH: "tests/fixtures/assistant/demo-corpus.json" },
       url: "http://localhost:8000/health",
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

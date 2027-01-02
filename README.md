@@ -106,6 +106,25 @@ bağlanılamadı" durumu gösterilir. Backend başka bir adreste ise
 `frontend/.env.example` içindeki `VITE_BACKEND_ORIGIN` / `VITE_API_BASE_URL`
 değişkenleriyle değiştirin.
 
+### SSS asistanı (isteğe bağlı, ADR-0007)
+
+Öğrenci ekranındaki "Asistan" paneli, resmî staj kurallarından ve form metinlerinden
+**atıflı** cevap verir; kaynak bulamazsa reddeder, başvuruya özel soruları kapsam dışı sayar.
+Üretici şimdilik **MOCK** (ekstraktif) ve yanıtlar resmî karar değildir. Korpus repoda
+YOKTUR; yerelde üretilir:
+
+```bash
+cd backend
+# S1: hocanın denetim_kurallari.html dosyasının yolu; formlar docs/chatbot/ altındadır (git'e girmez)
+python -m app.modules.assistant.corpus.build --source "<yol>/denetim_kurallari.html"
+# Çıktı: private-data/assistant-corpus/s1-v1.json (git'e girmez). Sonra:
+export IIMS_ASSISTANT_CORPUS_PATH=../private-data/assistant-corpus/s1-v1.json   # PowerShell: $env:...
+```
+
+Değişken tanımlı değilse uç `503 corpus_unavailable` döner; tanımlı ama bozuk bir dosya
+açılışı durdurur (sessiz düşüş yok). `docs/chatbot/` izin listesindeki yedi form dışında
+`.md` içeriyorsa komut hata verir.
+
 ## Test
 
 ```bash
