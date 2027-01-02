@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useParams } from "react-router-dom";
 import { motion } from "motion/react";
 import styles from "./CommissionReview.module.css";
 import { Section, EmptyState } from "@/components/Section";
@@ -11,6 +12,7 @@ import { LiveDot } from "@/components/LiveDot";
 import { IconMorph } from "@/components/IconMorph";
 import { IconCopy, IconCheck } from "@/components/icons";
 import { ruleStatus, modeLabel } from "@/lib/status";
+import { resolveTab } from "@/lib/panelTabs";
 import { useAuditLedger } from "@/lib/useAuditLedger";
 import { ApiError } from "@/lib/api";
 import { metaFor, summarize } from "@/mock/audit";
@@ -80,6 +82,13 @@ export function CommissionReview() {
     if (region) setPage(region.page);
   }
 
+  /*
+   * Etkin sekme adresten gelir (/commission/karar). Bilinmeyen parca ILK
+   * sekmeye duser.
+   */
+  const { tab: tabParam } = useParams();
+  const tab = resolveTab("/commission", tabParam);
+
   return (
     <>
       <GlassPanel strong as="header" className={styles.head}>
@@ -111,6 +120,9 @@ export function CommissionReview() {
         </div>
       </GlassPanel>
 
+      {/* ===================== MADDELER ===================== */}
+      {tab === "maddeler" && (
+        <>
       <Section eyebrow="Kayıt" title="Hangi revizyonu inceliyorsunuz?" id="revision">
         <VersionStack
           revisions={EK1_REVISIONS}
@@ -412,66 +424,92 @@ export function CommissionReview() {
             </Card>
           )}
 
-          {/* --- AI bulgusu vs komisyon ortak karari --- */}
-          <div className={styles.decisionSplit}>
-            <Card>
-              <CardHeader>
-                <CardTitle subtitle="Makine sonucu — karar değildir">AI denetim bulgusu</CardTitle>
-              </CardHeader>
-              {summary && (
-                <div className={styles.machineList}>
-                  <div className={styles.machineRow}>
-                    <span>Uygun (DECIDED/PASS)</span>
-                    <span className={styles.machineValue}>{summary.pass}</span>
-                  </div>
-                  <div className={styles.machineRow}>
-                    <span>Uygun değil (DECIDED/FAIL)</span>
-                    <span className={styles.machineValue}>{summary.fail}</span>
-                  </div>
-                  <div className={styles.machineRow}>
-                    <span>İnceleme gerekli (NEEDS_REVIEW)</span>
-                    <span className={styles.machineValue}>{summary.review}</span>
-                  </div>
-                  <div className={styles.machineRow}>
-                    <span>Değerlendirilmedi (NOT_EVALUATED)</span>
-                    <span className={styles.machineValue}>{summary.notEvaluated}</span>
-                  </div>
-                  <div className={styles.machineRow}>
-                    <span>Toplam aktif madde</span>
-                    <span className={styles.machineValue}>{summary.total}</span>
-                  </div>
-                </div>
-              )}
-              <p className={styles.proposalNote}>
-                Çalıştırma durumu <strong>{ledger.status}</strong>: 4 V ve 3 H maddesi için görsel
-                motor olmadığından değerlendirme yapılmadı. Bu satırlar “uygun” sayılamaz.
-              </p>
-            </Card>
+        </Section>
+      )}
+        </>
+      )}
 
-            <Card>
-              <CardHeader>
-                <CardTitle subtitle="İnsan kararı — ayrı kayıt">Komisyon ortak kararı</CardTitle>
-              </CardHeader>
-              <p className={styles.proposalNote}>
-                Bu alan <strong>taslaktır</strong>. Komisyonun resmi karar yetkisi, karar geçişleri
-                ve kayıt uç noktası doğrulanmadığı için buradan resmi kabul/ret verilemez. Elinizde
-                yalnızca <strong>ortak</strong> komisyon sonucu olduğu için üyelerin bağımsız oyları
-                varsayılmaz.
+      {/* ===================== KARAR ===================== */}
+      {tab === "karar" && (
+        <Section eyebrow="Karar" title="Makine bulgusu ve komisyon kararı" id="decision">
+          {/*
+            Bu blok eskiden denetim bolumunun ICINDE, `ledger` kontrolunun
+            altindaydi. Kendi sekmesine tasininca o koruma kayboldu ve kayit
+            yokken cokerdi. Kayit yoksa sayi uydurmak yerine durum acikca
+            yazilir.
+          */}
+          {!ledger ? (
+            <EmptyState title="Bu revizyon için makine denetim kaydı yok">
+              <p>
+                Gösterilecek bir makine bulgusu bulunmuyor. Bu, maddelerin uygun olduğu anlamına
+                GELMEZ; yalnızca saklanmış bir çalıştırma kaydı yok. Komisyon kararı her hâlükârda
+                makine sonucundan ayrı bir kayıttır.
               </p>
+            </EmptyState>
+          ) : (
+            /* AI bulgusu (makine) ve komisyon ortak karari (insan) yan yana */
+            <div className={styles.decisionSplit}>
+          <Card>
+            <CardHeader>
+              <CardTitle subtitle="Makine sonucu — karar değildir">AI denetim bulgusu</CardTitle>
+            </CardHeader>
+            {summary && (
               <div className={styles.machineList}>
                 <div className={styles.machineRow}>
-                  <span>Mevcut insan kararı</span>
-                  <StatusBadge tone="neutral" label="Kayıt yok" glyph="○" size="sm" />
+                  <span>Uygun (DECIDED/PASS)</span>
+                  <span className={styles.machineValue}>{summary.pass}</span>
+                </div>
+                <div className={styles.machineRow}>
+                  <span>Uygun değil (DECIDED/FAIL)</span>
+                  <span className={styles.machineValue}>{summary.fail}</span>
+                </div>
+                <div className={styles.machineRow}>
+                  <span>İnceleme gerekli (NEEDS_REVIEW)</span>
+                  <span className={styles.machineValue}>{summary.review}</span>
+                </div>
+                <div className={styles.machineRow}>
+                  <span>Değerlendirilmedi (NOT_EVALUATED)</span>
+                  <span className={styles.machineValue}>{summary.notEvaluated}</span>
+                </div>
+                <div className={styles.machineRow}>
+                  <span>Toplam aktif madde</span>
+                  <span className={styles.machineValue}>{summary.total}</span>
                 </div>
               </div>
-              <Button variant="secondary" disabled>
-                Ortak kararı kaydet (uç nokta yok)
-              </Button>
-            </Card>
-          </div>
+            )}
+            <p className={styles.proposalNote}>
+              Çalıştırma durumu <strong>{ledger.status}</strong>: 4 V ve 3 H maddesi için görsel
+              motor olmadığından değerlendirme yapılmadı. Bu satırlar “uygun” sayılamaz.
+            </p>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle subtitle="İnsan kararı — ayrı kayıt">Komisyon ortak kararı</CardTitle>
+            </CardHeader>
+            <p className={styles.proposalNote}>
+              Bu alan <strong>taslaktır</strong>. Komisyonun resmi karar yetkisi, karar geçişleri
+              ve kayıt uç noktası doğrulanmadığı için buradan resmi kabul/ret verilemez. Elinizde
+              yalnızca <strong>ortak</strong> komisyon sonucu olduğu için üyelerin bağımsız oyları
+              varsayılmaz.
+            </p>
+            <div className={styles.machineList}>
+              <div className={styles.machineRow}>
+                <span>Mevcut insan kararı</span>
+                <StatusBadge tone="neutral" label="Kayıt yok" glyph="○" size="sm" />
+              </div>
+            </div>
+            <Button variant="secondary" disabled>
+              Ortak kararı kaydet (uç nokta yok)
+            </Button>
+          </Card>
+        </div>
+          )}
         </Section>
       )}
 
+      {/* ===================== KAPSAM ===================== */}
+      {tab === "kapsam" && (
       <Section eyebrow="Kapsam" title="Bu ekranda ne yok?" id="scope">
         <Card flat>
           <ul className={styles.machineList}>
@@ -494,6 +532,7 @@ export function CommissionReview() {
           </ul>
         </Card>
       </Section>
+      )}
     </>
   );
 }

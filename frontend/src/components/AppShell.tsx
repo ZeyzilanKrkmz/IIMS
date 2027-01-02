@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
 import styles from "./AppShell.module.css";
 import { DemoBanner } from "./DemoBanner";
@@ -19,6 +19,7 @@ import {
 import { SPRING_SNAPPY, springFor } from "@/lib/motion";
 import { ROLE_HOME, useRoleSession, type ViewRole } from "@/lib/roleSession";
 import { RULE_PACK_VERSION } from "@/mock/audit";
+import { resolveTab, tabsFor } from "@/lib/panelTabs";
 
 interface Station {
   role: ViewRole;
@@ -76,12 +77,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false);
 
   /*
-   * Ray genis mi dar mi? Kullanicinin secimi saklanir: her sayfa aciliste
-   * yeniden daraltmak zorunda kalmasin. Varsayilan DAR (ikon raylari).
+   * Ray genis mi dar mi? Kullanicinin secimi saklanir.
+   *
+   * Varsayilan GENIS'e cevrildi: ray artik etkin goruumun SEKMELERINI de
+   * tasiyor ve dar rayda okunabilir bir sekme etiketi gosterilemiyor. Dar
+   * baslasaydi sekmeler varsayilan olarak hic gorunmezdi. Daha once daraltmis
+   * olan kullanicinin secimi ("0") korunur.
    */
   const [railOpen, setRailOpen] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    return window.localStorage.getItem("rail-open") === "1";
+    if (typeof window === "undefined") return true;
+    return window.localStorage.getItem("rail-open") !== "0";
   });
 
   function toggleRail() {
@@ -97,6 +102,26 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const current = stations.find((s) => location.pathname.startsWith(s.to));
+  /*
+   * Etkin duragin sekmeleri rayda, duragin ALTINDA listelenir. Sekme listesi
+   * yalnizca etkin durak icin acilir: uc duragin tum sekmeleri ayni anda
+   * durursa ray bir gezinme degil, bir icindekiler tablosu olur.
+   */
+  const currentTabs = current ? tabsFor(current.to) : [];
+  /*
+   * Etkin sekme, ekranin kullandigi COZUMLEYICININ AYNISINDAN gecer. Adres
+   * parcasiz oldugunda ("/student") ekran ilk sekmeyi cizer; ray da onu etkin
+   * gostermeli, yoksa kabuk hangi bolumun acik oldugu konusunda yaniltir.
+   */
+  const activeTab = current
+    ? resolveTab(
+        current.to,
+        location.pathname
+          .slice(current.to.length)
+          .replace(/^\//, "")
+          .split("/")[0],
+      )
+    : "";
 
   return (
     <div className={styles.shell}>
@@ -184,6 +209,48 @@ export function AppShell({ children }: { children: ReactNode }) {
             </NavLink>
           ))}
         </div>
+
+        {/*
+          Etkin duragin SEKMELERI. Ray dar oldugunda gizlenir: 40 piksele
+          okunabilir bir sekme etiketi sigmaz ve kisaltilmis etiket yanlis
+          okunur. Dar rayda sekmeler sayfanin kendi ust seridinden secilir
+          (bkz. PanelTabs bileseni).
+        */}
+        {railOpen && currentTabs.length > 0 && current && (
+          <div className={styles.tabs}>
+            <span className={`${styles.tabsHead} hud-mark`} aria-hidden="true">
+              {current.label} bölümleri
+            </span>
+            <ul className={styles.tabList}>
+              {currentTabs.map((t) => {
+                const isActive = t.slug === activeTab;
+                return (
+                  <li key={t.slug}>
+                    {/*
+                      NavLink DEGIL duz Link: etkin sekmeyi biz hesapliyoruz
+                      (parcasiz adres ilk sekmeye duser) ve NavLink kendi
+                      eslesmesine gore aria-current'i EZIYOR - "/student"
+                      adresinde hicbir sekme etkin gorunmuyordu.
+                    */}
+                    <Link
+                      to={`${current.to}/${t.slug}`}
+                      className={
+                        isActive
+                          ? `${styles.tab} ${styles.tabActive}`
+                          : styles.tab
+                      }
+                      aria-current={isActive ? "page" : undefined}
+                    >
+                      <span className={styles.tabBar} aria-hidden="true" />
+                      <span className={styles.tabLabel}>{t.label}</span>
+                      <span className="sr-only"> — {t.note}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
 
         <div className={styles.railFoot}>
           <NavLink
@@ -312,6 +379,42 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </GlassPanel>
+
+        {/*
+          Ray DARKEN sekmeler sayfanin ustunde yatay serit olarak durur:
+          sekme secenegi hicbir durumda ortadan kalkmaz. Ray genisken serit
+          cizilmez - ayni gezinme iki yerde birden tekrarlanmasin.
+        */}
+        {!railOpen && currentTabs.length > 0 && current && (
+          /*
+            Ince bant: kose ayraci YOK. Ust barin ayraclari hemen ustunde
+            duruyor ve ikisi yan yana gelince kose isaretleri cogalip
+            gurultu yapiyordu.
+          */
+          <nav
+            className={styles.strip}
+            aria-label={`${current.label} bölümleri`}
+          >
+            {currentTabs.map((t) => {
+              const isActive = t.slug === activeTab;
+              return (
+                <Link
+                  key={t.slug}
+                  to={`${current.to}/${t.slug}`}
+                  className={
+                    isActive
+                      ? `${styles.chip} ${styles.chipActive}`
+                      : styles.chip
+                  }
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  {t.label}
+                  <span className="sr-only"> — {t.note}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        )}
 
         <main id="main-content" className={styles.content}>
           {children}

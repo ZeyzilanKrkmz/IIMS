@@ -57,8 +57,14 @@ function AppRoutes() {
             <AppShell>
               <Suspense fallback={<BrandLoader label="Görünüm yükleniyor" />}>
                 <Routes>
+                  {/*
+                    Her gorunum SEKMELIDIR: sekme adresin parcasidir (/student/rota gibi).
+                    Parcasiz adres de calisir; ekran ilk sekmeye duser (lib/panelTabs.ts
+                    resolveTab). Rol kapisi sekmeli adresleri de kapsar: `:tab?` ayni
+                    RequireRole sarmalayicisinin icindedir.
+                  */}
                   <Route
-                    path="/student"
+                    path="/student/:tab?"
                     element={
                       <RequireRole role="student">
                         <StudentOverview />
@@ -66,7 +72,7 @@ function AppRoutes() {
                     }
                   />
                   <Route
-                    path="/commission"
+                    path="/commission/:tab?"
                     element={
                       <RequireRole role="commission">
                         <CommissionReview />
@@ -74,7 +80,7 @@ function AppRoutes() {
                     }
                   />
                   <Route
-                    path="/admin"
+                    path="/admin/:tab?"
                     element={
                       <RequireRole role="admin">
                         <AdminOverview />

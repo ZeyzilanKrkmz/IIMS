@@ -132,8 +132,17 @@ describe("rol kapisi", () => {
       await vi.waitFor(() => expect(currentPath()).toBe(own), WAIT);
       // Adres kendi panelinde sabitlenir; yasak panel hic acilmaz.
       expect(currentPath()).not.toBe(forbidden);
-      const hrefs = new Set(railLinks().map((a) => a.getAttribute("href")));
-      expect([...hrefs].sort()).toEqual([own, "/giris"].sort());
+      // Raydaki her bağlantı ya giriş ekranına ya da KENDİ panelinin altına gider (sekmeler
+      // dahil); yasak panelin hiçbir adresi menüde görünmez.
+      const hrefs = railLinks().map((a) => a.getAttribute("href") ?? "");
+      expect(
+        hrefs.every(
+          (h) => h === "/giris" || h === own || h.startsWith(`${own}/`),
+        ),
+      ).toBe(true);
+      expect(
+        hrefs.some((h) => h === forbidden || h.startsWith(`${forbidden}/`)),
+      ).toBe(false);
       expect(screen.queryByText("Belge ve madde sonuçları")).toBeNull();
     },
   );

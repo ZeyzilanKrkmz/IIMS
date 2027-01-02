@@ -68,9 +68,156 @@
   flex-direction: column;
   align-items: stretch;
   gap: var(--sp-2);
-  flex: 1;
+  /*
+   * Eskiden flex: 1 idi ve duraklari rayin tamamina yayiyordu. Sekme listesi
+   * duraklarin HEMEN ALTINDA durmali, sayfanin dibine itilmemeli; o yuzden
+   * nav dogal yuksekligini alir ve bosluğu sekme bloğu devralir.
+   */
+  flex: none;
   justify-content: flex-start;
   padding-top: var(--sp-3);
+}
+
+/* --- Etkin duragin sekmeleri --- */
+
+/*
+ * DIKKAT: ray KOYU bir yuzeydir (--surface-ink). Burada acik yuzey
+ * token'lari (--text-muted, --border-soft, --surface-sunken) kullanilamaz:
+ * ilk denemede oyle yazilmisti ve pasif sekme etiketinin kontrasti 3.54'e
+ * dusuyordu - 13px metin icin AA esigi 4.5'in altinda. Koyu yuzeyin kendi
+ * ailesi (--text-on-ink*) kullanilir.
+ */
+.tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-4) 0 var(--sp-2);
+  margin-top: var(--sp-2);
+  border-top: 1px solid color-mix(in srgb, var(--text-on-ink) 16%, transparent);
+}
+
+.tabsHead {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-on-ink-muted);
+  padding-inline: var(--sp-2);
+}
+
+.tabList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-sm);
+  color: var(--text-on-ink-muted);
+  text-decoration: none;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  transition:
+    color var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard);
+}
+
+/* Sekmeyi duraga bagliyan dikey cizgi: rota hatti dili devam eder. */
+.tabBar {
+  flex: none;
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--text-on-ink) 32%, transparent);
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+
+.tab:hover {
+  color: var(--text-on-ink);
+  background: color-mix(in srgb, var(--text-on-ink) 8%, transparent);
+  text-decoration: none;
+}
+
+.tab:hover .tabBar {
+  background: var(--brand-acid);
+}
+
+.tabActive {
+  color: var(--text-on-ink);
+  background: color-mix(in srgb, var(--brand-acid) 14%, transparent);
+}
+
+.tabActive .tabBar {
+  background: var(--brand-acid);
+  height: 18px;
+}
+
+.tabLabel {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- Dar raydaki yatay sekme seridi --- */
+
+.strip {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  padding: var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--surface-raised);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--sp-2) var(--sp-4);
+  /*
+   * Kenar --border-soft ile 1.31, --border-strong ile 1.70, murekkep %42 ile
+   * 2.67 olculdu - hepsi metin disi esik 3.0'in altinda. %52'de 3.08.
+   */
+  padding-block: var(--sp-2);
+  border: 1px solid color-mix(in srgb, var(--brand-ink) 52%, transparent);
+  border-radius: var(--radius-capsule);
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  transition:
+    color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard);
+}
+
+.chip:hover {
+  color: var(--text-primary);
+  border-color: var(--brand-cobalt);
+  text-decoration: none;
+}
+
+.chipActive {
+  color: var(--text-on-ink);
+  background: var(--brand-ink);
+  border-color: var(--brand-ink);
+}
+
+.chipActive:hover {
+  color: var(--text-on-ink);
 }
 
 

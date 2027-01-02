@@ -24,6 +24,35 @@
   min-width: 0;
 }
 
+/*
+ * Ozet'teki durum seridi: rozet + en son hareket. Bolumler sekmelere
+ * bolundugu icin basvuru durumu "Rota"da kalmisti; burada tek bakista
+ * gorunur. Rozetin kendisi Rota sekmesiyle AYNI degiskendir.
+ */
+.heroStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+  min-width: 0;
+}
+
+.heroStatusLast {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  font-size: var(--fs-label);
+  color: var(--text-secondary);
+  min-width: 0;
+}
+
+.heroStatusAt {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* Posterize illustrasyon paneli */
 .heroArt {
   position: relative;
@@ -259,4 +288,12 @@
   /* Koyu yuzey: ortak .hud-mark isareti neon tarafa gecer (styles/hud.css). */
   --hud-line: color-mix(in srgb, var(--brand-acid) 62%, transparent);
   color: var(--brand-acid);
+}
+
+/*
+ * Sekme baglam seridi: afisli hero yalnizca ilk sekmede duruyor, diger
+ * sekmelerde hangi basvuruya bakildigini bu satir tasiyor.
+ */
+.tabContext {
+  margin: 0 0 var(--sp-5);
 }
