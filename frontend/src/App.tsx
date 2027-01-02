@@ -41,9 +41,15 @@ export function App() {
           <AppShell>
             <Suspense fallback={<BrandLoader label="Görünüm yükleniyor" />}>
               <Routes>
-                <Route path="/student" element={<StudentOverview />} />
-                <Route path="/commission" element={<CommissionReview />} />
-                <Route path="/admin" element={<AdminOverview />} />
+                {/*
+                  Her gorunum SEKMELIDIR: bolumler tek sayfada alt alta degil,
+                  ayri sekmelerde durur ve sekme adresin parcasidir
+                  (/student/rota gibi). Parcasiz adres de calisir; ekran ilk
+                  sekmeye duser (bkz. lib/panelTabs.ts resolveTab).
+                */}
+                <Route path="/student/:tab?" element={<StudentOverview />} />
+                <Route path="/commission/:tab?" element={<CommissionReview />} />
+                <Route path="/admin/:tab?" element={<AdminOverview />} />
                 <Route
                   path="*"
                   element={

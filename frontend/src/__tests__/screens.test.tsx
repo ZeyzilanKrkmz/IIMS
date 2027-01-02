@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { MOCK_LEDGER } from "@/mock/audit";
@@ -54,11 +54,48 @@ vi.mock("@/lib/api", async () => {
   };
 });
 
-function renderRouted(ui: ReactElement) {
+/**
+ * Ekranlar artik SEKMELIDIR: hangi bolumun ciziledigi adresin son parcasina
+ * bagli (bkz. lib/panelTabs.ts). Bu yuzden test de bir rota icinde acilir ve
+ * gerekirse sekmeyi acikca secer. Sekme verilmezse ekran ILK sekmesini acar -
+ * uygulamadaki davranisin aynisi.
+ */
+/*
+ * Sekmeler arasi gezinmek icin kucuk baglar. Sekme DEGISSE DE ekran bileseni
+ * ayni ornek olarak kalir (yalnizca :tab parametresi degisir), boylece bir
+ * sekmede yapilan islemin digerine yansidigi gercekten test edilebilir.
+ */
+const TAB_SLUGS = ["ozet", "rota", "belgeler", "hareketler", "maddeler", "karar", "kapsam"];
+
+function TabLinks() {
+  return (
+    <nav>
+      {TAB_SLUGS.map((t) => (
+        <Link key={t} to={`/panel/${t}`}>
+          sekme:{t}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function renderRouted(ui: ReactElement, tab?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>{ui}</MemoryRouter>
+      <MemoryRouter initialEntries={[tab ? `/panel/${tab}` : "/panel"]}>
+        <Routes>
+          <Route
+            path="/panel/:tab?"
+            element={
+              <>
+                {ui}
+                <TabLinks />
+              </>
+            }
+          />
+        </Routes>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -83,7 +120,7 @@ describe("Komisyon belge inceleme", () => {
   });
 
   it("AI bulgusu ile komisyon ortak kararını ayrı alanlarda sunar", async () => {
-    renderRouted(<CommissionReview />);
+    renderRouted(<CommissionReview />, "karar");
     expect(await screen.findByText("AI denetim bulgusu")).toBeInTheDocument();
     expect(screen.getByText("Komisyon ortak kararı")).toBeInTheDocument();
     // Resmi karar verilemez: kaydetme devre disi.
@@ -106,7 +143,7 @@ describe("Komisyon belge inceleme", () => {
 describe("Yönetici genel bakış", () => {
   it("arama tabloyu gerçekten filtreler", async () => {
     const user = userEvent.setup();
-    renderRouted(<AdminOverview />);
+    renderRouted(<AdminOverview />, "basvurular");
 
     const table = () => screen.getByRole("table", { name: /Başvuru listesi/i });
     expect(within(table()).getAllByRole("row")).toHaveLength(6); // 1 baslik + 5 kayit
@@ -117,7 +154,7 @@ describe("Yönetici genel bakış", () => {
 
   it("eşleşme yoksa anlamlı boş durum gösterir", async () => {
     const user = userEvent.setup();
-    renderRouted(<AdminOverview />);
+    renderRouted(<AdminOverview />, "basvurular");
 
     await user.type(screen.getByRole("searchbox"), "zzzzz");
     expect(screen.getByText(/Aramanıza uyan kayıt yok/i)).toBeInTheDocument();
@@ -125,7 +162,7 @@ describe("Yönetici genel bakış", () => {
 
   it("sıralama sütun başlığından değişir ve aria-sort bildirir", async () => {
     const user = userEvent.setup();
-    renderRouted(<AdminOverview />);
+    renderRouted(<AdminOverview />, "basvurular");
 
     const header = screen.getByRole("columnheader", { name: /Bekleyen madde/i });
     expect(header).toHaveAttribute("aria-sort", "none");
@@ -135,21 +172,21 @@ describe("Yönetici genel bakış", () => {
   });
 
   it("yetkisiz yönetim işlemleri devre dışıdır ve sebebi yazılıdır", () => {
-    renderRouted(<AdminOverview />);
+    renderRouted(<AdminOverview />, "yapilandirma");
     const buttons = screen.getAllByRole("button", { name: /Yetki doğrulanmadı/i });
     expect(buttons.length).toBeGreaterThan(0);
     for (const b of buttons) expect(b).toBeDisabled();
   });
 
   it("raporlama sözleşmesinin tanımsız olduğunu bildirir", () => {
-    renderRouted(<AdminOverview />);
+    renderRouted(<AdminOverview />, "kirilim");
     expect(screen.getByText(/raporlama sözleşmesi henüz tanımlı/i)).toBeInTheDocument();
   });
 });
 
 describe("Öğrenci genel bakış", () => {
   it("bilinmeyen aşamalara sahte ilerleme atamaz", async () => {
-    renderRouted(<StudentOverview />);
+    renderRouted(<StudentOverview />, "rota");
     // findAll hem senkron var olani bulur hem de bekleyen sorguyu bosaltir.
     expect((await screen.findAllByText("Durum bilinmiyor")).length).toBeGreaterThan(0);
   });
@@ -174,9 +211,16 @@ describe("Öğrenci genel bakış", () => {
     expect(await screen.findByRole("button", { name: "Gönderildi" })).toBeInTheDocument();
     expect(screen.getByText(/durum: SUBMITTED/)).toBeInTheDocument();
 
-    // Durum ekranin geri kalanina YANSIR (TASK-018): rota kartinda gercek durum
-    // rozeti ve "Son hareketler"de gercek bir kayit.
+    /*
+     * Durum ekranin geri kalanina YANSIR (TASK-018). Bolumler artik ayri
+     * sekmelerde oldugu icin ayni anda gorunmuyorlar; garanti, sekme
+     * degistirildiginde durumun ORADA da dogru olmasidir. Ekran bileseni
+     * sekme degisince yeniden olusturulmaz, yalniz :tab parametresi degisir.
+     */
+    await user.click(screen.getByRole("link", { name: "sekme:rota" }));
     expect(screen.getByText(/Başvuru durumu: Komisyona iletildi · sürüm 2/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "sekme:hareketler" }));
     expect(
       screen.getByText(/Komisyona gönderildi — sunucu durumu: SUBMITTED \(sürüm 2\)/),
     ).toBeInTheDocument();
@@ -195,7 +239,7 @@ describe("Öğrenci genel bakış", () => {
       organization_name: "Örnek Teknoloji A.Ş. (sentetik)",
       submitted_at: "2026-12-31T00:00:00Z",
     });
-    renderRouted(<StudentOverview />);
+    renderRouted(<StudentOverview />, "rota");
 
     expect(
       await screen.findByText(/Başvuru durumu: Komisyona iletildi · sürüm 2/),
@@ -205,7 +249,7 @@ describe("Öğrenci genel bakış", () => {
   it("açılışta başvuru yoksa (403 safe-denial) durum rozeti/uyarı göstermez, mock akışına düşer", async () => {
     // Varsayilan mock getApplication -> 403. Rozet yok; etkin asama LiveDot'u gorunur.
     // 403 "durum yok"tur, HATA DEGIL: okuma-hatasi uyarisi CIKMAMALI.
-    renderRouted(<StudentOverview />);
+    renderRouted(<StudentOverview />, "rota");
     expect(await screen.findByText(/Etkin aşama:/)).toBeInTheDocument();
     expect(screen.queryByText(/Başvuru durumu:/)).not.toBeInTheDocument();
     expect(screen.queryByText(/sunucudan şu an okunamadı/)).not.toBeInTheDocument();
@@ -217,7 +261,7 @@ describe("Öğrenci genel bakış", () => {
     vi.mocked(getApplication).mockRejectedValueOnce(
       new ApiError(0, "NETWORK", "Sunucuya bağlanılamadı."),
     );
-    renderRouted(<StudentOverview />);
+    renderRouted(<StudentOverview />, "rota");
 
     expect(
       await screen.findByText(/Başvuru durumu sunucudan şu an okunamadı \(NETWORK\)/),
@@ -228,7 +272,7 @@ describe("Öğrenci genel bakış", () => {
 
   it("belge destesi otomatik dönmez; kullanıcı kontrolüyle ilerler", async () => {
     const user = userEvent.setup();
-    renderRouted(<StudentOverview />);
+    renderRouted(<StudentOverview />, "belgeler");
 
     expect(await screen.findByText(/1 \/ 4 — EK-1/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Sonraki belge" }));

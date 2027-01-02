@@ -19,6 +19,34 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
   korpusa alınmaz. Öğrenci ekranında kapanabilir `AssistantPanel` (görsel tasarım ayrı
   oturumda). Backend 465 passed+2 skipped, mypy --strict + ruff temiz. Playwright
   e2e: 7 yeni asistan testi (gerçek backend + commit'li sentetik DEMO korpus), toplam 12/12.
+
+- **Paneller sekmelere bölündü; sekmeler sol rayda listelenir.** Öğrenci,
+  komisyon ve yönetici ekranlarında arka arkaya dizilen bölümler artık ayrı
+  sekmelerde: `/student/{ozet,rota,belgeler,hareketler}`,
+  `/commission/{maddeler,karar,kapsam}`,
+  `/admin/{ozet,kirilim,basvurular,yapilandirma}`. Sekme listesi yalnızca
+  **etkin durağın** altında açılır; adres parçasız geldiğinde ("/student")
+  ilk sekme açılır ve rayda da o etkin görünür (ekran ile ray aynı
+  çözümleyiciyi kullanır: `lib/panelTabs.ts`). Ray daraltıldığında sekmeler
+  kaybolmaz, içeriğin üstünde yatay bir şeride düşer. Bölümlerin içeriği
+  **olduğu gibi taşındı**; hiçbir alan, uyarı veya veri çıkarılmadı.
+  Ray, sekmeleri taşıdığı için artık varsayılan olarak **açık** gelir
+  (kullanıcı daralttıysa tercihi korunur).
+- Yeni testler (`__tests__/tabs.test.tsx`, `__tests__/panelTabs.test.ts`):
+  sekme listesi yalnızca etkin durakta çıkar, etkin sekme `aria-current=page`
+  bildirir, parçasız adres ilk sekmeye düşer, ray daraltılınca sekmeler
+  erişilebilir kalır.
+
+### Honesty / bilinen sınır
+
+- Başvuru durumunun **ekranın geri kalanına yansıması** (TASK-018) korunuyor
+  ama artık aynı anda görünmüyor: gönderim "Özet"te yapılır, sonucu "Rota" ve
+  "Hareketler" sekmelerinde görülür. `screens.test.tsx` bunu sekme
+  değiştirerek doğruluyor — yansımanın gerçekten olduğu test edilir, yalnızca
+  aynı ekranda durduğu değil.
+- Komisyon "Karar" sekmesi, makine denetim kaydı yoksa boş durum gösterir ve
+  bunun **maddelerin uygun olduğu anlamına gelmediğini** açıkça yazar.
+
 - TASK-024 / ADR-0006: **Q-02 yetkilendirme kapsamı** - reviewer/coordinator
   **atanmış-okuma** iskelesi (Katman 1, hepsi DEMO işaretli). Kurucu kararı:
   Q-02.a = A (açık atama), Q-02.b = mevcut karar davranışı korunur; Q-02.c/d

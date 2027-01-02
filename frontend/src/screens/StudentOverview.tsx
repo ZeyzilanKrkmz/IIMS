@@ -1,6 +1,7 @@
 import { useState, type PointerEvent as ReactPointerEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import { resolveTab } from "@/lib/panelTabs";
 import { useMotionValue, useSpring, useReducedMotion } from "motion/react";
 import styles from "./StudentOverview.module.css";
 import { EmptyState } from "@/components/Section";
@@ -54,7 +55,14 @@ const MAX_WORKDAYS = 60;
  * yok).
  */
 export function StudentOverview() {
-  const navigate = useNavigate();
+const navigate = useNavigate();
+  /*
+   * Etkin sekme adresten gelir (/student/rota). Bilinmeyen parca ILK sekmeye
+   * duser; sekme yalnizca hangi bolumun gosterildigini degistirir, veriyi ya
+   * da yetkiyi degil.
+   */
+  const { tab: tabParam } = useParams();
+  const tab = resolveTab("/student", tabParam);
   // Aktif revizyonun gercek denetimi (backend). fixture null ise sorgu calismaz.
   const activeRevision = EK1_REVISIONS.find((r) => r.active) ?? EK1_REVISIONS[0];
   const audit = useAuditLedger(activeRevision.fixture, `audit-${activeRevision.id}`);
@@ -176,6 +184,18 @@ export function StudentOverview() {
 
   return (
     <>
+      {/*
+        Afisli hero YALNIZCA ilk sekmede. Her sekmede tekrarlansa ekranin
+        yarisini kaplar ve asil icerigi asagi iter; diger sekmelerde yerine
+        ayni baglami tasiyan tek satirlik serit durur (hicbir bilgi kaybolmaz).
+      */}
+      {tab !== "ozet" && (
+        <p className={styles.tabContext}>
+          <Ribbon>2026 Yaz Dönemi · Başvuru BSV-2026-0147</Ribbon>
+        </p>
+      )}
+
+      {tab === "ozet" && (
       <header className={styles.hero}>
         <div className={styles.heroText}>
           <Ribbon>2026 Yaz Dönemi · Başvuru BSV-2026-0147</Ribbon>
@@ -206,290 +226,311 @@ export function StudentOverview() {
           </div>
         </Tilt3D>
       </header>
+      )}
 
       <BentoGrid>
-        {/* ---------- Siradaki is ---------- */}
-        <BentoCard width={7} tall ink strong ariaLabel="Sıradaki iş">
-          <BentoLayer depth={1}>
-            <span className={`${styles.cardEyebrowInk} hud-mark`}>Tek ve en önemli adım</span>
-            <h3 className={styles.nextTitle}>
-              {firstFailMeta
-                ? `EK-1’de “${firstFailMeta.title}” alanını düzeltip yeni revizyon yükleyin`
-                : "EK-1 revizyonunuzu gözden geçirip gerekiyorsa yeni sürüm yükleyin"}
-            </h3>
-          </BentoLayer>
-          <BentoLayer depth={1}>
-            <p className={styles.nextBody}>
-              {auditLoading
-                ? "Makine denetimi sonucu yükleniyor; düzeltme gereken madde belirlenince burada görünecek."
-                : auditError
-                  ? "Makine denetimi sonucu alınamadığı için düzeltme önerisi gösterilemiyor. Sonuç okunamadı; maddeler uygun sayılmaz."
-                  : firstFail && firstFailMeta
-                    ? `Madde ${firstFailMeta.matter_no} (${firstFailMeta.title}) “uygun değil” sonucu aldı: ${
-                        firstFail.safe_explanation ?? "ayrıntı için bulgulara bakın"
-                      } Düzeltme sonrası denetim yeni revizyon üzerinde yeniden çalışır.`
-                    : "Makine denetimi bu revizyonda değerlendirilen maddelerde hata bulmadı. Görsel (V) ve yapı (H) maddeleri henüz değerlendirilmez; komisyon kararı makine sonucundan ayrıdır."}
-            </p>
-          </BentoLayer>
-          <BentoLayer depth={2} className={styles.nextActions}>
-            <TextField
-              label="Staj yapılacak kurum"
-              value={organizationName}
-              onChange={setOrganizationName}
-              placeholder="Örn. bir firma veya kurum adı"
-              maxLength={200}
-              hint="Başvuruda beyan edilen kurumun adı."
-              error={orgError}
-            />
-            <TextField
-              label="Staj türü"
-              value={internshipType}
-              onChange={setInternshipType}
-              placeholder="Örn. zorunlu / gönüllü"
-              maxLength={100}
-              hint="Resmî staj türü listesi henüz tanımlı değil (PENDING); şimdilik serbest metindir."
-              error={typeError}
-            />
-            <RouteSendButton
-              label="Revizyonu komisyona gönder"
-              idleHint={
-                canSend
-                  ? "Gönderim gerçek workflow uç noktasına gider; sonucu sunucu belirler. Kimlik bu sürümde DEMO'dur, gerçek giriş yoktur. Başvuru bir kez oluşunca kurum/tür değişmez."
-                  : "Göndermeden önce kurum adını ve staj türünü girin."
-              }
-              onSend={handleSendRevision}
-              disabled={!canSend}
-            />
-          </BentoLayer>
-        </BentoCard>
-
-        {/* ---------- Madde ozeti ---------- */}
-        <BentoCard width={5} tall strong ariaLabel="EK-1 madde özeti">
-          <BentoLayer depth={1}>
-            <div className={styles.cardHead}>
-              <div>
-                <span className={`${styles.cardEyebrow} hud-mark`}>Makine denetimi</span>
-                <h3 className={styles.cardTitle}>EK-1 madde özeti</h3>
-              </div>
-              <LiveDot state="busy" label="revizyon 2" />
-            </div>
-          </BentoLayer>
-
-          <BentoLayer depth={2}>
-            {auditLoading ? (
-              <p className={styles.countsNote} role="status">
-                Sonuç yükleniyor; sayılar sunucudan geldiğinde görünecek.
-              </p>
-            ) : auditError ? (
-              <p className={styles.countsNote} role="alert">
-                Sonuç alınamadı{auditError.reasonCode ? ` (${auditError.reasonCode})` : ""}; sayılar
-                gösterilemiyor. Boş alan “uygun” anlamına gelmez.
-              </p>
-            ) : summary ? (
-              <div className={styles.counts}>
-                {counts.map((c) => (
-                  <div key={c.key} className={`${styles.count} ${c.cls}`}>
-                    <span className={styles.countValue}>
-                      <Odometer value={c.value} ariaLabel={c.label} />
-                    </span>
-                    <span className={styles.countLabel}>{c.label}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className={styles.countsNote}>Bu revizyon için denetim kaydı yok.</p>
-            )}
-          </BentoLayer>
-
-          <BentoLayer depth={1}>
-            {summary && (
-              <p className={styles.countsNote}>
-                Toplam {summary.total} aktif madde. “Değerlendirilmedi”, maddenin geçtiği anlamına
-                gelmez: görsel (V) ve yapı (H) maddeleri için motor henüz yok.
-              </p>
-            )}
-            <Button variant="secondary" onClick={() => navigate("/commission")}>
-              Madde madde bulgulara bak
-            </Button>
-          </BentoLayer>
-        </BentoCard>
-
-        {/* ---------- Rota ---------- */}
-        <BentoCard width={12} strong ariaLabel="Staj rotası">
-          <BentoLayer depth={1}>
-            <div className={styles.cardHead}>
-              <div>
-                <span className={`${styles.cardEyebrow} hud-mark`}>Rota</span>
-                <h3 className={styles.cardTitle}>Staj sürecinde neredesiniz?</h3>
-              </div>
-              {statusView ? (
-                <StatusBadge
-                  tone={statusView.tone}
-                  glyph={statusView.glyph}
-                  label={`Başvuru durumu: ${statusView.label} · sürüm ${appState?.version}`}
-                />
-              ) : appReadError ? (
-                <StatusBadge tone="error" glyph="⚠" label="Başvuru durumu okunamadı" />
-              ) : (
-                activeStage && <LiveDot state="live" label={`Etkin aşama: ${activeStage.label}`} />
-              )}
-            </div>
-          </BentoLayer>
-          {appReadError && (
+        {/* ===================== ÖZET ===================== */}
+        {tab === "ozet" && (
+          <>
+          {/* ---------- Siradaki is ---------- */}
+          <BentoCard width={7} tall ink strong ariaLabel="Sıradaki iş">
             <BentoLayer depth={1}>
-              <p className={styles.countsNote} role="alert">
-                Başvuru durumu sunucudan şu an okunamadı
-                {appReadError.reasonCode ? ` (${appReadError.reasonCode})` : ""}. Aşağıda
-                gösterilen süreç akışı sunucudaki güncel durumu yansıtmayabilir; bu, başvurunun
-                ilerlediği ya da onaylandığı anlamına gelmez.
+              <span className={`${styles.cardEyebrowInk} hud-mark`}>Tek ve en önemli adım</span>
+              <h3 className={styles.nextTitle}>
+                {firstFailMeta
+                  ? `EK-1’de “${firstFailMeta.title}” alanını düzeltip yeni revizyon yükleyin`
+                  : "EK-1 revizyonunuzu gözden geçirip gerekiyorsa yeni sürüm yükleyin"}
+              </h3>
+            </BentoLayer>
+            <BentoLayer depth={1}>
+              <p className={styles.nextBody}>
+                {auditLoading
+                  ? "Makine denetimi sonucu yükleniyor; düzeltme gereken madde belirlenince burada görünecek."
+                  : auditError
+                    ? "Makine denetimi sonucu alınamadığı için düzeltme önerisi gösterilemiyor. Sonuç okunamadı; maddeler uygun sayılmaz."
+                    : firstFail && firstFailMeta
+                      ? `Madde ${firstFailMeta.matter_no} (${firstFailMeta.title}) “uygun değil” sonucu aldı: ${
+                          firstFail.safe_explanation ?? "ayrıntı için bulgulara bakın"
+                        } Düzeltme sonrası denetim yeni revizyon üzerinde yeniden çalışır.`
+                      : "Makine denetimi bu revizyonda değerlendirilen maddelerde hata bulmadı. Görsel (V) ve yapı (H) maddeleri henüz değerlendirilmez; komisyon kararı makine sonucundan ayrıdır."}
               </p>
             </BentoLayer>
-          )}
-          <BentoLayer depth={2}>
-            <RouteLine stages={route} ariaLabel="Staj süreci aşamaları" />
-          </BentoLayer>
-          <BentoLayer depth={1}>
-            <p className={styles.countsNote}>
-              Son iki aşamanın resmi geçiş tanımı (kim, hangi koşulda ilerletir) henüz
-              doğrulanmadığı için “durum bilinmiyor” olarak gösterilir.
-            </p>
-          </BentoLayer>
-        </BentoCard>
-
-        {/* ---------- Belgeler ---------- */}
-        <BentoCard width={7} strong ariaLabel="Belgelerim">
-          <BentoLayer depth={1}>
-            <span className={`${styles.cardEyebrow} hud-mark`}>Belgeler</span>
-            <h3 className={styles.cardTitle}>Belgelerim ne durumda?</h3>
-          </BentoLayer>
-          <BentoLayer depth={1}>
-            <DocumentStack
-              documents={STUDENT_DOCUMENTS}
-              onAction={(doc) => {
-                if (doc.id === "ek1") navigate("/commission");
-              }}
-            />
-          </BentoLayer>
-        </BentoCard>
-
-        {/* ---------- Eksik belge ---------- */}
-        <BentoCard width={5} strong ariaLabel="Sigorta bildirimi">
-          <BentoLayer depth={1}>
-            <span className={`${styles.cardEyebrow} hud-mark`}>Eksik belge</span>
-            <h3 className={styles.cardTitle}>Sigorta bildirimi</h3>
-          </BentoLayer>
-          <BentoLayer depth={1}>
-            <Upload
-              label="PDF seç"
-              hint="Sigorta bildirim belgenizi PDF olarak ekleyin. Sürükleyip bırakabilir ya da butonla seçebilirsiniz."
-            />
-          </BentoLayer>
-        </BentoCard>
-
-        {/* ---------- Yerel on kontrol (M26) ---------- */}
-        <BentoCard width={5} strong ariaLabel="İş günü ön kontrolü">
-          <BentoLayer depth={1}>
-            <div className={styles.cardHead}>
-              <div>
-                <span className={`${styles.cardEyebrow} hud-mark`}>Ön kontrol</span>
-                <h3 className={styles.cardTitle}>İş günü sayınız</h3>
-              </div>
-              <IconMorph
-                state={confirmed && !workdayError ? "ok" : "none"}
-                icons={{
-                  ok: <IconCheck width={18} height={18} />,
-                  none: <IconPending width={18} height={18} />,
-                }}
-                label={
-                  confirmed && !workdayError
-                    ? "Ön kontrol tamam"
-                    : "Ön kontrol henüz tamamlanmadı"
-                }
+            <BentoLayer depth={2} className={styles.nextActions}>
+              <TextField
+                label="Staj yapılacak kurum"
+                value={organizationName}
+                onChange={setOrganizationName}
+                placeholder="Örn. bir firma veya kurum adı"
+                maxLength={200}
+                hint="Başvuruda beyan edilen kurumun adı."
+                error={orgError}
               />
-            </div>
-          </BentoLayer>
-
-          <BentoLayer depth={2}>
-            <NumberField
-              label="EK-1’de beyan ettiğiniz iş günü"
-              value={workdays}
-              onChange={setWorkdays}
-              min={MIN_WORKDAYS}
-              max={MAX_WORKDAYS}
-              hint={`Madde 26 kapsamında ${MIN_WORKDAYS}–${MAX_WORKDAYS} iş günü beklenir.`}
-              error={workdayError}
-            />
-          </BentoLayer>
-
-          <BentoLayer depth={1}>
-            <AnimatedCheckbox checked={confirmed} onChange={setConfirmed}>
-              Bu sayının EK-1’deki başlangıç ve bitiş tarihleriyle aynı olduğunu kontrol ettim
-            </AnimatedCheckbox>
-          </BentoLayer>
-
-          <BentoLayer depth={1}>
-            <p className={styles.countsNote}>
-              Bu alan <strong>yalnızca tarayıcınızda</strong> çalışan bir ön kontroldür; hiçbir
-              yere gönderilmez ve resmî Madde 26 değerlendirmesinin yerine geçmez. Resmî sonuç
-              yüklediğiniz revizyon üzerinde sunucuda hesaplanır.
-            </p>
-          </BentoLayer>
-        </BentoCard>
-
-        {/* ---------- Son hareketler ---------- */}
-        <BentoCard width={7} strong ariaLabel="Son hareketler">
-          <BentoLayer depth={1}>
-            <span className={`${styles.cardEyebrow} hud-mark`}>Geçmiş</span>
-            <h3 className={styles.cardTitle}>Son hareketler</h3>
-          </BentoLayer>
-
-          <BentoLayer depth={1}>
-            {activity.length === 0 ? (
-              <EmptyState
-                title="Görüntülenecek hareket yok"
-                action={
-                  dismissed.length > 0 ? (
-                    <Button variant="secondary" size="sm" onClick={() => setDismissed([])}>
-                      Gizlenenleri geri getir
-                    </Button>
-                  ) : undefined
+              <TextField
+                label="Staj türü"
+                value={internshipType}
+                onChange={setInternshipType}
+                placeholder="Örn. zorunlu / gönüllü"
+                maxLength={100}
+                hint="Resmî staj türü listesi henüz tanımlı değil (PENDING); şimdilik serbest metindir."
+                error={typeError}
+              />
+              <RouteSendButton
+                label="Revizyonu komisyona gönder"
+                idleHint={
+                  canSend
+                    ? "Gönderim gerçek workflow uç noktasına gider; sonucu sunucu belirler. Kimlik bu sürümde DEMO'dur, gerçek giriş yoktur. Başvuru bir kez oluşunca kurum/tür değişmez."
+                    : "Göndermeden önce kurum adını ve staj türünü girin."
                 }
-              >
-                {dismissed.length > 0
-                  ? "Tüm hareketleri bu oturumda gizlediniz. Kayıtlar silinmedi; geri getirebilirsiniz."
-                  : "Başvurunuzda kayıtlı bir işlem bulunmuyor."}
-              </EmptyState>
-            ) : (
-              <RowCardList>
-                {activity.map((a) => (
-                  <RowCard key={a.id} columns="auto 1fr auto">
-                    <span className={styles.activityAt}>{a.at}</span>
-                    <TextDisperse text={a.text} />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setDismissed((d) => [...d, a.id])}
-                      aria-label={`${a.text} — bu hareketi gizle`}
-                    >
-                      Gizle
-                    </Button>
-                  </RowCard>
-                ))}
-              </RowCardList>
-            )}
-          </BentoLayer>
+                onSend={handleSendRevision}
+                disabled={!canSend}
+              />
+            </BentoLayer>
+          </BentoCard>
 
-          {dismissed.length > 0 && activity.length > 0 && (
+          {/* ---------- Madde ozeti ---------- */}
+          <BentoCard width={5} tall strong ariaLabel="EK-1 madde özeti">
+            <BentoLayer depth={1}>
+              <div className={styles.cardHead}>
+                <div>
+                  <span className={`${styles.cardEyebrow} hud-mark`}>Makine denetimi</span>
+                  <h3 className={styles.cardTitle}>EK-1 madde özeti</h3>
+                </div>
+                <LiveDot state="busy" label="revizyon 2" />
+              </div>
+            </BentoLayer>
+
+            <BentoLayer depth={2}>
+              {auditLoading ? (
+                <p className={styles.countsNote} role="status">
+                  Sonuç yükleniyor; sayılar sunucudan geldiğinde görünecek.
+                </p>
+              ) : auditError ? (
+                <p className={styles.countsNote} role="alert">
+                  Sonuç alınamadı{auditError.reasonCode ? ` (${auditError.reasonCode})` : ""}; sayılar
+                  gösterilemiyor. Boş alan “uygun” anlamına gelmez.
+                </p>
+              ) : summary ? (
+                <div className={styles.counts}>
+                  {counts.map((c) => (
+                    <div key={c.key} className={`${styles.count} ${c.cls}`}>
+                      <span className={styles.countValue}>
+                        <Odometer value={c.value} ariaLabel={c.label} />
+                      </span>
+                      <span className={styles.countLabel}>{c.label}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className={styles.countsNote}>Bu revizyon için denetim kaydı yok.</p>
+              )}
+            </BentoLayer>
+
+            <BentoLayer depth={1}>
+              {summary && (
+                <p className={styles.countsNote}>
+                  Toplam {summary.total} aktif madde. “Değerlendirilmedi”, maddenin geçtiği anlamına
+                  gelmez: görsel (V) ve yapı (H) maddeleri için motor henüz yok.
+                </p>
+              )}
+              <Button variant="secondary" onClick={() => navigate("/commission")}>
+                Madde madde bulgulara bak
+              </Button>
+            </BentoLayer>
+          </BentoCard>
+          </>
+        )}
+
+        {/* ===================== ROTA ===================== */}
+        {tab === "rota" && (
+          <>
+          {/* ---------- Rota ---------- */}
+          <BentoCard width={12} strong ariaLabel="Staj rotası">
+            <BentoLayer depth={1}>
+              <div className={styles.cardHead}>
+                <div>
+                  <span className={`${styles.cardEyebrow} hud-mark`}>Rota</span>
+                  <h3 className={styles.cardTitle}>Staj sürecinde neredesiniz?</h3>
+                </div>
+                {statusView ? (
+                  <StatusBadge
+                    tone={statusView.tone}
+                    glyph={statusView.glyph}
+                    label={`Başvuru durumu: ${statusView.label} · sürüm ${appState?.version}`}
+                  />
+                ) : appReadError ? (
+                  <StatusBadge tone="error" glyph="⚠" label="Başvuru durumu okunamadı" />
+                ) : (
+                  activeStage && <LiveDot state="live" label={`Etkin aşama: ${activeStage.label}`} />
+                )}
+              </div>
+            </BentoLayer>
+            {appReadError && (
+              <BentoLayer depth={1}>
+                <p className={styles.countsNote} role="alert">
+                  Başvuru durumu sunucudan şu an okunamadı
+                  {appReadError.reasonCode ? ` (${appReadError.reasonCode})` : ""}. Aşağıda
+                  gösterilen süreç akışı sunucudaki güncel durumu yansıtmayabilir; bu, başvurunun
+                  ilerlediği ya da onaylandığı anlamına gelmez.
+                </p>
+              </BentoLayer>
+            )}
+            <BentoLayer depth={2}>
+              <RouteLine stages={route} ariaLabel="Staj süreci aşamaları" />
+            </BentoLayer>
             <BentoLayer depth={1}>
               <p className={styles.countsNote}>
-                {dismissed.length} hareket bu oturumda gizlendi (silinmedi).{" "}
-                <Button variant="ghost" size="sm" onClick={() => setDismissed([])}>
-                  Geri getir
-                </Button>
+                Son iki aşamanın resmi geçiş tanımı (kim, hangi koşulda ilerletir) henüz
+                doğrulanmadığı için “durum bilinmiyor” olarak gösterilir.
               </p>
             </BentoLayer>
-          )}
-        </BentoCard>
+          </BentoCard>
+
+          {/* ---------- Yerel on kontrol (M26) ---------- */}
+          <BentoCard width={5} strong ariaLabel="İş günü ön kontrolü">
+            <BentoLayer depth={1}>
+              <div className={styles.cardHead}>
+                <div>
+                  <span className={`${styles.cardEyebrow} hud-mark`}>Ön kontrol</span>
+                  <h3 className={styles.cardTitle}>İş günü sayınız</h3>
+                </div>
+                <IconMorph
+                  state={confirmed && !workdayError ? "ok" : "none"}
+                  icons={{
+                    ok: <IconCheck width={18} height={18} />,
+                    none: <IconPending width={18} height={18} />,
+                  }}
+                  label={
+                    confirmed && !workdayError
+                      ? "Ön kontrol tamam"
+                      : "Ön kontrol henüz tamamlanmadı"
+                  }
+                />
+              </div>
+            </BentoLayer>
+
+            <BentoLayer depth={2}>
+              <NumberField
+                label="EK-1’de beyan ettiğiniz iş günü"
+                value={workdays}
+                onChange={setWorkdays}
+                min={MIN_WORKDAYS}
+                max={MAX_WORKDAYS}
+                hint={`Madde 26 kapsamında ${MIN_WORKDAYS}–${MAX_WORKDAYS} iş günü beklenir.`}
+                error={workdayError}
+              />
+            </BentoLayer>
+
+            <BentoLayer depth={1}>
+              <AnimatedCheckbox checked={confirmed} onChange={setConfirmed}>
+                Bu sayının EK-1’deki başlangıç ve bitiş tarihleriyle aynı olduğunu kontrol ettim
+              </AnimatedCheckbox>
+            </BentoLayer>
+
+            <BentoLayer depth={1}>
+              <p className={styles.countsNote}>
+                Bu alan <strong>yalnızca tarayıcınızda</strong> çalışan bir ön kontroldür; hiçbir
+                yere gönderilmez ve resmî Madde 26 değerlendirmesinin yerine geçmez. Resmî sonuç
+                yüklediğiniz revizyon üzerinde sunucuda hesaplanır.
+              </p>
+            </BentoLayer>
+          </BentoCard>
+          </>
+        )}
+
+        {/* ===================== BELGELER ===================== */}
+        {tab === "belgeler" && (
+          <>
+          {/* ---------- Belgeler ---------- */}
+          <BentoCard width={7} strong ariaLabel="Belgelerim">
+            <BentoLayer depth={1}>
+              <span className={`${styles.cardEyebrow} hud-mark`}>Belgeler</span>
+              <h3 className={styles.cardTitle}>Belgelerim ne durumda?</h3>
+            </BentoLayer>
+            <BentoLayer depth={1}>
+              <DocumentStack
+                documents={STUDENT_DOCUMENTS}
+                onAction={(doc) => {
+                  if (doc.id === "ek1") navigate("/commission");
+                }}
+              />
+            </BentoLayer>
+          </BentoCard>
+
+          {/* ---------- Eksik belge ---------- */}
+          <BentoCard width={5} strong ariaLabel="Sigorta bildirimi">
+            <BentoLayer depth={1}>
+              <span className={`${styles.cardEyebrow} hud-mark`}>Eksik belge</span>
+              <h3 className={styles.cardTitle}>Sigorta bildirimi</h3>
+            </BentoLayer>
+            <BentoLayer depth={1}>
+              <Upload
+                label="PDF seç"
+                hint="Sigorta bildirim belgenizi PDF olarak ekleyin. Sürükleyip bırakabilir ya da butonla seçebilirsiniz."
+              />
+            </BentoLayer>
+          </BentoCard>
+          </>
+        )}
+
+        {/* ===================== HAREKETLER ===================== */}
+        {tab === "hareketler" && (
+          <>
+          {/* ---------- Son hareketler ---------- */}
+          <BentoCard width={7} strong ariaLabel="Son hareketler">
+            <BentoLayer depth={1}>
+              <span className={`${styles.cardEyebrow} hud-mark`}>Geçmiş</span>
+              <h3 className={styles.cardTitle}>Son hareketler</h3>
+            </BentoLayer>
+
+            <BentoLayer depth={1}>
+              {activity.length === 0 ? (
+                <EmptyState
+                  title="Görüntülenecek hareket yok"
+                  action={
+                    dismissed.length > 0 ? (
+                      <Button variant="secondary" size="sm" onClick={() => setDismissed([])}>
+                        Gizlenenleri geri getir
+                      </Button>
+                    ) : undefined
+                  }
+                >
+                  {dismissed.length > 0
+                    ? "Tüm hareketleri bu oturumda gizlediniz. Kayıtlar silinmedi; geri getirebilirsiniz."
+                    : "Başvurunuzda kayıtlı bir işlem bulunmuyor."}
+                </EmptyState>
+              ) : (
+                <RowCardList>
+                  {activity.map((a) => (
+                    <RowCard key={a.id} columns="auto 1fr auto">
+                      <span className={styles.activityAt}>{a.at}</span>
+                      <TextDisperse text={a.text} />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDismissed((d) => [...d, a.id])}
+                        aria-label={`${a.text} — bu hareketi gizle`}
+                      >
+                        Gizle
+                      </Button>
+                    </RowCard>
+                  ))}
+                </RowCardList>
+              )}
+            </BentoLayer>
+
+            {dismissed.length > 0 && activity.length > 0 && (
+              <BentoLayer depth={1}>
+                <p className={styles.countsNote}>
+                  {dismissed.length} hareket bu oturumda gizlendi (silinmedi).{" "}
+                  <Button variant="ghost" size="sm" onClick={() => setDismissed([])}>
+                    Geri getir
+                  </Button>
+                </p>
+              </BentoLayer>
+            )}
+          </BentoCard>
+          </>
+        )}
       </BentoGrid>
 
       {/* SSS asistani (ADR-0007): bilgilendirme amacli, kisisel veri tasimaz. */}

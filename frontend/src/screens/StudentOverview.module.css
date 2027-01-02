@@ -260,3 +260,11 @@
   --hud-line: color-mix(in srgb, var(--brand-acid) 62%, transparent);
   color: var(--brand-acid);
 }
+
+/*
+ * Sekme baglam seridi: afisli hero yalnizca ilk sekmede duruyor, diger
+ * sekmelerde hangi basvuruya bakildigini bu satir tasiyor.
+ */
+.tabContext {
+  margin: 0 0 var(--sp-5);
+}
