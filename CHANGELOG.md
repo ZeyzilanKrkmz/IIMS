@@ -7,6 +7,18 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 ## [Unreleased]
 
 ### Added
+- TASK-026 / ADR-0007: **SSS asistanı iskelesi** (ADR PROPOSED kalır; yalnız iskele
+  uygulandı). `app/modules/assistant/`: `Retriever` ve `LanguageModel` portları, saf Python
+  BM25 (etiket indekslenir, idf ağırlıklı kapsam eşiği), **MOCK** ekstraktif üretici, her
+  cevapta kaynak atfı + "resmî karar değildir" uyarısı, kaynak yoksa reddet (model
+  çağrılmaz), başvuruya özel soru kapsam dışı. `POST /api/v1/assistant/query` (DEMO kimlik,
+  500 karakter sınırı, soru loglanmaz ve yansıtılmaz). Korpus repoda YOKTUR: S1 HTML ve
+  `docs/chatbot/` formlarından `python -m app.modules.assistant.corpus.build` ile
+  `private-data/` altına üretilir (`IIMS_ASSISTANT_CORPUS_PATH`; yoksa 503
+  `corpus_unavailable`). Doğrulama kodu, PIN, takip adresi ve isimli iletişim kişisi
+  korpusa alınmaz. Öğrenci ekranında kapanabilir `AssistantPanel` (görsel tasarım ayrı
+  oturumda). Backend 465 passed+2 skipped, mypy --strict + ruff temiz. Playwright
+  e2e: 7 yeni asistan testi (gerçek backend + commit'li sentetik DEMO korpus), toplam 12/12.
 - TASK-024 / ADR-0006: **Q-02 yetkilendirme kapsamı** - reviewer/coordinator
   **atanmış-okuma** iskelesi (Katman 1, hepsi DEMO işaretli). Kurucu kararı:
   Q-02.a = A (açık atama), Q-02.b = mevcut karar davranışı korunur; Q-02.c/d

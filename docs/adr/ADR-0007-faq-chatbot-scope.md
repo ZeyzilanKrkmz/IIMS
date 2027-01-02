@@ -82,3 +82,13 @@ Amac: kapsamin BEKLEYEN kismini (korpus, model) tahminle doldurmadan, honesty si
 ## Notlar
 
 - Chatbot docs 00-08'de olmayan YENI kapsamdir; bu ADR kabul edilirse docs/01 §11 acik kararlarina Q-CB eklenmeli ve (gerekirse) bir docs/10 tasarim notu acilmali. Mevcut toplam ilerlemenin paydasini buyutur (ayri, ek is).
+
+## Uygulama durumu (2027-01-02)
+
+- Durum PROPOSED kalır (kurucu kararı yok). Yalnızca iskele uygulandı: portlar, BM25,
+  MOCK üretici, `POST /api/v1/assistant/query`, öğrenci ekranında panel.
+- Q-CB.a (korpus): S1 HTML + yedi resmî form, yerelde üretilir, repoya girmez.
+  Q-CB.b/Q-07 (model) AÇIK: üretici MOCK. Q-CB.c (arayüz): öğrenci ekranında panel.
+- Bilinen sınır: kök tabanlı eşleştirme Türkçe ekleri tam çözmez; kaynak bulunamayan
+  sorular güvenli yönde reddedilir.
+
