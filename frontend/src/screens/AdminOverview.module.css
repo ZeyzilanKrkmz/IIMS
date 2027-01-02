@@ -1,0 +1,330 @@
+/*
+ * Yonetici - 3D Bento-Grid Dashboard (docs/DESIGN.md s.7.3 + kullanici istegi).
+ *
+ * s.2 "ayni kartlarin tekrarindan kacin": hucreler esit degildir, boyut bilgi
+ * onceligini tasir. s.3 yonetici yogunlugu "dengeli/kompakt" kalir.
+ * s.2 "rastgele dekoratif sayilar" yasagi: buradaki her sayi mock veriden
+ * TURETILIR, suslemek icin uydurulmaz.
+ */
+.page {
+  display: grid;
+  gap: var(--sp-5);
+}
+
+/* --- Kart ici tipografi --- */
+.cardEyebrow {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: var(--fw-extrabold);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brand-cobalt);
+}
+
+.cardTitle {
+  font-family: var(--font-display);
+  font-size: var(--fs-heading-sm);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-snug);
+  color: var(--text-primary);
+}
+
+.cardNote {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.onInkTitle {
+  color: var(--text-on-ink);
+}
+
+/* Koyu murekkep kartta eyebrow: kobalt okunmadigi icin asit sarisi */
+.cardEyebrowInk {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: var(--fw-extrabold);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  /* Koyu yuzey: ortak .hud-mark isareti neon tarafa gecer (styles/hud.css). */
+  --hud-line: color-mix(in srgb, var(--brand-acid) 62%, transparent);
+  color: var(--brand-acid);
+}
+
+.onInkNote {
+  color: var(--text-on-ink-muted);
+}
+
+/* --- Istatistik kartlari --- */
+.statValue {
+  font-family: var(--font-display);
+  font-size: clamp(34px, 5vw, 52px);
+  font-weight: var(--fw-extrabold);
+  line-height: 1;
+  color: var(--text-primary);
+  display: block;
+}
+
+.statValueInk {
+  color: var(--brand-acid);
+}
+
+.statHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.statFoot {
+  margin-top: auto;
+}
+
+/* --- Hero karti --- */
+.heroTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+
+/* Cam istatistik seridi - hero'nun icinde yuzer */
+/* Cam istatistik seridi: hero'nun uzerinde yuzer. Dolgu acik oldugu icin
+   metin renkleri acik-zemin token'larinda kalir. */
+.heroStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-card);
+  padding: var(--sp-4) var(--sp-5);
+  border-radius: var(--radius-lg);
+  margin-top: auto;
+  color: var(--text-primary);
+}
+
+.stripItem {
+  display: grid;
+  gap: 2px;
+  /* Etiket rakamdan genis oldugu icin oge icerik genisligini alir; aksi halde
+     etiketler yan yana yapisiyordu. */
+  flex: 0 1 auto;
+  min-width: max-content;
+}
+
+.stripValue {
+  font-family: var(--font-display);
+  font-size: var(--fs-heading-sm);
+  font-weight: var(--fw-extrabold);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.stripLabel {
+  font-size: var(--fs-label);
+  color: var(--text-secondary);
+}
+
+/* --- Kural paketi yelpazesi --- */
+.fanCard {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.fanMode {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: var(--fw-extrabold);
+  color: var(--brand-ink);
+  line-height: 1;
+}
+
+.fanLabel {
+  display: block;
+  font-size: var(--fs-label);
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.fanNote {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 6px;
+  line-height: 1.35;
+}
+
+/* --- Araclar --- */
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+
+.search {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 240px;
+  flex: 1;
+}
+
+.searchLabel {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  color: var(--text-secondary);
+}
+
+.searchInput {
+  font: inherit;
+  font-size: var(--fs-body-md);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.searchInput:focus-visible {
+  outline: 3px solid var(--brand-cobalt);
+  outline-offset: 2px;
+}
+
+.resultCount {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * --- Tablo: satirlar MINI KART olarak ---
+ * Tablo semantigi KORUNUR (gercek <table>, <th scope>, aria-sort): yalnizca
+ * gorunum degisir. `border-spacing` ile satirlar arasi bosluk acilir ve her
+ * satir kendi yuzeyini alir; hover'da satir hafifce one cikar.
+ */
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 var(--sp-2);
+  font-size: var(--fs-body-md);
+  min-width: 720px;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  text-align: left;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  color: var(--text-secondary);
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--surface-canvas);
+  white-space: nowrap;
+}
+
+.table tbody tr {
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-1);
+  transition:
+    transform var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+
+.table tbody tr:hover {
+  transform: translateY(-2px) scale(1.004);
+  box-shadow: var(--shadow-lift);
+}
+
+.table tbody td {
+  padding: var(--sp-3) var(--sp-4);
+  vertical-align: middle;
+}
+
+.table tbody td:first-child {
+  border-left: 1px solid var(--border-soft);
+  border-top-left-radius: var(--radius-md);
+  border-bottom-left-radius: var(--radius-md);
+}
+
+.table tbody td:last-child {
+  border-top-right-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+}
+
+.sortBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font: inherit;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.sortBtn:focus-visible {
+  outline: 3px solid var(--brand-cobalt);
+  outline-offset: 2px;
+}
+
+.sortArrow {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.plainTh {
+  font-weight: var(--fw-semibold);
+}
+
+.ref {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* --- Yonetim islemleri --- */
+.actionText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.actionTitle {
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+.actionNote {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.contractWarning {
+  font-size: var(--fs-label);
+  color: var(--text-secondary);
+  line-height: 1.5;
+  padding: var(--sp-3) var(--sp-4);
+  border-left: 3px solid var(--sem-warning);
+  background: var(--sem-warning-surface, var(--surface-sunken));
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table tbody tr:hover {
+    transform: none;
+  }
+}

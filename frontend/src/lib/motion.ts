@@ -1,32 +1,46 @@
 /*
- * Ortak Framer Motion (paket adi: "motion") gecis tanimlari.
- * DESIGN 10: transform/opacity tabanli, olculebilir, reduced-motion dostu.
- * Sureler tokens.css ile ayni ADAY degerlerden turetilir (saniye cinsinden).
+ * Paylasilan fizik (spring) ayarlari - docs/DESIGN.md s.10.
+ *
+ * s.10 uyarisi: "her ogeyi ayni oranda sallama". Bu yuzden tek bir genel
+ * animasyon yerine amaca gore ayrilmis birkac yay tanimi vardir ve yogunluk
+ * role gore degisir (ogrenci paneli daha karakterli, komisyon/yonetici sakin).
+ *
+ * Tum tuketiciler `useReducedMotion()` ile bu ayarlari devre disi birakmalidir;
+ * hareket azaltildiginda ISLEV veya veri kaybi olmaz, yalnizca gecis kalkar.
  */
-import type { Transition, Variants } from "motion/react";
+import type { Transition } from "motion/react";
 
-export const DURATION = {
-  instant: 0.1,
-  fast: 0.16,
-  base: 0.22,
-  expressive: 0.4,
-} as const;
-
-export const EASE_STANDARD: Transition["ease"] = [0.2, 0.7, 0.2, 1];
-
-/** Karti/paneli hafifce yukari getirerek goruntuler (DESIGN 10 "staging"). */
-export const riseIn: Variants = {
-  hidden: { opacity: 0, y: 12 },
-  visible: { opacity: 1, y: 0 },
+/** Agir, yumusak: buyuk yuzeyler ve giris animasyonlari. */
+export const SPRING_SOFT: Transition = {
+  type: "spring",
+  stiffness: 170,
+  damping: 24,
+  mass: 1,
 };
 
-/** Liste ogelerini sirali getirmek icin (secondary motion / follow-through). */
-export const staggerParent: Variants = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.05 } },
+/** Dengeli: kart kaldirma, katman kaymasi. */
+export const SPRING_LIFT: Transition = {
+  type: "spring",
+  stiffness: 260,
+  damping: 26,
+  mass: 0.85,
 };
 
-export const baseTransition: Transition = {
-  duration: DURATION.base,
-  ease: EASE_STANDARD,
+/** Hizli ve kontrollu: imlec takibi, aktif durum isareti. */
+export const SPRING_SNAPPY: Transition = {
+  type: "spring",
+  stiffness: 420,
+  damping: 34,
+  mass: 0.55,
 };
+
+/** Imlec takibi icin yumusatma (useSpring ile kullanilir). */
+export const TILT_SPRING = { stiffness: 260, damping: 28, mass: 0.6 } as const;
+
+/** Hareket kapaliyken kullanilacak "aninda" gecis. */
+export const NO_MOTION: Transition = { duration: 0 };
+
+/** Reduced-motion durumuna gore gecis secer. */
+export function springFor(reduced: boolean | null, transition: Transition): Transition {
+  return reduced ? NO_MOTION : transition;
+}

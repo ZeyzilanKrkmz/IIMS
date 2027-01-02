@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import os
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -203,21 +204,105 @@ def check_secret_pii_inventory() -> CheckResult:
     return CheckResult(name, Status.PASS, ".gitignore guards secrets; no markers found")
 
 
-def check_frontend() -> CheckResult:
-    """Frontend lint/typecheck/test placeholder (not built yet)."""
-    name = "frontend (lint/type/test)"
+def _frontend_precondition(name: str) -> CheckResult | None:
+    """Return a NOT_CONFIGURED result when the frontend cannot be checked here."""
     if not FRONTEND_DIR.exists():
-        return CheckResult(name, Status.NOT_CONFIGURED, "frontend/ not created yet (later task)")
-    return CheckResult(name, Status.NOT_CONFIGURED, "frontend present but gate wiring pending")
+        return CheckResult(name, Status.NOT_CONFIGURED, "frontend/ does not exist")
+    if not (FRONTEND_DIR / "node_modules").exists():
+        return CheckResult(
+            name, Status.NOT_CONFIGURED, "node_modules missing; run `npm install` in frontend/"
+        )
+    return None
+
+
+def _run_npm(name: str, args: list[str], ok_detail: str) -> CheckResult:
+    """Run one npm script in frontend/ and map its real exit code to a status."""
+    pre = _frontend_precondition(name)
+    if pre is not None:
+        return pre
+    npm = "npm.cmd" if sys.platform == "win32" else "npm"
+    code, out = _run([npm, *args], cwd=FRONTEND_DIR)
+    if code == 127:
+        return CheckResult(name, Status.NOT_CONFIGURED, out)
+    status = Status.PASS if code == 0 else Status.FAIL
+    return CheckResult(name, status, _tail(out) if code != 0 else ok_detail)
+
+
+def check_frontend_typecheck() -> CheckResult:
+    """Static type-check the frontend with the TypeScript compiler."""
+    return _run_npm("frontend-typecheck (tsc)", ["run", "lint"], "no type errors")
+
+
+def check_frontend_tests() -> CheckResult:
+    """Run frontend unit/component tests with vitest."""
+    return _run_npm("frontend-tests (vitest)", ["test"], "all tests passed")
+
+
+def check_frontend_build() -> CheckResult:
+    """Verify the frontend production build actually succeeds."""
+    return _run_npm("frontend-build (vite)", ["run", "build"], "build succeeded")
+
+
+def check_frontend_e2e() -> CheckResult:
+    """Run the Playwright end-to-end smoke (real backend + Vite via webServer).
+
+    NOT_CONFIGURED (not FAIL) when Playwright or its browser is absent, so a fresh
+    clone without `npx playwright install` is reported honestly instead of failing
+    the gate. The Playwright config starts and tears down both servers itself.
+    """
+    name = "frontend-e2e (playwright)"
+    pre = _frontend_precondition(name)
+    if pre is not None:
+        return pre
+    if not (FRONTEND_DIR / "node_modules" / "@playwright" / "test").exists():
+        return CheckResult(
+            name,
+            Status.NOT_CONFIGURED,
+            "playwright not installed; run `npm install` then `npx playwright install chromium`",
+        )
+    npm = "npm.cmd" if sys.platform == "win32" else "npm"
+    code, out = _run([npm, "run", "test:e2e"], cwd=FRONTEND_DIR)
+    if code == 127:
+        return CheckResult(name, Status.NOT_CONFIGURED, out)
+    low = out.lower()
+    if "executable doesn't exist" in low or "playwright install" in low:
+        return CheckResult(
+            name,
+            Status.NOT_CONFIGURED,
+            "playwright browser missing; run `npx playwright install chromium` in frontend/",
+        )
+    status = Status.PASS if code == 0 else Status.FAIL
+    return CheckResult(name, status, _tail(out) if code != 0 else "e2e smoke passed")
 
 
 def check_db_migrations() -> CheckResult:
-    """Database migration integration placeholder (no DB yet)."""
+    """Report migration and PostgreSQL-smoke status honestly.
+
+    This check runs no database of its own. The Alembic migration round-trip is
+    exercised offline by backend-tests on SQLite, and the opt-in PostgreSQL smoke
+    (tests/integration/test_postgres_smoke.py) unskips and is run by backend-tests
+    when IIMS_TEST_DATABASE_URL points at a throwaway PostgreSQL DSN. So this check
+    only surfaces which of those is in effect; it never claims a run it did not do.
+    """
     name = "db-migrations"
-    migrations = BACKEND_DIR / "migrations"
-    if not migrations.exists():
-        return CheckResult(name, Status.NOT_CONFIGURED, "no migrations/ yet (PostgreSQL is a later task)")
-    return CheckResult(name, Status.NOT_CONFIGURED, "migrations present but gate wiring pending")
+    versions = BACKEND_DIR / "alembic" / "versions"
+    migration_files = sorted(versions.glob("[0-9]*.py")) if versions.is_dir() else []
+    if not migration_files:
+        return CheckResult(name, Status.NOT_CONFIGURED, "no alembic migrations found")
+    count = len(migration_files)
+    if os.getenv("IIMS_TEST_DATABASE_URL"):
+        return CheckResult(
+            name,
+            Status.NOT_CONFIGURED,
+            f"{count} alembic migration(s); PostgreSQL smoke ENABLED and run by "
+            "backend-tests (IIMS_TEST_DATABASE_URL set)",
+        )
+    return CheckResult(
+        name,
+        Status.NOT_CONFIGURED,
+        f"{count} alembic migration(s); round-trip covered offline by backend-tests "
+        "(SQLite). Set IIMS_TEST_DATABASE_URL for the opt-in PostgreSQL smoke",
+    )
 
 
 def run_checks(quick: bool) -> list[CheckResult]:
@@ -230,7 +315,10 @@ def run_checks(quick: bool) -> list[CheckResult]:
         check_secret_pii_inventory(),
     ]
     if not quick:
-        results.append(check_frontend())
+        results.append(check_frontend_typecheck())
+        results.append(check_frontend_tests())
+        results.append(check_frontend_build())
+        results.append(check_frontend_e2e())
         results.append(check_db_migrations())
     return results
 

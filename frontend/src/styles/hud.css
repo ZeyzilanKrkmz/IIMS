@@ -1,0 +1,156 @@
+/*
+ * HUD katmani - "teknik cizim / nisangah" dili.
+ *
+ * Acilis sahnesi (ApproachScene) ve karsilama ekraniyla (Landing) ayni dil,
+ * panellerde SEYRELTILMIS halde: kose ayraclari, ayar isaretleri ve kucuk
+ * anahtar/deger okumalari. Amac, sistemin her yerinde ayni el izini birakmak.
+ *
+ * KURALLAR
+ * - Hepsi DEKORATIFTIR. Hicbir veri, olcum, durum ya da karar bu katmandan
+ *   okunmaz; kaldirildiginda ekranlarda eksik bir bilgi kalmaz (AGENTS.md).
+ * - Okuma siniflari (.hud-readout) yalnizca BICIM verir; ne yazilacagi cagiran
+ *   tarafin sorumlulugu ve daima GERCEK bir deger olmalidir.
+ * - Renkler yalnizca paletten gelir (docs/DESIGN.md s.4.1). Cizgi rengi
+ *   --hud-line ile ayarlanir; koyu yuzeyler bunu kendi kapsaminda ezer.
+ * - Cizgiler metin degildir: WCAG 1.4.11 esigi (3.0) hedeflenir, AA 4.5 degil.
+ */
+
+:root {
+  /* Acik yuzeyler: kobalt, saf siyah cizgi yok (DESIGN s.4.1). */
+  --hud-line: color-mix(in srgb, var(--brand-cobalt) 72%, transparent);
+  /* Kose ayracinin kol uzunlugu. */
+  --hud-arm: 14px;
+  /*
+   * Ayraclarin kutu kenarindan iceri kacmasi. 0 oldugunda yuvarlatilmis
+   * koselerde ayracin yatay kolu dolgunun altinda kaliyor ve ayrac degil
+   * baibos bir cizgi gibi okunuyordu.
+   */
+  --hud-inset: 7px;
+}
+
+/*
+ * Kose ayraclari.
+ *
+ * Fazladan DOM yok: tek bir ortu sozde-ogesi uzerinde 8 cizgi (her kosede
+ * yatay + dikey) background-image olarak cizilir. Ev sahibinin kendi arka
+ * plani bozulmaz.
+ *
+ * KULLANIM: ev sahibi KONUMLANDIRILMIS olmali (relative/absolute/sticky).
+ * Bu sinif `position` ATAMAZ - atsaydi yapiskan ust bari bozardi.
+ */
+.hud-corners::after {
+  content: "";
+  position: absolute;
+  inset: var(--hud-inset);
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--hud-line), var(--hud-line)),
+    linear-gradient(var(--hud-line), var(--hud-line)),
+    linear-gradient(var(--hud-line), var(--hud-line)),
+    linear-gradient(var(--hud-line), var(--hud-line)),
+    linear-gradient(var(--hud-line), var(--hud-line)),
+    linear-gradient(var(--hud-line), var(--hud-line)),
+    linear-gradient(var(--hud-line), var(--hud-line)),
+    linear-gradient(var(--hud-line), var(--hud-line));
+  background-repeat: no-repeat;
+  background-size:
+    var(--hud-arm) 1px,
+    1px var(--hud-arm),
+    var(--hud-arm) 1px,
+    1px var(--hud-arm),
+    var(--hud-arm) 1px,
+    1px var(--hud-arm),
+    var(--hud-arm) 1px,
+    1px var(--hud-arm);
+  background-position:
+    left top,
+    left top,
+    right top,
+    right top,
+    left bottom,
+    left bottom,
+    right bottom,
+    right bottom;
+}
+
+/*
+ * Etiket isareti: kucuk uppercase baglam etiketlerinin (eyebrow) onunde duran
+ * ince ayar cizgisi. Acilis sahnesindeki faz etiketiyle ayni el izi; tum
+ * panellerde ayni isaret kullanilir.
+ */
+.hud-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.hud-mark::before {
+  content: "";
+  flex: none;
+  width: 1px;
+  height: 10px;
+  background: var(--hud-line);
+}
+
+/* Kenar ortasindaki ayar isaretleri (ust ve alt). */
+.hud-ticks::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--hud-line), var(--hud-line)),
+    linear-gradient(var(--hud-line), var(--hud-line));
+  background-repeat: no-repeat;
+  background-size:
+    1px 8px,
+    1px 8px;
+  background-position:
+    center top,
+    center bottom;
+}
+
+/*
+ * Anahtar/deger okumasi. BICIM verir, icerik uretmez: yazilan deger daima
+ * gercek olmali (uydurma olcum ya da sistem durumu yazilmaz).
+ */
+.hud-readout {
+  display: grid;
+  gap: 1px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-key {
+  color: var(--text-muted);
+  font-weight: var(--fw-semibold);
+}
+
+.hud-value {
+  color: var(--brand-cobalt);
+  font-weight: var(--fw-bold);
+}
+
+/*
+ * Sayi hizalamasi: degisen rakamlar satiri oynatmasin. Salt bicim, sayinin
+ * kendisine dokunmaz.
+ */
+.hud-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Koyu murekkep yuzeylerde cizgi ve deger rengi neon tarafa gecer. */
+.hud-on-ink {
+  --hud-line: color-mix(in srgb, var(--brand-acid) 62%, transparent);
+}
+
+.hud-on-ink .hud-key {
+  color: var(--text-on-ink-muted);
+}
+
+.hud-on-ink .hud-value {
+  color: var(--brand-acid);
+}

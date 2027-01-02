@@ -1,92 +1,206 @@
 /*
- * Kampus Rotasi - design tokens (DESIGN.md sections 4, 5, 6, 10).
- *
- * Kaynak: docs/DESIGN(1).md "Kampus Rotasi Tasarim Sistemi v1.0".
- * NOTLAR / ONAYLI vs ADAY:
- *  - Marka HEX'leri DESIGN 4.1 kullanici-secili yondur (ONAYLI yon, ADAY HEX).
- *  - Semantik renkler (success/error/warning/info/neutral) DESIGN 4.1 geregi
- *    marka paletinden AYRI tanimlanir; asagidaki degerler ADAY'dir ve tum
- *    kontrast kombinasyonlari resmi olarak test EDILMEDI (DESIGN 4.2 / standart 18).
- *  - Olcek, radius, motion sureleri DESIGN 5/6/10'da ADAY; prototipte dogrulanmali.
+ * Kampus Rotasi tasarim token'lari.
+ * Kaynak: docs/DESIGN.md s.4 (renk), s.5 (tipografi), s.6 (spacing/radius), s.10 (motion).
+ * Marka renkleri ONAYLI yon; semantik renkler marka paletinden AYRI tanimlanir (s.4.1).
+ * HEX'ler ilk adaydir; nihai kontrast dogrulamasi s.13 testlerine baglidir.
  */
 
 :root {
-  /* 4.1 Marka paleti (ADAY HEX, ONAYLI yon) */
-  --brand-ink: #304b73;
-  --brand-cobalt: #315ccc;
-  --brand-acid: #d7e75e;
-  --brand-deep-teal: #0b5074;
-  --brand-slate: #3a4d5e;
-  --surface-canvas: #f5f2e9;
-  --text-primary: #202b3b;
+  /* --- s.4.1 Marka kimligi --- */
+  --brand-ink: #15191c; /* ana kimlik, baslik, navigasyon */
+  --brand-cobalt: #0f766e; /* secili durum, baglanti, etkilesim vurgusu */
+  --brand-acid: #34e39b; /* kucuk grafik vurgu; otomatik uyari rengi DEGIL */
+  --brand-deep-teal: #10302c; /* iliskili koyu yardimci ton */
+  --brand-slate: #3a4247; /* iliskili notr koyu ton */
 
-  /* Turetilmis yuzeyler (ADAY) */
-  --surface-card: #ffffff;
-  --surface-raised: #fbfaf5;
-  --surface-sunken: #ece7d8;
-  --border-subtle: #ddd6c6;
-  --border-strong: #c3bba7;
-  --text-secondary: #55617a;
-  --text-on-ink: #f5f2e9;
+  /*
+   * --- Neon vurgular: YALNIZCA KOYU ZEMINDE ---
+   *
+   * Olculen WCAG oranlari (hesap, tahmin degil):
+   *   acid  #ddff33 -> murekkep 10.04 | teal 7.63 | krem 1.02
+   *   cyan  #2fe3d4 -> murekkep  7.12 | teal 5.41 | krem 1.44
+   *   mavi  #3a6bff -> murekkep  2.58 | teal 1.96 | krem 3.97
+   *
+   * Bu yuzden: cyan ve neon mavi acik krem zeminde METIN OLARAK KULLANILMAZ.
+   * `--brand-cobalt` (#315ccc, krem uzerinde 5.31) acik zemindeki metin ve
+   * kucuk etiketler icin oldugu gibi birakilir; neon mavi yalnizca koyu zemin
+   * dolgusu/cizgisi olarak kullanilir.
+   */
+  --brand-cyan: #5eead4; /* koyu zeminde neon yardimci vurgu */
+  --brand-cobalt-neon: #14b8a6; /* koyu zeminde elektrik mavisi dolgu/cizgi */
 
-  /* Semantik renkler (ADAY - marka paletinden ayri, DESIGN 4.1).
-     Durumlar HER ZAMAN renk + metin + ikon ile sunulur; renk tek gosterge degil. */
-  --semantic-success: #1b7a4b;
-  --semantic-success-surface: #e4f3ea;
-  --semantic-error: #b42318;
-  --semantic-error-surface: #fbe9e7;
-  --semantic-warning: #96510b;
-  --semantic-warning-surface: #f7eddc;
-  --semantic-info: #315ccc;
-  --semantic-info-surface: #e7edfb;
-  --semantic-neutral: #3a4d5e;
-  --semantic-neutral-surface: #e9e9ea;
+  /* Neon parilti - yalnizca koyu yuzeylerde anlamli */
+  --glow-acid: 0 0 18px color-mix(in srgb, var(--brand-acid) 55%, transparent);
+  --glow-acid-lg: 0 0 36px color-mix(in srgb, var(--brand-acid) 45%, transparent);
+  --glow-cyan: 0 0 18px color-mix(in srgb, var(--brand-cyan) 55%, transparent);
 
-  /* 5. Tipografi.
-     ONAYLI: Manrope display/baslik, IBM Plex Sans arayuz/metin/tablo.
-     Font dosyalari henuz YEREL SUNULMUYOR (TODO: lisansli dosyalari ekle,
-     DESIGN 5). Simdilik guvenli fallback yigini kullaniliyor. */
+  /* --- Yuzeyler (sicak acik zemin) --- */
+  --surface-canvas: #f4f5f3; /* ana zemin */
+  --surface-raised: #ffffff; /* kart / panel */
+  --surface-sunken: #e8eae7; /* girinti, ikincil alan */
+  --surface-ink: #15191c; /* koyu mürekkep yuzey (nav, afiş blok) */
+  --surface-ink-2: #0d1012; /* en koyu afiş bloğu */
+
+  /* --- Metin --- */
+  --text-primary: #14181b; /* gövde metni / koyu mürekkep */
+  --text-secondary: #49535a; /* ikincil metin */
+  --text-muted: #677178; /* etiket / ipucu */
+  --text-on-ink: #f2f4f3; /* koyu zemin üzeri metin */
+  --text-on-ink-muted: #b2bcbd;
+
+  /* --- Cizgi / kenar --- */
+  --border-soft: #dfe2de;
+  --border-strong: #c3c8c3;
+  --border-ink: #3a4d5e;
+
+  /* --- s.4.1 Semantik (marka'dan AYRI). Durum = renk + metin + ikon --- */
+  --sem-success: #1e7a4d;
+  --sem-success-surface: #e4f1e8;
+  --sem-error: #b23a2e;
+  --sem-error-surface: #f6e4e1;
+  --sem-warning: #9d6407;
+  --sem-warning-surface: #f7ecd6;
+  --sem-info: #1f6f8b;
+  --sem-info-surface: #e0eef2;
+  --sem-neutral: #5a6676;
+  --sem-neutral-surface: #e9e6db;
+
+  /* --- Odak --- */
+  --focus-ring: #315ccc;
+  --focus-ring-contrast: #ffffff;
+
+  /* --- s.5 Tipografi --- */
   --font-display: "Manrope", "Segoe UI", system-ui, sans-serif;
-  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-ui: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
 
-  --fs-display-lg: 2.75rem; /* 44px */
-  --fs-heading-lg: 2rem; /* 32px */
-  --fs-heading-md: 1.5rem; /* 24px */
-  --fs-heading-sm: 1.1875rem; /* 19px */
-  --fs-body-lg: 1.0625rem; /* 17px */
-  --fs-body-md: 0.9375rem; /* 15px */
-  --fs-label: 0.8125rem; /* 13px */
+  --fs-display-lg: clamp(2.5rem, 1.9rem + 2.6vw, 3rem); /* 40-48 */
+  --fs-heading-lg: clamp(1.875rem, 1.5rem + 1.6vw, 2.25rem); /* 30-36 */
+  --fs-heading-md: clamp(1.375rem, 1.2rem + 0.7vw, 1.625rem); /* 22-26 */
+  --fs-heading-sm: clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem); /* 18-20 */
+  --fs-body-lg: clamp(1rem, 0.95rem + 0.2vw, 1.125rem); /* 16-18 */
+  --fs-body-md: clamp(0.875rem, 0.84rem + 0.15vw, 1rem); /* 14-16 */
+  --fs-label: 0.8125rem; /* 13 */
 
-  /* 6. Spacing (4px olcek) */
+  --lh-tight: 1.1;
+  --lh-snug: 1.25;
+  --lh-normal: 1.5;
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-extrabold: 800;
+
+  /* --- s.6 Spacing (4px olcek) --- */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
   --sp-4: 16px;
+  /*
+   * 20px ve 28px basamaklari EKSIKTI. var(--sp-5) ve var(--sp-7) dokuz yerde
+   * kullaniliyordu ve tanimsiz olduklari icin sessizce 0'a dusuyorlardi:
+   * icerik alaninin ic boslugu ve bazi kart aralari bu yuzden yok olmustu.
+   */
+  --sp-5: 20px;
   --sp-6: 24px;
+  --sp-7: 28px;
   --sp-8: 32px;
   --sp-12: 48px;
+  --sp-16: 64px;
 
-  /* 6. Radius */
+  /* --- s.6 Radius --- */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-xl: 20px;
-  --radius-pill: 999px;
+  --radius-capsule: 999px;
 
-  /* Golgeler (katmanli derinlik, DESIGN 6/10 - okunurlugu bozmayan) */
-  --shadow-sm: 0 1px 2px rgba(32, 43, 59, 0.08);
-  --shadow-md: 0 6px 16px -6px rgba(32, 43, 59, 0.18);
-  --shadow-lg: 0 18px 40px -16px rgba(32, 43, 59, 0.28);
+  /* --- s.6 / s.10 Katmanli golgeler ---
+     Her basamak birden fazla katmandan olusur: dar+koyu temas golgesi, orta
+     yayilim ve genis yumusak ambient. Boylece derinlik hissi tek bir "blur"
+     yerine gercek bir katman dizisinden gelir ve okunurluk bozulmaz. */
+  --shadow-1: 0 1px 1px rgba(32, 43, 59, 0.05), 0 2px 4px -1px rgba(32, 43, 59, 0.08);
+  --shadow-2: 0 1px 2px rgba(32, 43, 59, 0.06), 0 4px 8px -2px rgba(32, 43, 59, 0.1),
+    0 10px 20px -6px rgba(32, 43, 59, 0.14);
+  --shadow-3: 0 1px 2px rgba(32, 43, 59, 0.07), 0 8px 16px -4px rgba(32, 43, 59, 0.14),
+    0 20px 36px -12px rgba(32, 43, 59, 0.2), 0 32px 60px -24px rgba(32, 43, 59, 0.24);
+  /* Etkilesimde kaldirma: temas golgesi daralir, ambient genisler */
+  --shadow-lift: 0 2px 4px rgba(32, 43, 59, 0.08), 0 12px 24px -6px rgba(32, 43, 59, 0.18),
+    0 28px 52px -16px rgba(32, 43, 59, 0.26), 0 48px 88px -32px rgba(32, 43, 59, 0.28);
+  --shadow-ink: 0 2px 6px rgba(11, 23, 46, 0.3), 0 16px 32px -12px rgba(11, 23, 46, 0.45),
+    0 36px 64px -24px rgba(11, 23, 46, 0.5);
 
-  /* 10. Motion sureleri (ADAY, gercek testle ayarlanacak) */
+  /* 3D sahne derinligi */
+  --perspective: 1100px;
+
+  /* --- Liquid Glass katmanlari (s.4 token'larindan turetilir) ---
+     Cam yuzeyler YENI renk getirmez: dolgu ve yansimalar mevcut yuzey/marka
+     token'larinin saydam varyantlaridir. Metin okunurlugu icin dolgu yeterince
+     opak tutulur; kritik metin asla ince camin uzerine konmaz (s.9.18). */
+  --glass-blur: 24px;
+  --glass-blur-sm: 14px;
+
+  /* Acik zeminde cam */
+  /*
+   * Cam dolgulari TOKEN'DAN turer. Onceden rgba olarak sabitlenmisti; palet
+   * degisince cam katman eski renkte kaliyordu.
+   */
+  --glass-fill: color-mix(in srgb, var(--surface-raised) 72%, transparent);
+  --glass-fill-strong: color-mix(in srgb, var(--surface-raised) 88%, transparent);
+  --glass-border: color-mix(in srgb, var(--brand-ink) 14%, transparent);
+  /* Ust kenarda isigi yakalayan ince ic parlama */
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(48, 75, 115, 0.06);
+
+  /* Koyu murekkep zeminde cam */
+  --glass-ink-fill: color-mix(in srgb, var(--surface-ink) 62%, transparent);
+  --glass-ink-fill-strong: color-mix(in srgb, var(--surface-ink) 82%, transparent);
+  --glass-ink-border: rgba(255, 255, 255, 0.15);
+  --glass-ink-inset: inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+
+  /* Imleci takip eden ozel parlama (specular glare) */
+  --glare: rgba(255, 253, 248, 0.55);
+  --glare-ink: rgba(255, 255, 255, 0.22);
+
+  /* Bento izgara: genis kose yuvarlatma (rounded-3xl karsiligi) */
+  --radius-bento: 24px;
+
+  /*
+   * Kartlar arasi TEK standart bosluk. Ekranlar kendi gap degerlerini
+   * tanimlamaz; hepsi bunu kullanir, boylece paneller arasinda ritim ayni olur.
+   */
+  --gap-card: 20px;
+
+  /* Kart ici katman derinlikleri (preserve-3d translateZ basamaklari) */
+  --layer-1: 18px;
+  --layer-2: 34px;
+  --layer-3: 56px;
+
+  /* --- s.10 Motion --- */
   --motion-instant: 100ms;
   --motion-fast: 160ms;
   --motion-base: 220ms;
   --motion-expressive: 400ms;
-  --ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1.2);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
-  /* Odak gostergesi (standart 19: gorunur focus) */
-  --focus-ring: 0 0 0 3px rgba(49, 92, 204, 0.45);
+  /* --- Layout --- */
+  --shell-nav-w: 248px;
+  --content-max: 1240px;
+  --z-nav: 20;
+  --z-panel: 40;
+  --z-dialog: 60;
+  --z-toast: 80;
+}
 
-  --maxw-content: 1200px;
+/* Hareket azaltma tercihi: sure sabiti sifirlanir, islev korunur (s.10). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-instant: 0ms;
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-expressive: 0ms;
+  }
 }

@@ -1,0 +1,75 @@
+/* docs/DESIGN.md s.8: metin + ikon + renk birlikte. Renk tek gosterge degil. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 2px var(--sp-2) 2px var(--sp-1);
+  border-radius: var(--radius-capsule);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  line-height: 1.4;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-capsule);
+  font-size: 11px;
+  font-weight: var(--fw-bold);
+  background: currentColor;
+  flex: none;
+}
+
+.glyph > span {
+  color: var(--surface-raised);
+  transform: translateY(-0.5px);
+}
+
+.success {
+  color: var(--sem-success);
+  background: var(--sem-success-surface);
+  border-color: color-mix(in srgb, var(--sem-success) 28%, transparent);
+}
+.error {
+  color: var(--sem-error);
+  background: var(--sem-error-surface);
+  border-color: color-mix(in srgb, var(--sem-error) 28%, transparent);
+}
+.warning {
+  color: var(--sem-warning);
+  background: var(--sem-warning-surface);
+  border-color: color-mix(in srgb, var(--sem-warning) 28%, transparent);
+}
+.info {
+  color: var(--sem-info);
+  background: var(--sem-info-surface);
+  border-color: color-mix(in srgb, var(--sem-info) 28%, transparent);
+}
+.neutral {
+  color: var(--sem-neutral);
+  background: var(--sem-neutral-surface);
+  border-color: color-mix(in srgb, var(--sem-neutral) 28%, transparent);
+}
+
+/* Koyu zemin uzerinde kullanim */
+.onInk.neutral {
+  color: var(--text-on-ink-muted);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.onInk .glyph > span {
+  color: var(--surface-ink-2);
+}
+
+.sm {
+  font-size: 12px;
+}
+.sm .glyph {
+  width: 16px;
+  height: 16px;
+  font-size: 10px;
+}

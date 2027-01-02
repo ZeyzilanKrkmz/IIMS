@@ -1,0 +1,111 @@
+/* docs/DESIGN.md s.8: primary / secondary / ghost / destructive
+   + hover, pressed, focus, disabled, loading, error durumlari. */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  padding: var(--sp-2) var(--sp-4);
+  font-family: var(--font-ui);
+  font-size: var(--fs-body-md);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard),
+    transform var(--motion-instant) var(--ease-standard);
+  min-height: 40px;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* primary */
+.primary {
+  background: var(--brand-ink);
+  color: var(--text-on-ink);
+  box-shadow: var(--shadow-1);
+}
+.primary:hover:not(:disabled) {
+  background: var(--brand-cobalt);
+  box-shadow: var(--shadow-2);
+}
+
+/* secondary */
+.secondary {
+  background: var(--surface-raised);
+  color: var(--brand-ink);
+  border-color: var(--border-strong);
+}
+.secondary:hover:not(:disabled) {
+  border-color: var(--brand-cobalt);
+  color: var(--brand-cobalt);
+}
+
+/* ghost */
+.ghost {
+  background: transparent;
+  color: var(--brand-ink);
+}
+.ghost:hover:not(:disabled) {
+  background: var(--surface-sunken);
+}
+
+/* destructive */
+.destructive {
+  background: var(--sem-error);
+  color: #fff;
+}
+.destructive:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sem-error) 85%, #000);
+}
+
+.sm {
+  min-height: 32px;
+  padding: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-label);
+}
+
+.block {
+  width: 100%;
+}
+
+/* loading: metin gorunur kalir, spinner eklenir; basari sunucudan gelir */
+.spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: spin 700ms linear infinite;
+  flex: none;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2000ms;
+  }
+}
+
+/* error: islem sunucu tarafinda basarisiz oldu */
+.errored {
+  border-color: var(--sem-error);
+  color: var(--sem-error);
+}

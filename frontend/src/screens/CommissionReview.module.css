@@ -1,0 +1,422 @@
+/*
+ * Komisyon - Belge Inceleme (docs/DESIGN.md s.7.2).
+ * Karakter: hassas teknik, az dekorasyon, dengeli/kompakt yogunluk.
+ * Masaustunde belge alani ile madde sonuclari YAN YANA; dar ekranda yigilir.
+ */
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gap-card);
+  flex-wrap: wrap;
+  padding-bottom: var(--sp-4);
+  border-bottom: 2px solid var(--brand-ink);
+  margin-bottom: var(--sp-6);
+}
+
+.title {
+  font-size: var(--fs-heading-lg);
+  font-weight: var(--fw-extrabold);
+  letter-spacing: -0.02em;
+}
+
+.contextRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-6);
+  margin-top: var(--sp-3);
+}
+
+.ctx {
+  display: grid;
+  gap: 2px;
+}
+
+.ctxLabel {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: var(--fw-semibold);
+}
+
+.ctxValue {
+  font-size: var(--fs-body-md);
+  font-weight: var(--fw-semibold);
+}
+
+/* --- Iki panel --- */
+.panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--gap-card);
+  align-items: start;
+}
+
+.pane {
+  min-width: 0;
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.paneHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.paneTitle {
+  font-family: var(--font-display);
+  font-size: var(--fs-heading-sm);
+  font-weight: var(--fw-bold);
+}
+
+/* --- Sematik belge alani --- */
+.docNotice {
+  font-size: var(--fs-label);
+  color: var(--sem-warning);
+  background: var(--sem-warning-surface);
+  border: 1px solid color-mix(in srgb, var(--sem-warning) 30%, transparent);
+  border-radius: var(--radius-sm);
+  padding: var(--sp-2) var(--sp-3);
+  line-height: 1.45;
+}
+
+.sheet {
+  position: relative;
+  aspect-ratio: 1 / 1.414;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+}
+
+.region {
+  position: absolute;
+  border: 1px dashed var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface-sunken);
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  font-size: 10px;
+  color: var(--text-muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition:
+    border-color var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard);
+}
+
+.regionSelected {
+  border: 2px solid var(--brand-cobalt);
+  background: color-mix(in srgb, var(--brand-cobalt) 14%, var(--surface-raised));
+  color: var(--brand-ink);
+  font-weight: var(--fw-bold);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-cobalt) 18%, transparent);
+  z-index: 2;
+}
+
+.pageBar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.pageInfo {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Madde listesi --- */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+}
+
+.filterLabel {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  margin-right: var(--sp-1);
+}
+
+.chip {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  border-radius: var(--radius-capsule);
+  padding: 3px var(--sp-3);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  font-family: inherit;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard);
+}
+
+.chip:hover {
+  border-color: var(--brand-cobalt);
+  color: var(--brand-cobalt);
+}
+
+.chipOn {
+  background: var(--brand-ink);
+  border-color: var(--brand-ink);
+  color: var(--text-on-ink);
+}
+
+.ruleList {
+  display: grid;
+  gap: 0;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  overflow: hidden;
+  max-height: 760px;
+  overflow-y: auto;
+}
+
+.ruleRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-3) var(--sp-4);
+  background: transparent;
+  border: 0;
+  border-left: 3px solid transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+
+.ruleRow:first-child {
+  border-top: 0;
+}
+
+.ruleRow:hover {
+  background: var(--surface-sunken);
+}
+
+.ruleRowSelected {
+  background: color-mix(in srgb, var(--brand-cobalt) 8%, var(--surface-raised));
+  border-left-color: var(--brand-cobalt);
+}
+
+.ruleCode {
+  font-size: 11px;
+  font-weight: var(--fw-bold);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ruleTitle {
+  font-size: var(--fs-body-md);
+  font-weight: var(--fw-medium);
+  line-height: 1.35;
+  min-width: 0;
+}
+
+.ruleMode {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* --- Secili madde detayi --- */
+.detail {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.detailTitle {
+  font-family: var(--font-display);
+  font-size: var(--fs-heading-sm);
+  font-weight: var(--fw-bold);
+}
+
+.detailGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--sp-3);
+}
+
+.detailCell {
+  display: grid;
+  gap: 2px;
+}
+
+.detailLabel {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: var(--fw-semibold);
+}
+
+.detailValue {
+  font-size: var(--fs-body-md);
+  font-weight: var(--fw-semibold);
+  word-break: break-word;
+}
+
+.reason {
+  font-size: var(--fs-body-md);
+  color: var(--text-secondary);
+  line-height: var(--lh-normal);
+  border-left: 2px solid var(--brand-cobalt);
+  padding-left: var(--sp-3);
+}
+
+.noEvidence {
+  font-size: var(--fs-label);
+  color: var(--sem-warning);
+  font-weight: var(--fw-semibold);
+}
+
+.code {
+  font-size: var(--fs-label);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color: var(--text-secondary);
+  background: var(--surface-sunken);
+  padding: 1px 6px;
+  border-radius: 4px;
+  word-break: break-all;
+}
+
+/* --- Karar alani (AI vs insan) --- */
+.decisionSplit {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--sp-4);
+}
+
+.proposalNote {
+  font-size: var(--fs-label);
+  color: var(--sem-warning);
+  background: var(--sem-warning-surface);
+  border: 1px solid color-mix(in srgb, var(--sem-warning) 30%, transparent);
+  border-radius: var(--radius-sm);
+  padding: var(--sp-2) var(--sp-3);
+  line-height: 1.45;
+}
+
+.machineList {
+  display: grid;
+  gap: var(--sp-2);
+  font-size: var(--fs-body-md);
+}
+
+.machineRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-2);
+}
+
+.machineRow:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.machineValue {
+  font-family: var(--font-display);
+  font-weight: var(--fw-extrabold);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1100px) {
+  .panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ruleList {
+    max-height: none;
+  }
+}
+
+/* --- Baslik satiri: canli durum noktasiyla --- */
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+/* --- Calistirma kimligi ve kopyalama --- */
+.runMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  font-size: var(--fs-label);
+  color: var(--text-secondary);
+}
+
+.copyBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font: inherit;
+  font-size: var(--fs-label);
+  color: var(--text-primary);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 4px var(--sp-2);
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast) var(--ease-standard),
+    background var(--motion-fast) var(--ease-standard);
+}
+
+.copyBtn:hover {
+  border-color: var(--brand-cobalt);
+  background: var(--surface-raised);
+}
+
+.copyBtn:focus-visible {
+  outline: 3px solid var(--brand-cobalt);
+  outline-offset: 2px;
+}
+
+.copyBtn code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+/*
+ * --- Filtre cipi: kayan etkin gosterge ---
+ * Gosterge `layoutId` ile cipten cipe AKAR; cip rolu (aria-pressed basili
+ * buton) degismez, bu yuzden ekran okuyucu davranisi aynidir.
+ */
+.chip {
+  position: relative;
+  isolation: isolate;
+}
+
+.chipGlow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--brand-ink);
+  z-index: -1;
+}
+
+.chipText {
+  position: relative;
+}

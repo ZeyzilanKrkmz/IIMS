@@ -1,0 +1,66 @@
+/*
+ * LiveDot - aktif/canli durum noktasi, surekli "nefes alan" isik halesi.
+ *
+ * DESIGN s.2 ve s.9.8: renk TEK gosterge olamaz. Bu yuzden nokta her zaman
+ * bir metin etiketiyle (gorunur ya da sr-only) birlikte gelir ve hale yalnizca
+ * destekleyici bir vurgudur.
+ */
+.wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: none;
+}
+
+.dot {
+  position: relative;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--sem-success);
+}
+
+.halo {
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  background: var(--sem-success);
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+/* Tonlar: durum metni her zaman ayrica yazilir */
+.live .dot, .live .halo { background: var(--sem-success); }
+.busy .dot, .busy .halo { background: var(--sem-warning); }
+.off .dot, .off .halo { background: var(--sem-neutral); }
+
+.label {
+  font-size: var(--fs-label);
+  color: var(--text-secondary);
+}
+
+/* Avatar etrafindaki canli durum halkasi */
+.ring {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid var(--sem-success);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .halo {
+    display: none;
+  }
+}
+
+/*
+ * Neon: canli nokta koyu zeminde parlar. Acik zeminde parilti neredeyse
+ * gorunmez, bu yuzden durum BILGISI hicbir zaman pariltiya baglanmaz -
+ * metin etiketi her zaman yanindadir (DESIGN s.9.2).
+ */
+.live .dot {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--sem-success) 75%, transparent);
+}

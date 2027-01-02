@@ -1,0 +1,40 @@
+/*
+ * 3D egim sahnesi (docs/DESIGN.md s.10: perspektif, katmanli golge, fizik hissi).
+ * Sahne perspektifi disda, donen yuzey icde durur; boylece golge ve icerik
+ * birlikte derinlik kazanir.
+ */
+.scene {
+  perspective: var(--perspective);
+  transform-style: preserve-3d;
+}
+
+.surface {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Yuzeyin uzerinde "cam" parlamasi: isik yonunu belli eder, metni ortmez */
+.sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--sheen-x, 50%) var(--sheen-y, 50%),
+    rgba(255, 253, 248, 0.5),
+    rgba(255, 253, 248, 0) 60%
+  );
+  mix-blend-mode: soft-light;
+}
+
+/* Hareket azaltildiginda egim ve parlama tamamen kalkar; islev korunur. */
+@media (prefers-reduced-motion: reduce) {
+  .surface {
+    transform: none !important;
+  }
+
+  .sheen {
+    display: none;
+  }
+}

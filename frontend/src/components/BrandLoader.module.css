@@ -1,0 +1,74 @@
+/*
+ * BrandLoader - uygulama acilis / rota yukleme ekrani.
+ *
+ * DURUSTLUK: burada SAHTE ilerleme yoktur. Yuzde, dolan cubuk ya da adim
+ * sayaci gosterilmez; cunku ne kadar surecegi bilinmiyor. Yalnizca
+ * BELIRSIZ (indeterminate) bir hareket ve "yükleniyor" metni vardir.
+ */
+.wrap {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+  padding: var(--sp-6);
+}
+
+.card {
+  width: min(560px, 100%);
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.poster {
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-bento);
+  overflow: hidden;
+  box-shadow: var(--shadow-3);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.text {
+  font-family: var(--font-display);
+  font-size: var(--fs-body-md);
+  font-weight: var(--fw-semibold);
+  color: var(--text-secondary);
+}
+
+/* Belirsiz ilerleme: bir parilti saga kayar, DOLMAZ */
+.track {
+  position: relative;
+  flex: 1;
+  min-width: 160px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+
+.sweep {
+  position: absolute;
+  inset-block: 0;
+  width: 38%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--brand-cobalt),
+    var(--brand-acid),
+    transparent
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sweep {
+    position: static;
+    width: 100%;
+    opacity: 0.6;
+  }
+}

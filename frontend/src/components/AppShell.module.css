@@ -1,0 +1,627 @@
+/*
+ * Uygulama kabugu: panele YERLESIK, daraltilabilir dikey ray + ust bar.
+ *
+ * DESIGN s.2'nin "rota cizgileri ve dugumler" karakteri KORUNUR: ray artik
+ * ikon olcegindedir ama duraklar hala bir hat uzerindeki dugumlerdir.
+ * s.9.1 uyarisi gecerli: bu yalnizca GORUNUM secimidir, backend yetkilendirme
+ * degildir - bunu DemoBanner acikca yazar.
+ */
+.shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  /*
+   * Ray artik havada asili degil: kabugun kenarina yaslanir, bosluk ve
+   * disaridan golge yoktur. Ic bosluklari icerik alani tasir.
+   */
+  gap: 0;
+  padding: 0;
+  align-items: stretch;
+}
+
+/* --- Ince yuzen ray --- */
+.rail {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-4);
+  /* Dar: yalnizca ikonlar. Genis: ikon + etiket. */
+  width: 60px;
+  padding: var(--sp-4) var(--sp-2);
+  background: var(--surface-ink);
+  color: var(--text-on-ink);
+  /* Yuzer golge yerine panel kenari */
+  transition: width var(--motion-base) var(--ease-standard);
+  overflow: hidden;
+  z-index: 20;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--brand-acid);
+  box-shadow: var(--glow-acid);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-weight: var(--fw-extrabold);
+  font-size: 15px;
+  text-decoration: none;
+  flex: none;
+}
+
+.mark:focus-visible {
+  outline: 3px solid var(--surface-canvas);
+  outline-offset: 3px;
+}
+
+/* Duraklari birlestiren rota hatti */
+.nav {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-2);
+  /*
+   * Eskiden flex: 1 idi ve duraklari rayin tamamina yayiyordu. Sekme listesi
+   * duraklarin HEMEN ALTINDA durmali, sayfanin dibine itilmemeli; o yuzden
+   * nav dogal yuksekligini alir ve bosluğu sekme bloğu devralir.
+   */
+  flex: none;
+  justify-content: flex-start;
+  padding-top: var(--sp-3);
+}
+
+/* --- Etkin duragin sekmeleri --- */
+
+/*
+ * DIKKAT: ray KOYU bir yuzeydir (--surface-ink). Burada acik yuzey
+ * token'lari (--text-muted, --border-soft, --surface-sunken) kullanilamaz:
+ * ilk denemede oyle yazilmisti ve pasif sekme etiketinin kontrasti 3.54'e
+ * dusuyordu - 13px metin icin AA esigi 4.5'in altinda. Koyu yuzeyin kendi
+ * ailesi (--text-on-ink*) kullanilir.
+ */
+.tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-4) 0 var(--sp-2);
+  margin-top: var(--sp-2);
+  border-top: 1px solid color-mix(in srgb, var(--text-on-ink) 16%, transparent);
+}
+
+.tabsHead {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-on-ink-muted);
+  padding-inline: var(--sp-2);
+}
+
+.tabList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-sm);
+  color: var(--text-on-ink-muted);
+  text-decoration: none;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  transition:
+    color var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard);
+}
+
+/* Sekmeyi duraga bagliyan dikey cizgi: rota hatti dili devam eder. */
+.tabBar {
+  flex: none;
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--text-on-ink) 32%, transparent);
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+
+.tab:hover {
+  color: var(--text-on-ink);
+  background: color-mix(in srgb, var(--text-on-ink) 8%, transparent);
+  text-decoration: none;
+}
+
+.tab:hover .tabBar {
+  background: var(--brand-acid);
+}
+
+.tabActive {
+  color: var(--text-on-ink);
+  background: color-mix(in srgb, var(--brand-acid) 14%, transparent);
+}
+
+.tabActive .tabBar {
+  background: var(--brand-acid);
+  height: 18px;
+}
+
+.tabLabel {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- Dar raydaki yatay sekme seridi --- */
+
+.strip {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  padding: var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--surface-raised);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--sp-2) var(--sp-4);
+  /*
+   * Kenar --border-soft ile 1.31, --border-strong ile 1.70, murekkep %42 ile
+   * 2.67 olculdu - hepsi metin disi esik 3.0'in altinda. %52'de 3.08.
+   */
+  padding-block: var(--sp-2);
+  border: 1px solid color-mix(in srgb, var(--brand-ink) 52%, transparent);
+  border-radius: var(--radius-capsule);
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  transition:
+    color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard);
+}
+
+.chip:hover {
+  color: var(--text-primary);
+  border-color: var(--brand-cobalt);
+  text-decoration: none;
+}
+
+.chipActive {
+  color: var(--text-on-ink);
+  background: var(--brand-ink);
+  border-color: var(--brand-ink);
+}
+
+.chipActive:hover {
+  color: var(--text-on-ink);
+}
+
+
+.station {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 46px;
+  padding: 0 var(--sp-2);
+  border-radius: 15px;
+  color: var(--text-on-ink-muted);
+  text-decoration: none;
+  flex: none;
+  z-index: 1;
+}
+
+.station:focus-visible {
+  outline: 3px solid var(--brand-acid);
+  outline-offset: 2px;
+}
+
+.stationActive {
+  color: var(--text-primary);
+}
+
+/* Aktif kapsul: duraklar arasinda layoutId ile kayar */
+.capsule {
+  position: absolute;
+  inset: 0;
+  border-radius: 15px;
+  background: var(--brand-acid);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 8px 18px -10px rgba(0, 0, 0, 0.7);
+  z-index: 0;
+}
+
+.stationIcon {
+  position: relative;
+  z-index: 1;
+  width: 21px;
+  height: 21px;
+  flex: none;
+  /* Dar ve genis modda ikon AYNI yerde durur: genisleme kaymaya yol acmaz */
+  margin-inline: 11px;
+}
+
+.stationLabel {
+  position: relative;
+  z-index: 1;
+}
+
+/* Ipucu balonu */
+.tip {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  padding: 4px var(--sp-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-ink-2);
+  color: var(--text-on-ink);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  box-shadow: var(--shadow-2);
+  pointer-events: none;
+  z-index: 30;
+}
+
+.railFoot {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-2);
+  flex: none;
+}
+
+.railBtn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-on-ink-muted);
+  cursor: pointer;
+  padding: 0;
+  position: relative;
+}
+
+.railBtn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-on-ink);
+}
+
+.railBtn:focus-visible {
+  outline: 3px solid var(--brand-acid);
+  outline-offset: 2px;
+}
+
+/* --- Ana sutun --- */
+.main {
+  display: grid;
+  gap: var(--gap-card);
+  min-width: 0;
+  /* Kabuk padding'i 0: ic bosluklari icerik alani tasir */
+  padding: var(--sp-5);
+}
+
+/* --- Ust bar --- */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-5);
+  padding: var(--sp-3) var(--sp-5);
+  border-radius: var(--radius-bento);
+  position: sticky;
+  top: var(--sp-5);
+  z-index: 15;
+}
+
+.titleBlock {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.eyebrow {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: var(--fw-extrabold);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brand-cobalt);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--fs-heading-sm);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-snug);
+  color: var(--text-primary);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: none;
+}
+
+.action {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid var(--border-soft);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0;
+}
+
+.action:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.action:focus-visible {
+  outline: 3px solid var(--brand-cobalt);
+  outline-offset: 2px;
+}
+
+/* Yuzen bildirim rozeti (cam) */
+.badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--sem-error);
+  color: #fff;
+  font-size: 10px;
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  border: 2px solid var(--surface-canvas);
+}
+
+/* Kullanici avatari + canli durum halkasi */
+.user {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-left: var(--sp-2);
+  padding-left: var(--sp-3);
+  border-left: 1px solid var(--border-soft);
+}
+
+.userAvatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--brand-ink);
+  color: var(--text-on-ink);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: var(--fw-bold);
+  flex: none;
+}
+
+.userRing {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--sem-success);
+  pointer-events: none;
+}
+
+.userMeta {
+  display: grid;
+  gap: 1px;
+  font-size: var(--fs-label);
+  line-height: 1.25;
+}
+
+.userRole {
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+.userNote {
+  color: var(--text-muted);
+}
+
+.content {
+  min-width: 0;
+}
+
+/* --- Dar ekran: ray yataya doner --- */
+@media (max-width: 900px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+    gap: 0;
+  }
+
+  .main {
+    padding: var(--sp-3);
+  }
+
+  .rail {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    height: auto;
+    padding: var(--sp-3) var(--sp-4);
+    gap: var(--sp-4);
+  }
+
+  /* Dar ekranda ray zaten yatay ve kompakt: daraltma dugmesi anlamsiz */
+  .railToggle {
+    display: none;
+  }
+
+  .stationLabel {
+    display: none;
+  }
+
+  .railOpen {
+    width: 100%;
+  }
+
+  .nav {
+    flex-direction: row;
+    justify-content: flex-start;
+  }
+
+
+  .tip {
+    left: 50%;
+    top: calc(100% + 8px);
+    transform: translateX(-50%);
+  }
+
+  .railFoot {
+    flex-direction: row;
+    margin-left: auto;
+  }
+
+  .header {
+    position: static;
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+  }
+
+  .userMeta {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .userRing {
+    animation: none;
+  }
+}
+
+/* --- Daraltilabilir ray --- */
+
+.railOpen {
+  width: 212px;
+}
+
+.railHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding-inline: var(--sp-2);
+  min-height: 42px;
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: var(--fw-bold);
+  /*
+   * NOT: burada once var(--fs-body-sm) vardi. Boyle bir token YOK (olcek:
+   * display-lg, heading-lg/md/sm, body-lg, body-md, label - DESIGN s.5), bu
+   * yuzden bildirim sessizce dusuyor ve marka yazisi govdeden miras aliyordu
+   * (15.6px). Rayin geri kalan kromu (daralt/genislet satiri, ipucu balonu)
+   * zaten --fs-label; marka yazisi da ayni satira oturur.
+   */
+  font-size: var(--fs-label);
+  white-space: nowrap;
+  color: var(--text-on-ink);
+}
+
+/* Daralt / genislet dugmesi */
+.railToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: var(--sp-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface-canvas) 10%, transparent);
+  color: var(--text-on-ink);
+  font: inherit;
+  font-size: var(--fs-label);
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--ease-standard);
+}
+
+.railToggle:hover {
+  background: color-mix(in srgb, var(--surface-canvas) 18%, transparent);
+}
+
+.railToggle:focus-visible {
+  outline: 3px solid var(--brand-acid);
+  outline-offset: 2px;
+}
+
+.toggleIcon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.toggleText {
+  white-space: nowrap;
+}
+
+/* Genis modda durak etiketi metin olarak gorunur */
+.stationLabel {
+  white-space: nowrap;
+  /*
+   * Ayni tanimsiz token (bkz. .wordmark). Dogru boyut belli: ray
+   * DARALTILDIGINDA ayni metni gosteren ipucu balonu --fs-label +
+   * --fw-semibold kullaniyor, yani acik ve kapali ray ayni olcuye oturur.
+   */
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail {
+    transition: none;
+  }
+}

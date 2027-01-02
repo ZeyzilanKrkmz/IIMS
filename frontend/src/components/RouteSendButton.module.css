@@ -1,0 +1,113 @@
+/*
+ * Rota temali gonderme kontrolu (docs/DESIGN.md s.8, s.10).
+ * Ozgun cizgi/dugum dili; baska bir urunun gorunumu taklit edilmez.
+ * DURUM GERCEKTIR: success yalnizca gercek bir sunucu basarisi ile gosterilir.
+ */
+.wrap {
+  display: grid;
+  gap: var(--sp-2);
+  justify-items: start;
+}
+
+.control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-3);
+  border: 1px solid var(--brand-ink);
+  background: var(--brand-ink);
+  color: var(--text-on-ink);
+  border-radius: var(--radius-capsule);
+  font-family: var(--font-ui);
+  font-size: var(--fs-body-md);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  min-height: 44px;
+  overflow: hidden;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard);
+}
+
+.control:hover:not(:disabled) {
+  background: var(--brand-cobalt);
+  border-color: var(--brand-cobalt);
+}
+
+.control:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Rota rayi: dugumun uzerinde ilerledigi hat */
+.rail {
+  position: relative;
+  width: 58px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.35);
+  border-radius: var(--radius-capsule);
+  flex: none;
+}
+
+.dot {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--brand-acid);
+  box-shadow: 0 0 0 3px rgba(215, 231, 94, 0.25);
+}
+
+/* Hata durumu */
+.errorState {
+  background: var(--surface-raised);
+  color: var(--sem-error);
+  border-color: var(--sem-error);
+}
+
+.errorState .rail {
+  background: color-mix(in srgb, var(--sem-error) 35%, transparent);
+}
+
+.errorState .dot {
+  background: var(--sem-error);
+  box-shadow: none;
+}
+
+/* Basari durumu (yalnizca gercek sunucu basarisinda) */
+.successState {
+  background: var(--sem-success);
+  border-color: var(--sem-success);
+  color: #fff;
+}
+
+.message {
+  font-size: var(--fs-label);
+  line-height: 1.45;
+  max-width: 48ch;
+}
+
+/*
+ * Bu buton hem acik hem koyu murekkep kart icinde kullanilir. Sabit koyu metin
+ * renkleri koyu zeminde okunmuyordu; bu yuzden:
+ *  - hata mesaji KENDI acik yuzeyini tasir (her zeminde okunur ve goze carpar),
+ *  - notr ipucu kartin metin renginden MIRAS alir.
+ */
+.messageError {
+  color: var(--sem-error);
+  font-weight: var(--fw-medium);
+  background: var(--sem-error-surface);
+  border-left: 3px solid var(--sem-error);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-sm);
+}
+
+.messageIdle {
+  color: inherit;
+  opacity: 0.72;
+}

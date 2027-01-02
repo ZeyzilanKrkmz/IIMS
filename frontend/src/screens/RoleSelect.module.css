@@ -1,0 +1,312 @@
+/*
+ * RoleSelect - gorunum secimi ekrani (`/giris`).
+ *
+ * Karsilama ekranindaki afis dili burada da surer: tek parca koyu murekkep
+ * alan, ince rota izgarasi, neon vurgu. Fark, burada afis harfleri yerine
+ * METNIN olmasi: baslik, demo uyarisi ve uc rol girisi.
+ *
+ * DURUSTLUK: hicbir rol karti yetki vermez; bu ekranda yazili olarak durur.
+ *
+ * KONTRAST - tarayicida hesaplanan gercek degerler (goz karari degil):
+ *   h1 / zemin ................ 17.28
+ *   spot metni / zemin ........  9.84
+ *   uyari govdesi / yuzey .....  8.75
+ *   uyari "Bu bir demodur." ...  7.22  (kehribar)
+ *   uyari icindeki diger strong  15.37
+ *   kart eyebrow (acid) / kart .  9.84
+ *   kart basligi / kart ....... 14.84
+ *   kart notu / kart ..........  8.45
+ *   kart kenari / zemin .......  3.33  (metin disi esik 3.0)
+ *   uyari sol kenari / zemin ..  8.12  (metin disi esik 3.0)
+ * Acid yalnizca koyu zeminde kullanilir (DESIGN s.4.1.1) ve tek basina durum
+ * anlami tasimaz.
+ */
+/*
+ * hud-corners ortusu (styles/hud.css) bu kutuya gore konumlanir: karsilama
+ * ekraniyla ayni nisangah cercevesi. Tam ekran oldugu icin ayraclar kenardan
+ * daha ileri kacar.
+ */
+.page {
+  --hud-inset: clamp(var(--sp-2), 1.6vmin, var(--sp-4));
+  --hud-arm: 26px;
+  position: relative;
+  min-height: 100dvh;
+  background: var(--surface-ink-2);
+  color: var(--text-on-ink);
+  display: grid;
+  align-content: center;
+  overflow: hidden;
+}
+
+/* Dekoratif rota izgarasi; cok dusuk opaklikta, okunurlugu etkilemez. */
+.grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--brand-acid) 7%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--brand-acid) 5%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 96px 96px;
+  mask-image: radial-gradient(120% 90% at 50% 50%, #000 10%, transparent 76%);
+}
+
+.body {
+  position: relative;
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  padding: var(--sp-8) var(--sp-5);
+  display: grid;
+  gap: var(--gap-card);
+  align-content: center;
+}
+
+.back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  color: var(--text-on-ink-muted);
+  text-decoration: none;
+  padding: var(--sp-1) 0;
+}
+
+.back:hover,
+.back:focus-visible {
+  color: var(--brand-acid);
+  text-decoration: none;
+}
+
+.back:focus-visible {
+  outline: 3px solid var(--brand-acid);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.intro {
+  display: grid;
+  gap: var(--sp-3);
+  max-width: 68ch;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.6vw + 0.6rem, var(--fs-heading-lg));
+  font-weight: var(--fw-extrabold);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.02em;
+  color: var(--text-on-ink);
+  margin: 0;
+  text-wrap: balance;
+}
+
+/* Basligin ustunde ince neon rota isareti (DESIGN s.2: rota / dugum dili) */
+.title::before {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 3px;
+  margin-bottom: var(--sp-3);
+  background: var(--brand-acid);
+  box-shadow: var(--glow-acid);
+}
+
+.lead {
+  /*
+   * NOT: burada once var(--fs-body-sm) ve var(--lh-relaxed) vardi; ikisi de
+   * tokens.css'te TANIMLI DEGIL ve tanimsiz degisken clamp()'i gecersiz
+   * kildigi icin iki bildirim birden sessizce dusuyordu. Tanimli token'lar
+   * kullanilir (ayni hata AppShell.module.css 412/460'ta hala duruyor).
+   */
+  font-size: clamp(var(--fs-body-md), 0.5vw + 0.8rem, var(--fs-body-lg));
+  line-height: var(--lh-normal);
+  color: var(--text-on-ink-muted);
+  margin: 0;
+}
+
+/*
+ * Demo uyarisi. Koyu zeminde semantik uyari rengi dogrudan kullanilamaz
+ * (--sem-warning koyu bir kehribar; murekkep uzerinde okunmaz), bu yuzden
+ * metin rengi --text-on-ink ile karistirilip acilir.
+ */
+.notice {
+  --notice-amber: color-mix(in srgb, var(--sem-warning) 55%, var(--text-on-ink));
+  font-size: var(--fs-label);
+  line-height: 1.55;
+  color: var(--text-on-ink-muted);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid color-mix(in srgb, var(--notice-amber) 32%, transparent);
+  border-left: 3px solid var(--notice-amber);
+  background: color-mix(in srgb, var(--sem-warning) 14%, transparent);
+  border-radius: var(--radius-sm);
+  max-width: 68ch;
+  margin: 0;
+}
+
+.notice strong {
+  color: var(--text-on-ink);
+  font-weight: var(--fw-semibold);
+}
+
+/*
+ * Ozgulluk notu: yalin `.noticeLead` (0,1,0) yukaridaki `.notice strong`
+ * (0,1,1) tarafindan eziliyordu ve kehribar renk uygulanmiyordu.
+ */
+.notice strong.noticeLead {
+  color: var(--notice-amber);
+  font-weight: var(--fw-bold);
+}
+
+/* --- Rol girisleri --- */
+
+.roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--gap-card);
+}
+
+/*
+ * Kartlar koyu alanin uzerinde hafif bir katman olarak durur: yeni renk
+ * getirmez, zemin + acik metin rengi karisimindan turer (DESIGN s.6).
+ */
+.role {
+  position: relative;
+  display: grid;
+  gap: var(--sp-2);
+  align-content: start;
+  text-align: left;
+  padding: var(--sp-4);
+  padding-right: var(--sp-8);
+  border-radius: var(--radius-bento);
+  background: color-mix(in srgb, var(--text-on-ink) 7%, transparent);
+  /*
+   * Kenar cizgisi WCAG 1.4.11 (metin disi, 3:1) esigini GECER: %38 karisim
+   * koyu zemin uzerinde olculen 3.33 oran verir.
+   */
+  border: 1px solid color-mix(in srgb, var(--text-on-ink) 38%, transparent);
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+  transition:
+    transform var(--motion-base) var(--ease-standard),
+    background-color var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard);
+}
+
+/* Kartin ust kenarinda, etkilesimde acilan ince neon cizgi */
+.role::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: var(--brand-acid);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--motion-base) var(--ease-standard);
+}
+
+.role:hover,
+.role:focus-visible {
+  /* base.css'teki genel `a:hover` alt cizgisi kartta gereksiz ve dagitici. */
+  text-decoration: none;
+  transform: translateY(-3px);
+  background: color-mix(in srgb, var(--text-on-ink) 11%, transparent);
+  border-color: color-mix(in srgb, var(--brand-acid) 70%, transparent);
+}
+
+.role:hover::before,
+.role:focus-visible::before {
+  transform: scaleX(1);
+}
+
+/*
+ * Odak halkasi koyu zeminde ACID ile cizilir: --focus-ring (mavi) bu zeminde
+ * 3:1 esigini gecemiyor, acid 11.5 ile rahatca geciyor. Genel :focus-visible
+ * kurali kose yaricapini --radius-sm'e dusurdugu icin kartinki geri verilir.
+ */
+.role:focus-visible {
+  outline: 3px solid var(--brand-acid);
+  outline-offset: 3px;
+  border-radius: var(--radius-bento);
+}
+
+.roleEyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: var(--fw-extrabold);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brand-acid);
+}
+
+/* Rota dugumu: yalnizca grafik, bilgi tasimaz; metin etiketi hep yanindadir */
+.roleDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-capsule);
+  background: var(--brand-acid);
+  box-shadow: var(--glow-acid);
+  flex: none;
+}
+
+.roleTitle {
+  font-family: var(--font-display);
+  font-size: var(--fs-heading-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-on-ink);
+}
+
+.roleNote {
+  font-size: var(--fs-label);
+  color: var(--text-on-ink-muted);
+  line-height: 1.5;
+}
+
+.roleArrow {
+  position: absolute;
+  top: var(--sp-4);
+  right: var(--sp-4);
+  font-size: 16px;
+  line-height: 1;
+  color: var(--brand-acid);
+  opacity: 0.55;
+  transition:
+    transform var(--motion-base) var(--ease-standard),
+    opacity var(--motion-base) var(--ease-standard);
+}
+
+.role:hover .roleArrow,
+.role:focus-visible .roleArrow {
+  opacity: 1;
+  transform: translateX(3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role,
+  .role::before,
+  .roleArrow {
+    transition: none;
+  }
+
+  .role:hover,
+  .role:focus-visible {
+    transform: none;
+  }
+
+  .role:hover .roleArrow,
+  .role:focus-visible .roleArrow {
+    transform: none;
+  }
+}

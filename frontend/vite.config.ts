@@ -1,16 +1,24 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from "vite";
+import { configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { fileURLToPath, URL } from "node:url";
 
-// docs/03 section 5: Vite dev proxy to the FastAPI backend (same-origin in prod).
-// The /api proxy is harmless when the backend is down; the SPA falls back to
-// clearly labeled MOCK data (see src/api/client.ts).
+// Kampus Rotasi SPA. Audit OKUMA yolu gercek backend'e baglidir (dev proxy);
+// workflow gonderme ve V/H gorsel motoru hala yok.
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+    },
+  },
+  // `/api` istekleri backend'e tasinir: ayni kaynak, CORS gerekmez, backend
+  // degismez. Hedef `VITE_BACKEND_ORIGIN` ile degistirilebilir (varsayilan 8000).
   server: {
     proxy: {
       "/api": {
-        target: "http://localhost:8000",
+        target: process.env.VITE_BACKEND_ORIGIN ?? "http://localhost:8000",
         changeOrigin: true,
       },
     },
@@ -19,6 +27,8 @@ export default defineConfig({
     globals: true,
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
-    css: false,
+    css: true,
+    // Playwright E2E (e2e/) vitest ile DEGIL, `npm run test:e2e` ile kosar.
+    exclude: [...configDefaults.exclude, "e2e/**"],
   },
 });

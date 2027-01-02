@@ -9,6 +9,8 @@
 
 # === Private / real data (authorization required; never committed) ===
 private-data/
+# Raw official forms the FAQ assistant reads locally (ADR-0007); never committed
+docs/chatbot/
 datasets/real/
 datasets/**/real/
 results/
@@ -48,6 +50,15 @@ build/
 node_modules/
 frontend/dist/
 frontend/.vite/
+# TypeScript artımlı derleme önbelleği
+*.tsbuildinfo
+# Local design review screenshots (regenerate on demand; not a source artifact)
+frontend/.screenshots/
+# Playwright E2E artifacts (reports, traces; regenerate on demand)
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+frontend/.playwright/
 *.log
 
 # === Databases and dumps ===

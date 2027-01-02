@@ -6,9 +6,13 @@ değildir. Bu depo küçük ve çalışan bir dikey dilimle başlar; aşamalı b
 
 - Kaynak gerçek: güncel kullanıcı görevi ve onaylı S1/S2 gereksinimleri → kök
   `AGENTS.md` + `docs/AGENT_BEHAVIOR_AND_ENGINEERING_STANDARDS.md` → `docs/00-08`.
-- Durum: **TASK-001 (bootstrap)**. Yalnızca backend iskeleti ve bir liveness
-  health endpoint'i çalışır durumdadır. Veritabanı, worker, OCR/VLM ve frontend
-  henüz kapsam dışıdır (bkz. `docs/IMPLEMENTATION-STATUS.md`).
+- Durum: backend tarafında 18/18 deterministik (K) EK-1 kuralı, MOCK audit
+  pipeline + thin audit API ve workflow komut API'si; frontend tarafında
+  `frontend/` altında "Kampüs Rotası" arayüzü. **Audit okuma yolu artık gerçek
+  backend'e baglıdır** (öğrenci özeti ve komisyon madde sonuçları canlı denetim
+  ledger'ından gelir; Vite dev proxy `/api` → backend). Workflow gönderme,
+  gerçek OCR/VLM (V/H modları), canlı PostgreSQL/worker, kimlik doğrulama ve
+  gerçek belge yükleme **henüz yoktur** (bkz. `docs/IMPLEMENTATION-STATUS.md`).
 
 ## Depo yapısı (mevcut durum)
 
@@ -20,16 +24,20 @@ IIMS/
 │   ├── app/core/config.py    # Merkezi ayarlar (tek env okuma noktası)
 │   ├── tests/                # Smoke/unit testleri
 │   └── pyproject.toml        # Bağımlılıklar + pytest/ruff/mypy yapılandırması
+├── frontend/                 # React + TS + Vite SPA ("Kampüs Rotası", MOCK veri)
+│   ├── src/styles/tokens.css # Design token'lar (docs/DESIGN.md §4/5/6/10)
+│   ├── src/components/       # Ortak bileşen seti (§8)
+│   ├── src/screens/          # Öğrenci / Komisyon / Yönetici ekranları (§7)
+│   └── src/mock/             # Sentetik veri; backend audit DTO'sunun yansıması
 ├── scripts/gate.py           # Platformlar arası kalite kapısı
 ├── docs/                     # Spesifikasyonlar, ADR, uygulama durumu
+│   └── DESIGN.md             # Kampüs Rotası tasarım sözleşmesi
 ├── .env.example              # Örnek env (secret yok)
 └── .gitignore
 ```
 
 Henüz oluşturulmayan alanlar ve sıradaki sorumlulukları:
 
-- `frontend/` - React + TypeScript + Vite SPA. Rol bazlı portallar; API
-  sözleşmeleri (`docs/03`) kesinleştikten sonra kurulur.
 - `backend/migrations/` - PostgreSQL + Alembic. Veri modeli (`docs/05`) ve
   worker tasarımı netleşince eklenir.
 - `datasets/synthetic-fixtures/` - yalnızca sentetik, PII içermeyen test verisi
@@ -40,7 +48,7 @@ Henüz oluşturulmayan alanlar ve sıradaki sorumlulukları:
 ## Önkoşullar
 
 - Python 3.11+ (geliştirmede 3.12 ile doğrulandı).
-- İsteğe bağlı: Node.js (frontend eklendiğinde).
+- Node.js 20.19+ / 22.12+ (frontend için; `frontend/README.md`).
 
 ## Kurulum
 
@@ -77,11 +85,59 @@ curl http://localhost:8000/health
 
 Etkileşimli API dokümanı: http://localhost:8000/docs
 
+### Frontend (gerçek audit okuma yolu ile)
+
+Frontend'in audit ekranları gerçek backend'e bağlıdır. İki süreci birlikte
+çalıştırın; Vite dev sunucusu `/api` isteklerini backend'e yönlendirir (aynı
+kaynak, CORS yok):
+
+```bash
+# 1. terminal: backend (yukarıdaki gibi, port 8000)
+cd backend && python -m uvicorn app.main:app --reload --port 8000
+
+# 2. terminal: frontend
+cd frontend
+npm install           # ilk sefer
+npm run dev           # http://localhost:5173
+```
+
+Backend kapalıyken ekranlar **sahte veri göstermez**: açık bir "sunucuya
+bağlanılamadı" durumu gösterilir. Backend başka bir adreste ise
+`frontend/.env.example` içindeki `VITE_BACKEND_ORIGIN` / `VITE_API_BASE_URL`
+değişkenleriyle değiştirin.
+
+### SSS asistanı (isteğe bağlı, ADR-0007)
+
+Öğrenci ekranındaki "Asistan" paneli, resmî staj kurallarından ve form metinlerinden
+**atıflı** cevap verir; kaynak bulamazsa reddeder, başvuruya özel soruları kapsam dışı sayar.
+Üretici şimdilik **MOCK** (ekstraktif) ve yanıtlar resmî karar değildir. Korpus repoda
+YOKTUR; yerelde üretilir:
+
+```bash
+cd backend
+# S1: hocanın denetim_kurallari.html dosyasının yolu; formlar docs/chatbot/ altındadır (git'e girmez)
+python -m app.modules.assistant.corpus.build --source "<yol>/denetim_kurallari.html"
+# Çıktı: private-data/assistant-corpus/s1-v1.json (git'e girmez). Sonra:
+export IIMS_ASSISTANT_CORPUS_PATH=../private-data/assistant-corpus/s1-v1.json   # PowerShell: $env:...
+```
+
+Değişken tanımlı değilse uç `503 corpus_unavailable` döner; tanımlı ama bozuk bir dosya
+açılışı durdurur (sessiz düşüş yok). `docs/chatbot/` izin listesindeki yedi form dışında
+`.md` içeriyorsa komut hata verir.
+
 ## Test
 
 ```bash
 cd backend
 python -m pytest -q
+```
+
+Uçtan uca (E2E) smoke (Playwright): backend + Vite'ı kendisi başlatır.
+
+```bash
+cd frontend
+npx playwright install chromium   # ilk sefer (tarayıcı binary'si)
+npm run test:e2e
 ```
 
 ## Kalite kapısı (gate)

@@ -1,27 +1,25 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { RouterProvider } from "react-router-dom";
-import { router } from "./router";
-import "./styles/tokens.css";
+import { App } from "./App";
 import "./styles/base.css";
-import "./styles/components.css";
 
+// TanStack Query su an gercek bir API'ye bagli degil; ileride audit uc noktalari
+// buraya baglanacak (docs/03 s.5). Mock veri bilesenlere dogrudan verilir.
 const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
-  },
+  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
 
-const rootEl = document.getElementById("root");
-if (!rootEl) {
-  throw new Error("Root element (#root) bulunamadi.");
-}
+const container = document.getElementById("root");
+if (!container) throw new Error("#root bulunamadı");
 
-createRoot(rootEl).render(
+createRoot(container).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,
 );

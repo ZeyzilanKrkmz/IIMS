@@ -1,0 +1,476 @@
+/*
+ * Landing - KARSILAMA ekrani (`/`).
+ *
+ * Ekranda afisten baska hicbir sey yoktur: tum gorunumu kaplayan koyu murekkep
+ * alan, icinden kesilmis BAUN harf pencereleri, kose etiketleri ve tek bir
+ * giris bagi. Baslik, demo uyarisi ve rol kartlari `/giris` ekranina tasindi
+ * (RoleSelect).
+ *
+ * Afis `preserveAspectRatio="xMidYMid slice"` ile cizildigi icin her en-boy
+ * oraninda cerceveyi doldurur; kirpma olur, bosluk olmaz.
+ */
+.page {
+  position: relative;
+  /* Mobil tarayici cubuklari icin: dvh varsa onu, yoksa vh'i kullanir. */
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  background: var(--surface-ink-2);
+  color: var(--text-on-ink);
+}
+
+.poster {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+
+/*
+ * Afisin kendi ince neon cercevesi tam ekranda gereksiz: ekran kenarina
+ * yapisik bir cizgi olarak goruluyor.
+ */
+.poster::after {
+  display: none;
+}
+
+/* --- Teknik pafta katmani --- */
+
+/*
+ * Blueprint izgarasi. Afisin UZERINDE durur ama cok dusuk opaklikta: koyu
+ * alanda acik cizgi, acik harf yuzeylerinde koyu cizgi okunur - bu yuzden iki
+ * renk ust uste bindirilir. Tamamen dekoratif.
+ */
+.blueprint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(52, 227, 155, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(52, 227, 155, 0.07) 1px, transparent 1px),
+    linear-gradient(to right, rgba(13, 16, 18, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(13, 16, 18, 0.07) 1px, transparent 1px);
+  background-size:
+    96px 96px,
+    96px 96px,
+    24px 24px,
+    24px 24px;
+}
+
+/*
+ * Kenar olcu cizgileri: iki ucunda kisa dayama, ortasinda olcu yazisi.
+ * Yazilan sayi afis sahnesinin GERCEK koordinat sistemidir (900x560).
+ */
+.dim {
+  position: absolute;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-on-ink-muted);
+}
+
+.dimTop {
+  top: clamp(var(--sp-5), 4.4vmin, var(--sp-12));
+  left: 18%;
+  right: 18%;
+  height: 12px;
+  /* Cizgi + iki uctaki dayama */
+  background-image:
+    linear-gradient(var(--hud-line), var(--hud-line)),
+    linear-gradient(var(--hud-line), var(--hud-line)),
+    linear-gradient(var(--hud-line), var(--hud-line));
+  background-repeat: no-repeat;
+  background-size:
+    100% 1px,
+    1px 11px,
+    1px 11px;
+  background-position:
+    left center,
+    left center,
+    right center;
+}
+
+.dimLeft {
+  left: clamp(var(--sp-5), 4.4vmin, var(--sp-12));
+  top: 26%;
+  bottom: 26%;
+  width: 12px;
+  background-image:
+    linear-gradient(var(--hud-line), var(--hud-line)),
+    linear-gradient(var(--hud-line), var(--hud-line)),
+    linear-gradient(var(--hud-line), var(--hud-line));
+  background-repeat: no-repeat;
+  background-size:
+    1px 100%,
+    11px 1px,
+    11px 1px;
+  background-position:
+    center top,
+    center top,
+    center bottom;
+}
+
+/* Olcu yazisi cizginin uzerine binmesin: kendi opak zemini var. */
+.dimLabel {
+  padding: 0 var(--sp-2);
+  background: var(--surface-ink-2);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dimLeft .dimLabel {
+  padding: var(--sp-2) 0;
+  writing-mode: vertical-rl;
+}
+
+/*
+ * ANTET KUTUSU - muhendislik paftasi basligi. Satirlar gercek degerler tasir
+ * (bkz. Landing.tsx). Demo satiri uyari rengindedir ve ekran okuyucudan
+ * gizlenmez.
+ */
+.titleBlock {
+  position: absolute;
+  z-index: 1;
+  right: clamp(var(--sp-5), 4.4vmin, var(--sp-12));
+  bottom: clamp(var(--sp-5), 4.4vmin, var(--sp-12));
+  margin: 0;
+  display: grid;
+  background: color-mix(in srgb, var(--surface-ink-2) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand-acid) 34%, transparent);
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  animation: frameIn 620ms var(--ease-emphasized) both;
+}
+
+.tbRow {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: var(--sp-3);
+  padding: 5px var(--sp-3);
+  border-top: 1px solid color-mix(in srgb, var(--brand-acid) 18%, transparent);
+}
+
+.tbRow:first-child {
+  border-top: 0;
+}
+
+.tbKey {
+  margin: 0;
+  color: var(--text-on-ink-muted);
+  font-weight: var(--fw-semibold);
+}
+
+.tbVal {
+  margin: 0;
+  color: var(--brand-cyan);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+
+/* Demo satiri: uyari tonu, sari/kehribar ailesi (DESIGN s.4.1). */
+.tbWarn .tbKey {
+  color: color-mix(in srgb, var(--sem-warning) 45%, var(--text-on-ink));
+}
+
+.tbWarn .tbVal {
+  color: color-mix(in srgb, var(--sem-warning) 45%, var(--text-on-ink));
+}
+
+/* --- HUD cercevesi --- */
+
+/*
+ * Acilis sahnesinin nisangah dili burada da surer: sahne sonerken kadraj
+ * degismiyormus gibi olur. Tamamen dekoratif, `aria-hidden`.
+ *
+ * Afisin kendi kose etiketleri SOL UST ("Akilli Staj") ve SAG ALT ("DEMO")
+ * kosededir; HUD okumalari bu yuzden SAG UST ve SOL ALT'a konur, cakisma olmaz.
+ */
+.frame {
+  position: absolute;
+  /*
+   * Ekran kenarina yakin durur: daha iceride oldugunda sol ust kose ayraci
+   * afisin "Akilli Staj" etiketinin uzerinden geciyordu.
+   */
+  inset: clamp(var(--sp-2), 1.6vmin, var(--sp-4));
+  pointer-events: none;
+  /* Cerceve cizgisinin kendisi cok soluk; kuvvet koselerde. */
+  border: 1px solid color-mix(in srgb, var(--brand-acid) 12%, transparent);
+  animation: frameIn 620ms var(--ease-emphasized) both;
+}
+
+.corner {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid color-mix(in srgb, var(--brand-acid) 62%, transparent);
+}
+
+.tl {
+  top: -1px;
+  left: -1px;
+  border-right: none;
+  border-bottom: none;
+}
+
+.tr {
+  top: -1px;
+  right: -1px;
+  border-left: none;
+  border-bottom: none;
+}
+
+.bl {
+  bottom: -1px;
+  left: -1px;
+  border-right: none;
+  border-top: none;
+}
+
+.br {
+  bottom: -1px;
+  right: -1px;
+  border-left: none;
+  border-top: none;
+}
+
+/* Kenar ortasindaki ayar isaretleri (teknik cizim dili) */
+.tick {
+  position: absolute;
+  background: color-mix(in srgb, var(--brand-acid) 45%, transparent);
+}
+
+.tickTop,
+.tickBottom {
+  left: 50%;
+  width: 1px;
+  height: 12px;
+  transform: translateX(-50%);
+}
+
+.tickTop {
+  top: -1px;
+}
+
+.tickBottom {
+  bottom: -1px;
+}
+
+.tickLeft,
+.tickRight {
+  top: 50%;
+  width: 12px;
+  height: 1px;
+  transform: translateY(-50%);
+}
+
+.tickLeft {
+  left: -1px;
+}
+
+.tickRight {
+  right: -1px;
+}
+
+@keyframes frameIn {
+  from {
+    opacity: 0;
+    transform: scale(1.015);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* --- HUD okumalari --- */
+
+/*
+ * Okumalar %86 opak bir kutu uzerinde durur, cunku harf pencerelerinin ACIK
+ * yuzeyine denk gelebilirler (DESIGN s.9.18: ince cam uzerine kritik metin
+ * yok). Kontrast, kutunun arkasindaki EN KOTU durum icin hesaplandi:
+ *                           koyu alan  /  acik harf  /  neon yesil
+ *   --brand-cyan              12.78    /     9.10    /     9.88
+ *   --text-on-ink-muted        9.75    /     6.94    /     7.53
+ * En dusugu 6.94 - AA esigi 4.5'in ustunde.
+ */
+.hudTopRight,
+.hudBottomLeft {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  display: grid;
+  gap: 2px;
+  padding: var(--sp-2) var(--sp-3);
+  background: color-mix(in srgb, var(--surface-ink-2) 86%, transparent);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  animation: frameIn 620ms var(--ease-emphasized) both;
+}
+
+/*
+ * NOT: burada once var(--sp-10) vardi; olcekte yok (1..8, 12, 16). Tanimsiz
+ * degisken clamp()'i gecersiz kildigi icin top/right/bottom/left bildirimleri
+ * birden sessizce dusuyor ve iki okuma da sol uste yigiliyordu.
+ */
+.hudTopRight {
+  top: clamp(var(--sp-5), 4.4vmin, var(--sp-12));
+  right: clamp(var(--sp-5), 4.4vmin, var(--sp-12));
+  text-align: right;
+}
+
+.hudBottomLeft {
+  bottom: clamp(var(--sp-5), 4.4vmin, var(--sp-12));
+  left: clamp(var(--sp-5), 4.4vmin, var(--sp-12));
+}
+
+.hudKey {
+  color: var(--text-on-ink-muted);
+  font-weight: var(--fw-semibold);
+}
+
+.hudValue {
+  color: var(--brand-cyan);
+  font-weight: var(--fw-bold);
+}
+
+/*
+ * Dar ekran: sol alt okuma giris kapsulunun altina denk geliyordu. Yalnizca
+ * cerceve ve sag ust okuma kalir.
+ */
+@media (max-width: 640px) {
+  .hudBottomLeft,
+  .dim {
+    display: none;
+  }
+
+  /*
+   * Dar ekranda antet tam genislige yayilir ve giris kapsulunun ALTINA
+   * gecer; kose kose sikismaktansa tek bir serit olur.
+   */
+  .titleBlock {
+    left: var(--sp-3);
+    right: var(--sp-3);
+    bottom: var(--sp-3);
+    font-size: 9px;
+  }
+
+  .tbRow {
+    grid-template-columns: 70px 1fr;
+  }
+
+  .tbVal {
+    white-space: normal;
+  }
+
+  /* Dar ekranda kutu "Akilli Staj" etiketiyle agirlik yarisina girmesin. */
+  .hudTopRight {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    padding: var(--sp-1) var(--sp-2);
+  }
+
+  .frame {
+    inset: var(--sp-2);
+  }
+}
+
+/* --- Tek giris noktasi --- */
+
+.enter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(var(--sp-6), 6dvh, var(--sp-16));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/*
+ * Kontrast (koyu afis alani #15191c uzerinde, hesaplanmis):
+ *   metin  --text-on-ink  -> 16.0
+ *   kenar  acid %60       -> 3.0 ustu (metin disi esik)
+ * Harf pencerelerinin uzerine denk geldiginde okunur kalmasi icin dolgu opak
+ * tutulur: ince cam uzerine kritik metin konmaz (DESIGN s.9.18).
+ */
+.enterLink {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-6);
+  font-family: var(--font-display);
+  font-size: var(--fs-body-md);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.02em;
+  color: var(--text-on-ink);
+  text-decoration: none;
+  background: color-mix(in srgb, var(--surface-ink-2) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand-acid) 60%, transparent);
+  border-radius: var(--radius-capsule);
+  box-shadow: var(--shadow-ink);
+  transition:
+    transform var(--motion-base) var(--ease-standard),
+    background-color var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard);
+}
+
+.enterLink:hover,
+.enterLink:focus-visible {
+  /* base.css'teki genel `a:hover` alt cizgisi bu kapsulde gereksiz. */
+  text-decoration: none;
+  transform: translateY(-2px);
+  background: color-mix(in srgb, var(--brand-acid) 16%, var(--surface-ink-2));
+  border-color: var(--brand-acid);
+}
+
+.enterLink:focus-visible {
+  outline: 3px solid var(--brand-acid);
+  outline-offset: 3px;
+  border-radius: var(--radius-capsule);
+}
+
+/*
+ * Dar ekran: giris kapsulu sag alttaki "DEMO" etiketinin uzerine biniyordu.
+ * Yukari alinir; etiket kendi kosesinde kalir.
+ */
+@media (max-width: 640px) {
+  .enter {
+    bottom: 104px;
+  }
+
+  .enterLink {
+    padding: var(--sp-3) var(--sp-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame,
+  .hudTopRight,
+  .hudBottomLeft,
+  .titleBlock {
+    animation: none;
+  }
+
+  .enterLink {
+    transition: none;
+  }
+
+  .enterLink:hover,
+  .enterLink:focus-visible {
+    transform: none;
+  }
+}

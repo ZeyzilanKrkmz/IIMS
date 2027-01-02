@@ -1,20 +1,20 @@
-/*
- * DemoBanner - AGENTS.md / DESIGN 1.6 + 12: işlev hazır değilse yanıltıcı
- * başarı gösterilmez. Bu banner, verilerin MOCK olduğunu ve yetkinin backend'de
- * olmadığını açıkça belirtir. Yanıltmamak için kalıcı ve görünür.
- */
-interface DemoBannerProps {
-  /** Ek baglam (orn. "Audit sonuclari sentetik"). */
-  note?: string;
-}
+import styles from "./DemoBanner.module.css";
 
-export function DemoBanner({ note }: DemoBannerProps) {
+/**
+ * Kalici durustluk bandi.
+ * Bu arayuzdeki her sayi ve her belge sentetiktir; backend baglantisi, kimlik
+ * dogrulama ve yetkilendirme YOKTUR. Rol secimi yalnizca bir gorunum tercihidir,
+ * guvenlik sinirini temsil etmez (docs/DESIGN.md s.3 ve s.12).
+ */
+export function DemoBanner() {
   return (
-    <div className="demo-banner" role="note">
-      <strong>DEMO / MOCK.</strong> Veriler sentetiktir; gerçek öğrenci, kurum, PDF
-      veya komisyon kararı değildir. Rol seçimi yalnızca görünüm içindir - yetkilendirme
-      backend tarafında yapılır (şu an auth yok, dev-only).
-      {note ? <span> {note}</span> : null}
+    <div className={styles.banner} role="note">
+      <span className={styles.tag}>Demo</span>
+      <span className={styles.text}>
+        Tüm veriler <strong>sentetik (MOCK)</strong>; gerçek öğrenci, firma, PDF veya komisyon kararı
+        yoktur. Backend bağlantısı ve <strong>kimlik doğrulama yok</strong> — rol seçimi yalnızca
+        görünüm tercihidir, yetki sınırı değildir.
+      </span>
     </div>
   );
 }

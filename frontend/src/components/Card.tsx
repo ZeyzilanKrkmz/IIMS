@@ -1,41 +1,73 @@
-/*
- * Card (DESIGN 8): bilgi / one cikan islem / belge.
- * Yalnizca tiklanabilir kartta interaktif hover (DESIGN 8).
- */
 import type { ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import { riseIn, baseTransition } from "../lib/motion";
+import styles from "./Card.module.css";
+import { Tilt3D } from "./Tilt3D";
 
-interface CardProps {
+export interface CardProps {
   children: ReactNode;
-  /** One cikan islem karti icin daha belirgin yuzey. */
-  featured?: boolean;
-  /** Tiklanabilirse hover kaldirma etkinlesir. */
-  interactive?: boolean;
-  as?: "div" | "li" | "article" | "section";
+  /** Tiklanabilir kart: yalnizca bu durumda hover/kaldirma uygulanir. */
+  onClick?: () => void;
+  tone?: "default" | "ink";
+  accent?: boolean;
+  flat?: boolean;
+  tight?: boolean;
   className?: string;
+  /** Tiklanabilir kart icin erisilebilir ad. */
+  ariaLabel?: string;
+  /**
+   * Imlec takipli 3D egim (s.10). Yalnizca tiklanabilir kartlarda anlamlidir.
+   * s.10 "her ogeyi ayni oranda sallama" geregi varsayilan KAPALI; karakterli
+   * yuzeylerde (ogrenci paneli) acikca acilir.
+   */
+  tilt?: boolean;
 }
 
 export function Card({
   children,
-  featured = false,
-  interactive = false,
-  as = "div",
+  onClick,
+  tone = "default",
+  accent = false,
+  flat = false,
+  tight = false,
   className,
+  ariaLabel,
+  tilt = false,
 }: CardProps) {
-  const reduce = useReducedMotion();
-  const MotionTag = motion[as];
+  const classes = [styles.card];
+  if (tone === "ink") classes.push(styles.ink);
+  if (accent) classes.push(styles.accent);
+  if (flat) classes.push(styles.flat);
+  if (tight) classes.push(styles.tight);
+  if (onClick) classes.push(styles.interactive);
+  if (className) classes.push(className);
 
+  if (onClick) {
+    const button = (
+      <button type="button" className={classes.join(" ")} onClick={onClick} aria-label={ariaLabel}>
+        {children}
+      </button>
+    );
+    // Egim yalnizca gorsel bir katmandir: buton, klavye ve odak davranisi aynen
+    // korunur, sarmalayici hicbir etkilesimi engellemez.
+    return tilt ? (
+      <Tilt3D max={6} lift={18} sceneClassName={styles.tiltScene}>
+        {button}
+      </Tilt3D>
+    ) : (
+      button
+    );
+  }
+  return <div className={classes.join(" ")}>{children}</div>;
+}
+
+export function CardHeader({ children }: { children: ReactNode }) {
+  return <div className={styles.header}>{children}</div>;
+}
+
+export function CardTitle({ children, subtitle }: { children: ReactNode; subtitle?: string }) {
   return (
-    <MotionTag
-      className={`card${featured ? " card--featured" : ""}${
-        interactive ? " card--interactive" : ""
-      }${className ? ` ${className}` : ""}`}
-      variants={riseIn}
-      transition={baseTransition}
-      whileHover={interactive && !reduce ? { y: -4 } : undefined}
-    >
-      {children}
-    </MotionTag>
+    <div>
+      <h3 className={styles.title}>{children}</h3>
+      {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+    </div>
   );
 }

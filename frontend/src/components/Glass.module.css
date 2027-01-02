@@ -1,0 +1,52 @@
+/*
+ * Liquid Glass yuzeyi (kullanici istegi) - docs/DESIGN.md s.4 token'lariyla.
+ *
+ * SINIR (s.9.18 + s.2): cam YENI renk getirmez; dolgu ve yansimalar mevcut
+ * yuzey/marka token'larinin saydam varyantlaridir. Jenerik AI gradienti veya
+ * mor/murdum tonu YOKTUR. Kritik metin ince camin uzerine konmaz: metin tasiyan
+ * cam yuzeyler `strong` dolgu kullanir.
+ */
+.glass {
+  position: relative;
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-inset), var(--shadow-2);
+  border-radius: var(--radius-lg);
+}
+
+/* Metin tasiyan yuzeyler: dolgu daha opak, kontrast korunur */
+.strong {
+  background: var(--glass-fill-strong);
+}
+
+/* Koyu murekkep zemin uzerinde cam */
+.ink {
+  background: var(--glass-ink-fill);
+  border-color: var(--glass-ink-border);
+  box-shadow: var(--glass-ink-inset), var(--shadow-ink);
+  color: var(--text-on-ink);
+  /* HUD cizgisi koyu yuzeyde neon tarafa gecer (styles/hud.css). */
+  --hud-line: color-mix(in srgb, var(--brand-acid) 62%, transparent);
+}
+
+.ink.strong {
+  background: var(--glass-ink-fill-strong);
+}
+
+/*
+ * Bulaniklik yalnizca destekleniyorsa uygulanir. Desteklenmeyen tarayicida
+ * yukaridaki opak dolgu zaten okunur bir yuzey birakir (progressive enhancement).
+ */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .glass {
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.3);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.3);
+    /* Bulaniklik varken dolgu biraz daha saydam olabilir */
+    background: var(--glass-fill);
+  }
+
+  .sm {
+    -webkit-backdrop-filter: blur(var(--glass-blur-sm)) saturate(1.2);
+    backdrop-filter: blur(var(--glass-blur-sm)) saturate(1.2);
+  }
+}

@@ -1,0 +1,123 @@
+/*
+ * SplineChart - egri (spline) grafik; aktif veri noktasi 3D yukselme ve
+ * canli parilti ile vurgulanir.
+ *
+ * VERI DURUSTLUGU (DESIGN s.2 "rastgele dekoratif sayilar" yasagi + s.7.3):
+ * bu grafik yalnizca KENDISINE verilen gercek seriyi cizer. Eksik veri
+ * uydurulmaz; seri bossa cagiran taraf empty state gosterir.
+ */
+.wrap {
+  position: relative;
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.plot {
+  position: relative;
+  width: 100%;
+  overflow: visible;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.grid {
+  stroke: currentColor;
+  stroke-opacity: 0.25;
+  stroke-width: 1;
+}
+
+.area {
+  fill: url(#spline-fill);
+}
+
+.line {
+  fill: none;
+  stroke: var(--brand-cobalt);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.point {
+  fill: var(--surface-canvas);
+  stroke: var(--brand-cobalt);
+  stroke-width: 2;
+  cursor: pointer;
+}
+
+.pointActive {
+  fill: var(--brand-cobalt);
+}
+
+.pulse {
+  fill: none;
+  stroke: var(--brand-cobalt);
+  stroke-width: 2;
+}
+
+.hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.hit:focus-visible {
+  outline: 3px solid var(--brand-cobalt);
+  outline-offset: 2px;
+}
+
+/* 3D yukselen tooltip baloncugu */
+.tip {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-md);
+  background: var(--glass-ink-fill-strong);
+  border: 1px solid var(--glass-ink-border);
+  box-shadow: var(--glass-ink-inset), var(--shadow-3);
+  color: var(--text-on-ink);
+  font-size: var(--fs-label);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 4;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .tip {
+    -webkit-backdrop-filter: blur(var(--glass-blur-sm));
+    backdrop-filter: blur(var(--glass-blur-sm));
+  }
+}
+
+.tipValue {
+  font-family: var(--font-display);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Renk kartin yuzeyinden MIRAS alinir: koyu murekkep kart icinde de okunur
+   kalir (sabit --text-muted koyu zeminde kayboluyordu). */
+.axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-label);
+  color: inherit;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+.axis summary,
+.wrap summary {
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    display: none;
+  }
+}

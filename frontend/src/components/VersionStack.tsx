@@ -1,35 +1,39 @@
-/*
- * VersionStack (DESIGN 8): aktif/geçmiş belge sürümü, tarih, ilişkili audit.
- * Güncel sürüm açıkça işaretli. Seçim, gösterilen kural sonucunu belirler
- * (DESIGN 7.2: görüntülenen revizyon ile sonuç aynı kayda ait olmalı).
- * Katmanlı/kompakt liste; kritik bilgi destenin arkasına saklanmaz.
- */
-import type { DocRevision } from "../mock/audit";
+import styles from "./VersionStack.module.css";
+import type { RevisionEntry } from "@/mock/workflow";
 
-interface VersionStackProps {
-  revisions: readonly DocRevision[];
-  selectedRunId: string;
-  onSelect: (runId: string) => void;
+export interface VersionStackProps {
+  revisions: RevisionEntry[];
+  selectedId: string;
+  onSelect: (id: string) => void;
 }
 
-export function VersionStack({ revisions, selectedRunId, onSelect }: VersionStackProps) {
+/**
+ * Aktif/gecmis revizyon destesi (docs/DESIGN.md s.8).
+ * Secim hangi audit kaydinin gosterildigini belirler; audit kaydi olmayan bir
+ * revizyon acikca "denetim kaydi yok" olarak bildirilir (uydurma sonuc yok).
+ */
+export function VersionStack({ revisions, selectedId, onSelect }: VersionStackProps) {
   return (
-    <div className="vstack" role="group" aria-label="Belge sürümü seçimi">
-      <span className="vstack__label">Sürüm:</span>
-      <ul className="vstack__list">
+    <div className={styles.wrap}>
+      <ul className={styles.list}>
         {revisions.map((rev) => {
-          const selected = rev.runId === selectedRunId;
+          const selected = rev.id === selectedId;
           return (
-            <li key={rev.runId}>
+            <li key={rev.id}>
               <button
                 type="button"
-                className={`vstack__item${selected ? " vstack__item--selected" : ""}`}
-                aria-pressed={selected}
-                onClick={() => onSelect(rev.runId)}
+                className={`${styles.item} ${selected ? styles.selected : ""}`}
+                onClick={() => onSelect(rev.id)}
+                aria-current={selected ? "true" : undefined}
               >
-                <span className="vstack__rev">{rev.label}</span>
-                {rev.active && <span className="vstack__active">aktif</span>}
-                <span className="vstack__date">{rev.uploadedAt}</span>
+                <span>
+                  <span className={styles.label}>{rev.label}</span>
+                  <span className={styles.meta}>Yüklendi: {rev.uploadedAt}</span>
+                </span>
+                <span className={styles.right}>
+                  {rev.active && <span className={styles.activeTag}>Güncel</span>}
+                  {rev.fixture === null && <span className={styles.noRun}>denetim kaydı yok</span>}
+                </span>
               </button>
             </li>
           );

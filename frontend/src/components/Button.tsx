@@ -1,40 +1,49 @@
-/*
- * Button (DESIGN 8): primary / secondary / ghost / destructive.
- * Durumlar: hover, pressed, focus, disabled, loading (CSS + Framer Motion).
- * Basari sunucu yanitina baglidir; loading tek basina basari gostermez (DESIGN 10).
- */
-import { type ReactNode, forwardRef } from "react";
-import { motion, useReducedMotion, type HTMLMotionProps } from "motion/react";
-import { DURATION } from "../lib/motion";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+import styles from "./Button.module.css";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive";
 
-interface ButtonProps extends Omit<HTMLMotionProps<"button">, "ref" | "children"> {
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
+  size?: "sm" | "md";
   loading?: boolean;
-  children?: ReactNode;
+  errored?: boolean;
+  block?: boolean;
+  children: ReactNode;
 }
 
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = "primary", loading = false, disabled, children, className, ...rest },
-  ref,
-) {
-  const reduce = useReducedMotion();
-  const isDisabled = disabled || loading;
+/**
+ * Temel buton (docs/DESIGN.md s.8).
+ * `loading` sadece istegin surdugunu gosterir; basari DAIMA sunucu yanitina baglidir
+ * (s.1.6: islev hazir degilse yaniltici basari gosterme).
+ */
+export function Button({
+  variant = "primary",
+  size = "md",
+  loading = false,
+  errored = false,
+  block = false,
+  disabled,
+  children,
+  className,
+  ...rest
+}: ButtonProps) {
+  const classes = [styles.btn, styles[variant]];
+  if (size === "sm") classes.push(styles.sm);
+  if (block) classes.push(styles.block);
+  if (errored) classes.push(styles.errored);
+  if (className) classes.push(className);
 
   return (
-    <motion.button
-      ref={ref}
+    <button
       type="button"
-      className={`btn btn--${variant}${className ? ` ${className}` : ""}`}
-      disabled={isDisabled}
+      className={classes.join(" ")}
+      disabled={disabled || loading}
       aria-busy={loading || undefined}
-      whileTap={reduce || isDisabled ? undefined : { scale: 0.97 }}
-      transition={{ duration: DURATION.instant }}
       {...rest}
     >
-      {loading && <span className="btn__spinner" aria-hidden="true" />}
-      <span>{children}</span>
-    </motion.button>
+      {loading && <span className={styles.spinner} aria-hidden="true" />}
+      {children}
+    </button>
   );
-});
+}

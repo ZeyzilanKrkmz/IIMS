@@ -1,4 +1,16 @@
-/* Kampus Rotasi - temel stiller ve ortak sinif yardimcilari. */
+/* Temel sifirlama + yerel font yuklemesi (self-hosted @fontsource; runtime CDN yok). */
+@import "@fontsource/manrope/400.css";
+@import "@fontsource/manrope/600.css";
+@import "@fontsource/manrope/700.css";
+@import "@fontsource/manrope/800.css";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-sans/700.css";
+
+@import "./tokens.css";
+@import "./themes.css";
+@import "./hud.css";
 
 *,
 *::before,
@@ -6,46 +18,72 @@
   box-sizing: border-box;
 }
 
+* {
+  margin: 0;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
-  margin: 0;
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--fs-body-md);
-  line-height: 1.5;
+  line-height: var(--lh-normal);
   color: var(--text-primary);
   background-color: var(--surface-canvas);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  min-height: 100vh;
 }
 
 h1,
 h2,
-h3 {
+h3,
+h4 {
   font-family: var(--font-display);
-  line-height: 1.15;
-  margin: 0;
-  letter-spacing: -0.01em;
+  line-height: var(--lh-tight);
+  color: var(--text-primary);
+  font-weight: var(--fw-bold);
 }
 
-p {
-  margin: 0;
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
 }
 
 a {
   color: var(--brand-cobalt);
+  text-decoration: none;
 }
 
-/* Gorunur focus - tum interaktif ogeler (standart 19). */
+a:hover {
+  text-decoration: underline;
+}
+
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
 :focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
 
-/* Ekran okuyucu icin gizli baslik/aciklama. */
+/* Ekran okuyucu icin gizli, odakta gorunur atlama baglantisi */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -58,37 +96,19 @@ a {
   border: 0;
 }
 
-/* Icerige atla baglantisi (klavye erisimi). */
 .skip-link {
   position: absolute;
-  left: var(--sp-2);
+  left: var(--sp-4);
   top: -48px;
+  z-index: var(--z-toast);
   background: var(--brand-ink);
   color: var(--text-on-ink);
   padding: var(--sp-2) var(--sp-4);
-  border-radius: var(--radius-sm);
-  z-index: 100;
+  border-radius: var(--radius-md);
   transition: top var(--motion-fast) var(--ease-standard);
 }
+
 .skip-link:focus {
-  top: var(--sp-2);
-}
-
-.app-main {
-  max-width: var(--maxw-content);
-  margin: 0 auto;
-  padding: var(--sp-6) var(--sp-6) var(--sp-12);
-}
-
-/* DESIGN 10 / standart 18: reduced motion ile animasyonlari azalt.
-   Framer Motion ayrica useReducedMotion ile kontrol edilir. */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
+  top: var(--sp-4);
+  text-decoration: none;
 }

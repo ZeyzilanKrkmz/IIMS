@@ -10,9 +10,9 @@ dependencies = [
     "sqlalchemy>=2.0,<3",
 ]
 
-# PostgreSQL deployment needs a driver (psycopg) and Alembic migrations; both are
-# deferred to the DB-deployment slice (ADR-003/014). The SQLAlchemy adapter is
-# tested on in-memory SQLite so the gate stays offline and cross-platform.
+# PostgreSQL deployment driver (psycopg) and Alembic migrations live in the
+# optional "postgres" extra, so the offline gate (SQLite only) never requires
+# them. Install with: pip install -e ".[postgres]".
 
 [project.optional-dependencies]
 dev = [
@@ -21,9 +21,15 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.10",
 ]
+postgres = [
+    "psycopg[binary]>=3,<4",
+    "alembic>=1.13,<2",
+]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
+# tests/fixtures/assistant holds synthetic DEMO fixtures imported by bare module name: a
+# site-packages "tests" package shadows a tests.* import on this machine.
+pythonpath = [".", "tests/fixtures/assistant"]
 testpaths = ["tests"]
 # Set the option the globally-installed pytest-asyncio plugin asks for, so its
 # startup deprecation nag does not clutter gate output. We use no async fixtures.
@@ -36,6 +42,24 @@ target-version = "py311"
 [tool.ruff.lint]
 # E/F: pycodestyle+pyflakes, I: import sort, UP: pyupgrade, B: bugbear
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency/parameter markers are evaluated once at import to build the
+# route, not per request, so a call in an argument default is the intended idiom
+# here, not the B008 mutable-default bug. PEP 563 string annotations plus our
+# build_*_router closures prevent the Annotated[...] alternative from resolving the
+# local dependency, so these specific framework calls are whitelisted.
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Header",
+    "fastapi.Query",
+    "fastapi.Path",
+    "fastapi.Body",
+    "fastapi.Cookie",
+    "fastapi.Form",
+    "fastapi.File",
+    "fastapi.Security",
+]
 
 [tool.mypy]
 python_version = "3.11"

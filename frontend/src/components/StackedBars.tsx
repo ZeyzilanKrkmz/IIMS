@@ -1,88 +1,118 @@
-/*
- * StackedBars (DESIGN 8 / 10): donem bazli yigili cubuklar.
- * Gercek veri degisiminde gecis + HER ZAMAN erisilebilir tablo karsiligi
- * (standart 5/18). Veri semantigi/etiket demo'dur; gercek metrik degildir.
- */
+import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import type { StackPeriod } from "../mock/admin";
-import { STACK_SEGMENT_KEYS } from "../mock/admin";
-import { DURATION, EASE_STANDARD } from "../lib/motion";
+import styles from "./StackedBars.module.css";
+import { SPRING_SOFT, springFor } from "@/lib/motion";
+import type { BarGroup, BarSeries } from "@/mock/workflow";
 
-function total(period: StackPeriod): number {
-  return period.segments.reduce((sum, s) => sum + s.value, 0);
+export interface StackedBarsProps {
+  series: BarSeries[];
+  groups: BarGroup[];
+  /** Grafigin neyi gosterdigi; bos birakilamaz (anlamsiz etiket yasak). */
+  caption: string;
+  /** Veri kaynaginin durumu; MOCK ise acikca yazilir. */
+  sourceNote: string;
 }
 
-export function StackedBars({
-  data,
-  caption,
-}: {
-  data: readonly StackPeriod[];
-  caption: string;
-}) {
-  const reduce = useReducedMotion();
-  const max = Math.max(1, ...data.map(total));
+/**
+ * Yigili sutun grafigi (docs/DESIGN.md s.8/s.10).
+ * - Grafik role="img" ve acik bir etiketle sunulur.
+ * - Her segment klavye ile odaklanabilir ve degerini metin olarak bildirir.
+ * - Tam veri HER ZAMAN erisilebilir tablo olarak da verilir.
+ */
+export function StackedBars({ series, groups, caption, sourceNote }: StackedBarsProps) {
+  const [hint, setHint] = useState<string | null>(null);
+  const reduced = useReducedMotion();
+
+  const totals = groups.map((g) => series.reduce((sum, s) => sum + (g.values[s.key] ?? 0), 0));
+  const max = Math.max(...totals, 1);
 
   return (
-    <div className="stack">
-      <div className="stack__legend" aria-hidden="true">
-        {STACK_SEGMENT_KEYS.map((s) => (
-          <span key={s.key} className="stack__legend-item">
-            <span className="stack__swatch" style={{ background: s.color }} />
-            {s.label}
-          </span>
-        ))}
-      </div>
-
-      <div className="stack__chart" role="img" aria-label={caption}>
-        {data.map((period) => (
-          <div key={period.period} className="stack__col">
-            <div className="stack__bar" style={{ height: `${(total(period) / max) * 100}%` }}>
-              {period.segments.map((seg) => (
-                <motion.span
-                  key={seg.key}
-                  className="stack__seg"
-                  style={{ background: seg.color }}
-                  initial={reduce ? false : { scaleY: 0 }}
-                  animate={{
-                    scaleY: 1,
-                    flexGrow: total(period) ? seg.value / total(period) : 0,
-                  }}
-                  transition={{ duration: DURATION.expressive, ease: EASE_STANDARD }}
-                  title={`${period.period} - ${seg.label}: ${seg.value}`}
-                />
-              ))}
+    <div className={styles.wrap}>
+      <div
+        className={styles.chart}
+        role="img"
+        aria-label={`${caption}. Tam veri aşağıdaki tabloda listelenmiştir.`}
+      >
+        {groups.map((group, gi) => (
+          <div key={group.period} className={styles.column}>
+            <div className={styles.stack} style={{ height: `${(totals[gi] / max) * 100}%` }}>
+              {series.map((s, si) => {
+                const value = group.values[s.key] ?? 0;
+                if (value === 0) return null;
+                const pct = (value / Math.max(totals[gi], 1)) * 100;
+                const text = `${group.period} — ${s.label}: ${value}`;
+                return (
+                  <motion.button
+                    key={s.key}
+                    type="button"
+                    className={styles.segment}
+                    style={{ background: s.color, originY: 1 }}
+                    initial={reduced ? false : { height: 0 }}
+                    animate={{ height: `${pct}%` }}
+                    /* Segmentler yayla yukselir; gecikme yalnizca girise
+                       ozgudur ve degerler ANINDA erisilebilir tabloda da
+                       yazilidir, yani animasyon bilgi saklamaz. */
+                    transition={springFor(reduced, { ...SPRING_SOFT, delay: gi * 0.05 + si * 0.03 })}
+                    aria-label={text}
+                    onMouseEnter={() => setHint(text)}
+                    onMouseLeave={() => setHint(null)}
+                    onFocus={() => setHint(text)}
+                    onBlur={() => setHint(null)}
+                  />
+                );
+              })}
             </div>
-            <span className="stack__xlabel">{period.period}</span>
+            <span className={styles.colLabel}>{group.period}</span>
           </div>
         ))}
       </div>
 
-      {/* Erisilebilir tablo alternatifi (standart 18). */}
-      <table className="stack__table">
-        <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Dönem</th>
-            {STACK_SEGMENT_KEYS.map((s) => (
-              <th key={s.key} scope="col">
-                {s.label}
-              </th>
-            ))}
-            <th scope="col">Toplam</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((period) => (
-            <tr key={period.period}>
-              <th scope="row">{period.period}</th>
-              {period.segments.map((seg) => (
-                <td key={seg.key}>{seg.value}</td>
+      <p
+        className={`${styles.tooltip} ${hint ? "" : styles.tooltipEmpty}`}
+        aria-live="polite"
+      >
+        {hint ?? "Bir sütun bölümüne odaklanın veya gelin."}
+      </p>
+
+      <ul className={styles.legend}>
+        {series.map((s) => (
+          <li key={s.key} className={styles.legendItem}>
+            <span className={styles.swatch} style={{ background: s.color }} aria-hidden="true" />
+            {s.label}
+          </li>
+        ))}
+      </ul>
+
+      <details className={styles.details}>
+        <summary className={styles.summary}>Veriyi tablo olarak göster</summary>
+        <table className={styles.table}>
+          <caption>
+            {caption} — {sourceNote}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Dönem</th>
+              {series.map((s) => (
+                <th key={s.key} scope="col">
+                  {s.label}
+                </th>
               ))}
-              <td>{total(period)}</td>
+              <th scope="col">Toplam</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {groups.map((g, gi) => (
+              <tr key={g.period}>
+                <th scope="row">{g.period}</th>
+                {series.map((s) => (
+                  <td key={s.key}>{g.values[s.key] ?? 0}</td>
+                ))}
+                <td>{totals[gi]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </div>
   );
 }

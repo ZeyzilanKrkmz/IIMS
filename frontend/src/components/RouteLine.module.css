@@ -1,0 +1,171 @@
+/*
+ * Staj rotasi (docs/DESIGN.md s.8 RouteLine/RouteNode, s.7.1).
+ * Asamalar VERIYLE gelir. "unknown" asama kesikli cizgi + acik metinle gosterilir;
+ * uydurma progress yoktur.
+ */
+.wrap {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: start;
+  gap: 0;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+  padding-right: var(--sp-3);
+  min-width: 0;
+}
+
+/* duraklari baglayan segment: her adimin kendi SOL segmenti */
+.step:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  left: -50%;
+  right: 50%;
+  top: 11px;
+  height: 2px;
+  background: var(--border-strong);
+  z-index: 0;
+}
+
+.step:not(:first-child).segDone::before {
+  background: var(--brand-ink);
+}
+
+.step:not(:first-child).segUnknown::before {
+  background: none;
+  border-top: 2px dashed var(--border-strong);
+  height: 0;
+}
+
+.node {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  background: var(--surface-raised);
+  font-size: 12px;
+  font-weight: var(--fw-bold);
+  color: var(--text-muted);
+  flex: none;
+}
+
+.done .node {
+  background: var(--brand-ink);
+  border-color: var(--brand-ink);
+  color: var(--text-on-ink);
+}
+
+.active .node {
+  background: var(--brand-acid);
+  border-color: var(--brand-ink);
+  color: var(--text-primary);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--brand-acid) 35%, transparent),
+    var(--glow-acid);
+}
+
+.blocked .node {
+  background: var(--sem-error-surface);
+  border-color: var(--sem-error);
+  color: var(--sem-error);
+}
+
+.unknown .node {
+  border-style: dashed;
+  background: var(--surface-sunken);
+}
+
+.label {
+  font-family: var(--font-display);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-body-md);
+  line-height: var(--lh-snug);
+  color: var(--text-primary);
+  /* Iki satirlik taban: boylece durum ve not satirlari sutunlar arasinda hizalanir */
+  min-height: calc(2 * var(--lh-snug) * 1em);
+}
+
+.active .label {
+  color: var(--brand-ink);
+}
+
+.unknown .label {
+  color: var(--text-muted);
+}
+
+.note {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.stateText {
+  font-size: 11px;
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.active .stateText {
+  color: var(--brand-cobalt);
+}
+
+.blocked .stateText {
+  color: var(--sem-error);
+}
+
+/* Dar ekran: dikey rota */
+@media (max-width: 760px) {
+  .track {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    gap: var(--sp-4);
+  }
+
+  .step {
+    grid-template-columns: 24px minmax(0, 1fr);
+    justify-items: stretch;
+    align-items: start;
+    column-gap: var(--sp-3);
+    padding-right: 0;
+  }
+
+  .node {
+    grid-row: 1 / span 4;
+  }
+
+  /* Dikey dizilimde sabit yukseklige gerek yok */
+  .label {
+    min-height: 0;
+  }
+
+  .step:not(:first-child)::before {
+    left: 11px;
+    right: auto;
+    top: -16px;
+    width: 2px;
+    height: 16px;
+  }
+
+  .step:not(:first-child).segUnknown::before {
+    border-top: none;
+    border-left: 2px dashed var(--border-strong);
+    width: 0;
+    height: 16px;
+  }
+}
