@@ -7,6 +7,14 @@ esinlidir; sürümleme [SemVer](https://semver.org/) önerisidir.
 ## [Unreleased]
 
 ### Added
+- TASK-027: **rol kapısı (görünüm kapısı)**. Rol seçim ekranı (`/giris`) aynen kalır;
+  seçilen rol `sessionStorage`'da tutulur ve yalnızca o rolün paneli açılır. Rol yoksa
+  panel adresleri `/giris`'e, başka rolün paneli istenirse kendi panele yönlendirir; yasak
+  panelin içeriği hiç render edilmez, menüde yalnızca seçilen rolün durağı ve "Rol değiştir"
+  görünür. **Bu bir kimlik doğrulama ya da yetki sınırı DEĞİLDİR** (parola/oturum yok,
+  tarayıcıdan değiştirilebilir); gerçek sınır backend D4 denetimidir, FR-002 ve Q-02 açık.
+  API istekleri hâlâ sabit öğrenci DEMO kimliğiyle gider (ayrı iş). Vitest 124/124,
+  Playwright 15/15 (3 yeni rol kapısı testi).
 - TASK-026 / ADR-0007: **SSS asistanı iskelesi** (ADR PROPOSED kalır; yalnız iskele
   uygulandı). `app/modules/assistant/`: `Retriever` ve `LanguageModel` portları, saf Python
   BM25 (etiket indekslenir, idf ağırlıklı kapsam eşiği), **MOCK** ekstraktif üretici, her

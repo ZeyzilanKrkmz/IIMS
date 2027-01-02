@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { Landing } from "@/screens/Landing";
 import { RoleSelect } from "@/screens/RoleSelect";
+import { RoleSessionProvider } from "@/lib/roleSession";
 import { BrandLoader } from "@/components/BrandLoader";
 import { PosterWindow, PosterLabel } from "@/components/PosterWindow";
 import { RULE_PACK_VERSION } from "@/mock/audit";
@@ -78,7 +79,9 @@ describe("Karsilama ekrani", () => {
     );
 
     // Rol secimi bu ekranda DEGIL; `/giris` ekranindadir.
-    expect(screen.queryByRole("navigation", { name: /Görünüm seçimi/i })).toBeNull();
+    expect(
+      screen.queryByRole("navigation", { name: /Görünüm seçimi/i }),
+    ).toBeNull();
     expect(screen.queryByText(/yetki sınırı değildir/i)).toBeNull();
     // Tek gezinme noktasi: gorunum secimine gecis.
     const links = screen.getAllByRole("link");
@@ -112,7 +115,9 @@ describe("Karsilama ekrani", () => {
     expect(screen.getByRole("link")).toHaveAttribute("tabindex", "-1");
 
     await user.click(skip);
-    await waitFor(() => expect(screen.queryByRole("button", { name: /atla/i })).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: /atla/i })).toBeNull(),
+    );
     expect(screen.getByRole("link")).not.toHaveAttribute("tabindex");
   });
 
@@ -151,7 +156,9 @@ describe("Gorunum secimi ekrani", () => {
   it("tek basligi vardir ve uc gorunume baglanir", () => {
     render(
       <MemoryRouter>
-        <RoleSelect />
+        <RoleSessionProvider>
+          <RoleSelect />
+        </RoleSessionProvider>
       </MemoryRouter>,
     );
 
@@ -169,7 +176,9 @@ describe("Gorunum secimi ekrani", () => {
   it("rol seciminin YETKI OLMADIGINI acikca yazar", () => {
     render(
       <MemoryRouter>
-        <RoleSelect />
+        <RoleSessionProvider>
+          <RoleSelect />
+        </RoleSessionProvider>
       </MemoryRouter>,
     );
 
@@ -177,25 +186,37 @@ describe("Gorunum secimi ekrani", () => {
     expect(screen.getByText(/yetki sınırı değildir/i)).toBeInTheDocument();
     expect(screen.getAllByText(/sentetik/i).length).toBeGreaterThan(0);
     // Makine sonucu resmi kararin yerine gecmez.
-    expect(screen.getByText(/komisyon kararının yerine geçmez/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/komisyon kararının yerine geçmez/i),
+    ).toBeInTheDocument();
   });
 
   it("karsilama ekranina donus yolu vardir", () => {
     render(
       <MemoryRouter>
-        <RoleSelect />
+        <RoleSessionProvider>
+          <RoleSelect />
+        </RoleSessionProvider>
       </MemoryRouter>,
     );
-    expect(screen.getByRole("link", { name: /Karşılama ekranı/i })).toHaveAttribute("href", "/");
+    expect(
+      screen.getByRole("link", { name: /Karşılama ekranı/i }),
+    ).toHaveAttribute("href", "/");
   });
 });
 
 describe("Afis gorseli (PosterWindow)", () => {
   it("erisilebilir ad tasir ve sunumsal degildir", () => {
     render(
-      <PosterWindow letters="BAUN" ariaLabel="BAUN — test görseli" tone="ink" />,
+      <PosterWindow
+        letters="BAUN"
+        ariaLabel="BAUN — test görseli"
+        tone="ink"
+      />,
     );
-    expect(screen.getByRole("img", { name: /BAUN — test görseli/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /BAUN — test görseli/i }),
+    ).toBeInTheDocument();
   });
 
   it("kose etiketleri metin olarak okunur", () => {
@@ -235,12 +256,18 @@ describe("Hareket kademesi (DESIGN s.10)", () => {
     for (const name of screens) {
       const src = readFileSync(resolve(SRC, "screens", `${name}.tsx`), "utf8");
       const focal = src.match(/depth="focal"/g) ?? [];
-      expect(focal.length, `${name} icinde focal kart sayisi`).toBeLessThanOrEqual(1);
+      expect(
+        focal.length,
+        `${name} icinde focal kart sayisi`,
+      ).toBeLessThanOrEqual(1);
     }
   });
 
   it("sakin kartlar azaltilmis harekette de egilmez", () => {
-    const css = readFileSync(resolve(SRC, "components", "Bento.module.css"), "utf8");
+    const css = readFileSync(
+      resolve(SRC, "components", "Bento.module.css"),
+      "utf8",
+    );
     expect(css).toMatch(/prefers-reduced-motion/);
     expect(css).toMatch(/\.quiet/);
   });

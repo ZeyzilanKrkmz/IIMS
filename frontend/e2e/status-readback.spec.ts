@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { signInAs } from "./helpers";
 
 /*
  * Acilista durum geri-okuma E2E (gercek backend) - TASK-022, "B yolu".
@@ -13,13 +14,18 @@ import { test, expect } from "@playwright/test";
  * basvuru hala sunucudadir. Safe-denial (403) yalnizca basvuru HIC yoksa doner; burada
  * gonderim yapildigi icin yenileme sonrasi 200 + gercek durum beklenir.
  */
-test("gönderimden sonra sayfa yenilense de başvuru durumu geri okunur", async ({ page }) => {
+test("gönderimden sonra sayfa yenilense de başvuru durumu geri okunur", async ({
+  page,
+}) => {
+  await signInAs(page, "student");
   await page.goto("/student");
 
   // Once gonder: basvuru sunucuda olusur ve ilerler. Alanlar sabit DEMO degil, girilir.
   await page.getByLabel("Staj yapılacak kurum").fill("Deneme Kurumu");
   await page.getByLabel("Staj türü").fill("Gönüllü");
-  await page.getByRole("button", { name: /Revizyonu komisyona gönder/ }).click();
+  await page
+    .getByRole("button", { name: /Revizyonu komisyona gönder/ })
+    .click();
   await expect(page.getByText(/Başvuru durumu:/)).toBeVisible();
 
   // Tam sayfa yenilemesi: oturum-ici state sifirlanir, yalnizca sunucu gercegi kalir.

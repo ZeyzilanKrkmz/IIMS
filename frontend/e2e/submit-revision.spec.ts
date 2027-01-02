@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { signInAs } from "./helpers";
 
 /*
  * Workflow GONDERME yolu E2E (gercek backend). "Revizyonu komisyona gonder"
@@ -10,14 +11,19 @@ import { test, expect } from "@playwright/test";
  * sunucuya ulasmis demektir, o yuzden iddia ikisini de kabul eder; onemli olan
  * baglanti hatasi OLMAMASIdir (sahte onay zaten RouteSendButton'da imkansiz).
  */
-test("revizyonu komisyona gonder butonu gercek workflow'a yazar", async ({ page }) => {
+test("revizyonu komisyona gonder butonu gercek workflow'a yazar", async ({
+  page,
+}) => {
+  await signInAs(page, "student");
   await page.goto("/student");
 
   // Basvuru alanlari artik sabit DEMO degil; once girilmeli (buton aksi halde devre disi).
   await page.getByLabel("Staj yapılacak kurum").fill("Deneme Kurumu");
   await page.getByLabel("Staj türü").fill("Gönüllü");
 
-  await page.getByRole("button", { name: /Revizyonu komisyona gönder/ }).click();
+  await page
+    .getByRole("button", { name: /Revizyonu komisyona gönder/ })
+    .click();
 
   // Sunucu sonucu: yeni gonderim -> SUBMITTED, veya zaten gonderilmis.
   await expect(
