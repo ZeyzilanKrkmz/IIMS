@@ -1,0 +1,104 @@
+/* SSS asistani (ADR-0007). Ret ve cevap gorsel olarak ayridir; DEMO/MOCK rozeti kalicidir. */
+.panel {
+  display: grid;
+  gap: var(--sp-3);
+  margin-top: var(--sp-6);
+}
+
+.body {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+}
+
+.help {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-label);
+  line-height: 1.5;
+}
+
+.form {
+  display: grid;
+  gap: var(--sp-2);
+  justify-items: start;
+}
+
+.counter {
+  color: var(--text-muted);
+  font-size: var(--fs-label);
+}
+
+.status {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-body-md);
+}
+
+.error {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--brand-acid);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-weight: var(--fw-medium);
+}
+
+.result {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-canvas);
+}
+
+.result[data-state="refused"] {
+  border-style: dashed;
+  background: var(--surface-sunken);
+}
+
+.answerText {
+  margin: 0;
+  white-space: pre-line;
+  font-size: var(--fs-body-md);
+  line-height: 1.55;
+}
+
+.sources {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+}
+
+.disclaimer {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-label);
+}
+
+.provenance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-label);
+}
+
+.tag {
+  font-family: var(--font-display);
+  font-weight: var(--fw-extrabold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 11px;
+  background: var(--brand-ink);
+  color: var(--text-on-ink);
+  padding: 2px var(--sp-2);
+  border-radius: var(--radius-sm);
+}

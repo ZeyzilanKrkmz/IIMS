@@ -46,6 +46,7 @@
  */
 
 export { AppShell } from "./AppShell";
+export { AssistantPanel } from "./AssistantPanel";
 export { Button } from "./Button";
 export { Card, CardHeader, CardTitle } from "./Card";
 export { CardSwap } from "./CardSwap";

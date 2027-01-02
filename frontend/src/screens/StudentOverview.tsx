@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMotionValue, useSpring, useReducedMotion } from "motion/react";
 import styles from "./StudentOverview.module.css";
 import { EmptyState } from "@/components/Section";
+import { AssistantPanel } from "@/components/AssistantPanel";
 import { Button } from "@/components/Button";
 import { RouteLine } from "@/components/RouteLine";
 import { DocumentStack } from "@/components/DocumentStack";
@@ -490,6 +491,9 @@ export function StudentOverview() {
           )}
         </BentoCard>
       </BentoGrid>
+
+      {/* SSS asistani (ADR-0007): bilgilendirme amacli, kisisel veri tasimaz. */}
+      <AssistantPanel />
     </>
   );
 }
