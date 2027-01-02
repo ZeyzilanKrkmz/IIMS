@@ -2,6 +2,10 @@
 
 Bu dosya, dokümantasyon ilerlemesinden ayrı olarak **gerçek kod/altyapı**
 ilerlemesini izler. Durumlar: TODO / IN_PROGRESS / BLOCKED / DONE / PARTIAL.
+Son güncelleme: 2027-01-02 (TASK-027 DONE: rol kapısı. Seçilen rolün dışındaki paneller
+render edilmez, menüde görünmez; GÖRÜNÜM kapısıdır, kimlik doğrulama/yetki sınırı değil.
+Vitest 124/124, Playwright 15/15. API istekleri hâlâ sabit öğrenci DEMO kimliğiyle gider,
+FR-002/Q-02 AÇIK.)
 Son güncelleme: 2027-01-02 (TASK-026 DONE: SSS asistanı iskelesi, ADR-0007 PROPOSED.
 MOCK üretici + saf Python BM25, atıflı/ret kurallı `POST /api/v1/assistant/query`,
 öğrenci ekranında panel; korpus yerelde üretilir (repoda yok). Backend 465 passed+2
